@@ -16,7 +16,11 @@ function IniciarSesionSegura() {
 }
 
 function EsHttps() {
-    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
+    $HttpsDirecto = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') || ((int)($_SERVER['SERVER_PORT'] ?? 0) === 443);
+    $ProtoProxy = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    $SslProxy = strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? ''));
+    $PuertoProxy = (int)($_SERVER['HTTP_X_FORWARDED_PORT'] ?? 0);
+    return $HttpsDirecto || $ProtoProxy === 'https' || $SslProxy === 'on' || $PuertoProxy === 443;
 }
 
 function EnviarHeadersSeguridad() {
@@ -30,7 +34,6 @@ function EnviarHeadersSeguridad() {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
     }
 }
-
 
 function SgceContenidoHtaccessDenegacion() {
     return "Options -Indexes\n" .
@@ -109,6 +112,13 @@ function HGlobal($Texto) {
     return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8');
 }
 
+
+function SgceSalirConError($Mensaje, $Codigo = 400) {
+    $Codigo = max(400, min(599, (int)$Codigo));
+    http_response_code($Codigo);
+    exit(HGlobal($Mensaje));
+}
+
 function ObtenerCsrfToken() {
     IniciarSesionSegura();
     if (empty($_SESSION['CsrfToken']) || !is_string($_SESSION['CsrfToken'])) {
@@ -125,8 +135,7 @@ function ValidarCsrfToken($Token) {
 function RequerirCsrfPost() {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { return; }
     if (!ValidarCsrfToken($_POST['CsrfToken'] ?? '')) {
-        http_response_code(403);
-        die('Solicitud inválida. Recarga la página e intenta nuevamente.');
+        SgceSalirConError('Solicitud inválida. Recarga la página e intenta nuevamente.', 403);
     }
 }
 
@@ -175,7 +184,6 @@ function SgcePasswordNecesitaRehash($Hash) {
     return is_string($Hash) && password_needs_rehash($Hash, PASSWORD_DEFAULT);
 }
 
-
 function SgceCadenaMayusculas($Texto) {
     $Texto = (string)$Texto;
     if (function_exists('mb_strtoupper')) { return mb_strtoupper($Texto, 'UTF-8'); }
@@ -220,7 +228,6 @@ function SgceNormalizarTurno($Valor) {
 function SgceNormalizarTextoUsuarios($Valor) {
     return SgceNormalizarMayusculas($Valor);
 }
-
 
 function SgceCrearTablaConfiguracionSiNoExiste($Pdo) {
     $Pdo->exec("CREATE TABLE IF NOT EXISTS ConfiguracionSistema (
@@ -595,7 +602,6 @@ function RegistrarBitacora($Pdo, $UserSession, $Accion, $TablaAfectada = null, $
     } catch (Exception $E) {}
 }
 
-
 function SgceCantidadPlaneaciones($Pdo) {
     $Config = SgceObtenerConfiguracion($Pdo);
     $Cantidad = (int)($Config['PlaneacionesCantidad'] ?? 1);
@@ -687,7 +693,6 @@ function SgceMimePlaneacionPermitido($Extension, $Mime) {
     return isset($Permitidos[$Extension]) && in_array($Mime, $Permitidos[$Extension], true);
 }
 
-
 function SgceArchivoPdfValido($Ruta) {
     $Firma = @file_get_contents($Ruta, false, null, 0, 5);
     return $Firma === '%PDF-';
@@ -753,7 +758,6 @@ function SgceValidarArchivoPlaneacion($Archivo) {
 
     return true;
 }
-
 
 function SgceNombrePlaneacionEstandar($CicloNombre, $MaestroNombre, $MateriaNombre, $Numero, $Extension = '', $VersionArchivo = 1) {
     $Ciclo = substr(SgceNombreArchivoSeguro((string)$CicloNombre), 0, 16);
@@ -856,7 +860,6 @@ function SgceGenerarBackupAutomatico($Pdo, $Frecuencia = 'diario', $Retener = 14
     foreach (array_slice($Archivos, $Retener) as $Viejo) { @unlink($Viejo); }
     return $Archivo;
 }
-
 
 function SgceFirmaRespaldoValida($Sql) {
     return is_string($Sql) && preg_match('/SGCE_EXPORT_SIGNATURE=SGCE_PRODUCCION/', $Sql) === 1;

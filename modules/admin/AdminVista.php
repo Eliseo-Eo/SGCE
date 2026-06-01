@@ -8,9 +8,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="apple-touch-icon" href="assets/media/img/favicon.png">
 <title>SGCE - Administrador</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
@@ -22,6 +22,40 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 <link rel="stylesheet" href="assets/css/asignaciones-botones-metalicos.css?cache=sgce2026final">
 <link rel="stylesheet" href="assets/css/expedientes-botones-metalicos.css?cache=sgce2026final">
 <link rel="stylesheet" href="assets/css/dashboard-colores-suaves.css?cache=sgce2026final">
+<style id="SgceAdminDashboardAjusteSuaveFinal">
+html body .SgceModuleWrap .DashboardRiskEmpty .DashboardRiskEmptyIcon{
+    background:rgba(22,163,74,.10)!important;
+    color:#16A34A!important;
+    border:1px solid rgba(22,163,74,.18)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 8px 18px rgba(22,163,74,.06)!important;
+}
+html body .SgceModuleWrap .DashboardRiskEmpty .DashboardRiskEmptyIcon .SgceColorIcon{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    color:#16A34A!important;
+}
+html body .SgceModuleWrap .DashboardModuleGridPro .DashboardModuleCard.DashboardModuleAnuncios{
+    --ModuleAccent:#2563EB;
+    --ModuleSoft:rgba(37,99,235,.065);
+    --ModuleTint:#F8FBFF;
+    --ModuleBorder:rgba(37,99,235,.13);
+    --ModuleGlow:rgba(37,99,235,.045);
+    --ModuleTopAccent:rgba(37,99,235,.62);
+    border-top-color:rgba(37,99,235,.62)!important;
+    box-shadow:0 10px 22px rgba(15,23,42,.05),0 10px 20px rgba(37,99,235,.04)!important;
+}
+html body .SgceModuleWrap .DashboardModuleGridPro .DashboardModuleCard.DashboardModuleAnuncios>.SgceColorIcon{
+    background:rgba(37,99,235,.055)!important;
+    color:#2563EB!important;
+    border:1px solid rgba(37,99,235,.12)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.90),0 6px 14px rgba(37,99,235,.04)!important;
+}
+html body .SgceModuleWrap .DashboardModuleGridPro .DashboardModuleCard.DashboardModuleAnuncios:hover{
+    border-color:rgba(37,99,235,.15)!important;
+    box-shadow:0 14px 28px rgba(15,23,42,.07),0 12px 24px rgba(37,99,235,.055)!important;
+}
+</style>
 
 </head>
 <body>

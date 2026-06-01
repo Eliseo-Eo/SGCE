@@ -1,9 +1,6 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-
-
-
 $PageSizeAdmin = 7;
 $PageSizeAsignaciones = 6;
 $PagMaestros = SgcePaginaActual('PagMaestros');
@@ -78,7 +75,6 @@ if ($TabActual === 'asignaciones') {
 
 if ($TabActual === 'expedientes') {
     
-    
     $ExpedienteGrupoId = intval($_GET['ExpGrupoId'] ?? 0);
     if ($ExpedienteGrupoId > 0) {
         $GrupoExpedienteSeleccionado = SgceGrupoObtenerActivoPorId($Pdo, $ExpedienteGrupoId);
@@ -102,13 +98,9 @@ if ($TabActual === 'inicio') {
     $FaltasHoy = $ResumenAsistenciaHoy['Faltas'];
     $PromedioGeneral = SgceCalificacionPromedioGeneralCiclo($Pdo, $CicloActivoId);
 
-    
-    
     $AlumnosRiesgo = SgceReporteAlumnosRiesgo($Pdo, $CicloActivoId, $CicloFechaInicio, $CicloFechaFin, 10);
 
 }
-
-
 
 if ($TabActual === 'bitacora' && $PuedeVerBitacora) {
     try {

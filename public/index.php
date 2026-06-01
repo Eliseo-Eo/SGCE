@@ -99,9 +99,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     
     
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="apple-touch-icon" href="assets/media/img/favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title><?= HGlobal($NombreEscuelaLogin) ?> | Sistema Escolar</title>

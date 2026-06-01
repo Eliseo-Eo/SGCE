@@ -60,9 +60,9 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="apple-touch-icon" href="assets/media/img/favicon.png">
 <title><?= htmlspecialchars($NombreEscuelaMaestro, ENT_QUOTES, 'UTF-8') ?> - Portal Docente</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">

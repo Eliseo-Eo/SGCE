@@ -12,12 +12,12 @@ SgceExigirPermiso($UserSession, 'reportes', 'No tienes permiso para consultar ex
 $AlumnoId = intval($_GET['AlumnoId'] ?? 0);
 $PeriodoId = SgcePeriodoActualId($Pdo, $_GET['PeriodoId'] ?? 0);
 $PeriodoInfo = SgcePeriodoInfo($Pdo, $PeriodoId);
-if (!$PeriodoInfo) { die('Periodo inválido.'); }
+if (!$PeriodoInfo) { SgceSalirConError('Periodo inválido.', 400); }
 $FechaInicioCiclo = $PeriodoInfo['FechaInicio'];
 $FechaFinCiclo = $PeriodoInfo['FechaFin'];
 $PeriodosDisponibles = SgcePeriodosDisponibles($Pdo);
 if ($AlumnoId <= 0) {
-    die('Alumno inválido.');
+    SgceSalirConError('Alumno inválido.', 400);
 }
 
 function H($Texto) {
@@ -29,7 +29,7 @@ $StmtAlumno->execute([$AlumnoId]);
 $Alumno = $StmtAlumno->fetch();
 
 if (!$Alumno) {
-    die('Alumno no encontrado o dado de baja.');
+    SgceSalirConError('Alumno no encontrado o dado de baja.', 404);
 }
 
 $StmtResumenAsis = $Pdo->prepare("\n    SELECT Estado, COUNT(*) AS Total\n    FROM Asistencias\n    WHERE AlumnoId = ? AND FechaDia BETWEEN ? AND ?\n    GROUP BY Estado\n");
@@ -83,9 +83,9 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SGCE | Expediente Del Alumno</title>
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="apple-touch-icon" href="assets/media/img/favicon.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">

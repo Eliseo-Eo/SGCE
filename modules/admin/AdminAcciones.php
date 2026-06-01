@@ -1,10 +1,6 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-
-
-
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     RequerirCsrfPost();
@@ -13,9 +9,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $TabPost = SgceTabAdminPermitida($_POST['Tab'] ?? 'maestros', $UserSession);
     $_SESSION['Tab'] = $TabPost;
 
-    
-    
-    
     if (isset($_POST['DelMaestro'])) {
 
         $Id = intval($_POST['DelMaestro']);
@@ -34,9 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    
-    
-    
     if (isset($_POST['DelGrupo'])) {
 
         $Id = intval($_POST['DelGrupo']);
@@ -60,9 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    
-    
-    
     if (isset($_POST['DelAlumno'])) {
 
         $Id = intval($_POST['DelAlumno']);
@@ -81,9 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    
-    
-    
     if (isset($_POST['DelAsignacion'])) {
 
         $Id = intval($_POST['DelAsignacion']);
@@ -102,13 +86,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    
-    
-    
-
-    
-    
-    
     if (isset($_POST['AltaMaestro'])) {
 
         $User = trim($_POST['User'] ?? '');
@@ -244,9 +221,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         SgceRedirectAdminTab($TabPost, $UserSession);
     }
 
-    
-    
-    
     if (isset($_POST['AltaGrupo'])) {
 
         $Grado = trim($_POST['Grado'] ?? '');
@@ -334,9 +308,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         SgceRedirectAdminTab($TabPost, $UserSession);
     }
 
-    
-    
-    
     if (isset($_POST['AltaAlumno'])) {
 
         $Nombre = SgceNormalizarNombre($_POST['Nombre'] ?? '');
@@ -418,9 +389,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         SgceRedirectAdminTab($TabPost, $UserSession);
     }
 
-    
-    
-    
     if (isset($_POST['AltaAsignacion'])) {
 
         $MaestroId = intval($_POST['MaestroId'] ?? 0);

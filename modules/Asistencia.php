@@ -26,7 +26,7 @@ if (!$PuedeHistorico && $FechaConsulta !== $Hoy) { $FechaConsulta = $Hoy; }
 $AsignacionId = intval($_GET['id'] ?? ($_GET['AsignacionId'] ?? ($_POST['asignacion_id'] ?? 0)));
 
 if ($AsignacionId <= 0) {
-    die("Asignación inválida.");
+    SgceSalirConError('Asignación inválida.', 400);
 }
 
 $Mensaje = "";
@@ -55,11 +55,11 @@ $StmtInfo->execute([$AsignacionId]);
 $InfoClase = $StmtInfo->fetch();
 
 if (!$InfoClase) {
-    die("Asignación no encontrada.");
+    SgceSalirConError('Asignación no encontrada.', 404);
 }
 
 if (SgceTieneRol($UserSession, ['maestro']) && (int)$UserSession['Id'] !== (int)$InfoClase['MaestroId']) {
-    die("Acceso denegado.");
+    SgceSalirConError('Acceso denegado.', 403);
 }
 
 
@@ -264,9 +264,9 @@ foreach ($Alumnos as $AlumnoResumen) {
 
 
     
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
-    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="assets/media/img/favicon.ico">
+    <link rel="apple-touch-icon" href="assets/media/img/favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>SGCE | Pase De Lista</title>

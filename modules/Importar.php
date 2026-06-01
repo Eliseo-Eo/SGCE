@@ -1,8 +1,6 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-
-
 require_once dirname(__DIR__) . '/config/Conexion.php';
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -367,9 +365,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $Tab = SgceTabAdminPermitida($_POST['Tab'] ?? 'maestros', $UserSession);
 
-
-
-
 if (isset($_POST['ImportarAlumnos'])) {
 
     $GrupoId = intval($_POST['GrupoId'] ?? 0);
@@ -455,9 +450,6 @@ if (isset($_POST['ImportarAlumnos'])) {
 
     RedirectAdminImportar('alumnos', $Mensaje);
 }
-
-
-
 
 if (isset($_POST['ImportarGrupos'])) {
 
@@ -549,9 +541,6 @@ if (isset($_POST['ImportarGrupos'])) {
 
     RedirectAdminImportar('grupos', $Mensaje);
 }
-
-
-
 
 if (isset($_POST['ImportarDocentes'])) {
 
