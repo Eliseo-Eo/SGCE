@@ -61,7 +61,7 @@
                 <label>MENSAJE</label>
                 <textarea name="Mensaje" class="form-control" rows="6" required placeholder="ESCRIBE EL COMUNICADO"></textarea>
 
-                <button id="BtnPublicarAvisoVerdeMetalico" class="SgceBtnVerdeMetalicoIndependiente" type="submit">
+                <button type="submit" class="SgceSemanticBtn BtnAvisoPublicar">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     <span>PUBLICAR AVISO</span>
                 </button>
@@ -92,7 +92,9 @@
                             <tr>
                                 <td class="AvisoFecha"><?= HAviso(date('d/m/Y H:i', strtotime($A['FechaCreacion']))) ?></td>
                                 <td class="AvisoTituloTabla"><?= HAviso($A['Titulo']) ?></td>
-                                <td class="AvisoPublico"><span class="BadgePublico"><?= HAviso($A['Publico']) ?></span></td>
+                                <td class="AvisoPublico">
+                                    <span class="BadgePublico" data-publico="<?= HAviso($A['Publico']) ?>"><?= HAviso($A['Publico']) ?></span>
+                                </td>
                                 <td>
                                     <div class="AccionesAviso">
                                         <button type="button" class="ActionBtn BtnAvisoEditar" data-bs-toggle="modal" data-bs-target="#ModalEditarAviso<?= $AvisoId ?>">
@@ -184,9 +186,9 @@
             </div>
 
             <div class="modal-body AvisoModalBody">
-                <div id="DetalleEliminarAviso<?= $AvisoId ?>" class="AvisoModalAdvertencia">
+                <div id="DetalleEliminarAviso<?= $AvisoId ?>" class="AvisoModalDetalle">
                     <strong class="AvisoModalNombre"><?= HAviso($A['Titulo']) ?></strong>
-                    <p>El aviso se borrará permanentemente de la lista y de los comunicados.</p>
+                    <p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p>
                 </div>
             </div>
 

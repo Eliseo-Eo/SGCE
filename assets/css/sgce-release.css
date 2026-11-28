@@ -763,6 +763,18 @@ html body.AvisosBody .AvisosTable .BadgePublico {
   white-space: nowrap;
 }
 
+html body.AvisosBody .AvisosTable .BadgePublico[data-publico="TODOS"] {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
+html body.AvisosBody .AvisosTable .BadgePublico[data-publico="PADRES"] {
+  background: #ffedd5;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+
 html body.AvisosBody .AvisosTable .AccionesAviso {
   display: flex !important;
   flex-wrap: nowrap !important;
@@ -778,30 +790,32 @@ html body.AvisosBody .AvisosTable .AccionesAviso .ActionBtn {
 }
 
 html body.AvisosBody .AvisoModal {
-  --bs-modal-width: 36rem;
+  --bs-modal-width: 40rem;
   --aviso-modal-padding: clamp(16px, 4vw, 24px);
 }
 
 html body.AvisosBody .AvisoModalEdicion {
-  --aviso-modal-cabecera: linear-gradient(120deg, #173e8c, #1d4ed8);
+  --aviso-modal-cabecera: linear-gradient(135deg, var(--SgceUpdateAzulProfundo) 0%, var(--SgceUpdateAzulOscuro) 38%, var(--SgceUpdateAzul) 68%, var(--SgceUpdateAzulClaro) 100%);
 }
 
 html body.AvisosBody .AvisoModalBorrado {
-  --bs-modal-width: 28rem;
-  --aviso-modal-cabecera: linear-gradient(120deg, #8f1737, #b91c3c);
-  --aviso-modal-tinte: #fff1f2;
+  --bs-modal-width: 30rem;
+  --aviso-modal-cabecera: linear-gradient(135deg, var(--SgceDangerProfundo) 0%, var(--SgceDangerOscuro) 38%, var(--SgceDanger) 68%, var(--SgceDangerClaro) 100%);
 }
 
 html body.AvisosBody .AvisoModal .AvisoModalPanel {
   border: 1px solid #e2e8f0 !important;
-  border-radius: 18px !important;
-  box-shadow: 0 20px 55px rgba(15, 23, 42, .24) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 18px 46px rgba(15, 23, 42, .2) !important;
 }
 
 html body.AvisosBody .AvisoModalHeader {
-  justify-content: flex-start;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
   gap: 12px;
-  padding: 16px var(--aviso-modal-padding);
+  padding: clamp(16px, 5vh, 24px) var(--aviso-modal-padding);
+  text-align: center;
   border-bottom: 0;
   background: var(--aviso-modal-cabecera);
   color: #fff;
@@ -809,20 +823,23 @@ html body.AvisosBody .AvisoModalHeader {
 
 html body.AvisosBody .AvisoModalHeader .modal-title {
   color: inherit;
-  font-size: clamp(1.15rem, 4vw, 1.35rem);
+  font-size: clamp(1.2rem, 4vw, 1.45rem);
   font-weight: 800;
   line-height: 1.25;
+  letter-spacing: .025em;
+  text-transform: uppercase;
 }
 
 html body.AvisosBody .AvisoModalIcono {
   display: inline-grid;
   place-items: center;
-  flex: 0 0 42px;
-  height: 42px;
-  border: 1px solid rgba(255, 255, 255, .32);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .16);
+  width: clamp(48px, 11vh, 64px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .14);
   color: inherit;
+  font-size: clamp(1.25rem, 4.5vh, 1.65rem);
 }
 
 html body.AvisosBody .AvisoModalBody {
@@ -842,6 +859,11 @@ html body.AvisosBody .AvisoModalCampo {
   font-weight: 700;
 }
 
+html body.AvisosBody .AvisoModalCampo label {
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
 html body.AvisosBody .AvisoModalCampo .form-control,
 html body.AvisosBody .AvisoModalCampo .form-select {
   min-height: 44px;
@@ -850,24 +872,31 @@ html body.AvisosBody .AvisoModalCampo .form-select {
   font-size: 1rem;
 }
 
-html body.AvisosBody .AvisoModalAdvertencia {
+html body.AvisosBody .AvisoModalDetalle {
   display: grid;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid #fecdd3;
-  border-radius: 12px;
-  background: var(--aviso-modal-tinte);
-  color: #881337;
+  gap: 10px;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
 html body.AvisosBody .AvisoModalNombre {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
   font-weight: 800;
 }
 
-html body.AvisosBody .AvisoModalAdvertencia p {
+html body.AvisosBody .AvisoModalAdvertencia {
   margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #ebccd2;
+  border-radius: 12px;
+  background: #fcf3f5;
+  color: #762b3e;
   font-size: .9rem;
+  font-weight: 600;
 }
 
 html body.AvisosBody .AvisoModalFooter {
@@ -884,6 +913,15 @@ html body.AvisosBody .AccionesModalAviso {
   margin: 0 auto;
 }
 
+html body.AvisosBody .AvisosForm .BtnAvisoPublicar {
+  width: 100%;
+  --aviso-accion-borde: #86efac;
+  --aviso-accion-fondo: #dcfce7;
+  --aviso-accion-texto: #166534;
+  --aviso-accion-hover: #bbf7d0;
+}
+
+html body.AvisosBody .AvisosForm .BtnAvisoPublicar,
 html body.AvisosBody .AccionesModalAviso .SgceSemanticBtn {
   min-height: 44px !important;
   font-size: var(--sgce-text-sm) !important;
@@ -891,7 +929,7 @@ html body.AvisosBody .AccionesModalAviso .SgceSemanticBtn {
   text-align: center;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn) {
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar) {
   padding: 7px 10px !important;
   border-radius: 8px !important;
   border: 1px solid var(--aviso-accion-borde) !important;
@@ -901,7 +939,8 @@ html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalA
   box-shadow: none !important;
 }
 
-html body.AvisosBody .AvisosTable .BtnAvisoEditar {
+html body.AvisosBody .AvisosTable .BtnAvisoEditar,
+html body.AvisosBody .AccionesModalAviso .BtnAvisoGuardar {
   --aviso-accion-borde: #bfdbfe;
   --aviso-accion-fondo: #eff6ff;
   --aviso-accion-texto: #1e40af;
@@ -913,13 +952,6 @@ html body.AvisosBody :is(.AvisosTable, .AccionesModalAviso) .BtnAvisoEliminar {
   --aviso-accion-fondo: #fff1f2;
   --aviso-accion-texto: #9f1239;
   --aviso-accion-hover: #ffe4e6;
-}
-
-html body.AvisosBody .AccionesModalAviso .BtnAvisoGuardar {
-  --aviso-accion-borde: #6ee7b7;
-  --aviso-accion-fondo: #d1fae5;
-  --aviso-accion-texto: #065f46;
-  --aviso-accion-hover: #a7f3d0;
 }
 
 html body.AvisosBody .AccionesModalAviso .BtnAvisoEliminar {
@@ -935,13 +967,13 @@ html body.AvisosBody .AccionesModalAviso .BtnAvisoCancelar {
   --aviso-accion-hover: #f1f5f9;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn):hover {
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):hover {
   background: var(--aviso-accion-hover) !important;
   filter: none !important;
   transform: none !important;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn):focus-visible {
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):focus-visible {
   transform: none !important;
   outline: 2px solid var(--aviso-accion-texto);
   outline-offset: 2px;
