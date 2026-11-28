@@ -24,7 +24,7 @@ function SgceCss(string $Ruta): string {
 
 function SgceJs(string $Ruta): string {
     $Url = htmlspecialchars(SgceAssetUrl($Ruta), ENT_QUOTES, 'UTF-8');
-    return '<script src="' . $Url . '"></script>';
+    return '<script defer src="' . $Url . '"></script>';
 }
 
 function SgceColorInstitucional($Pdo) {

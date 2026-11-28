@@ -89,7 +89,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <input type="hidden" name="Tab" value="materias">
                                 <input type="hidden" name="PagMaterias" value="1">
                                 <div class="input-group input-group-sm search-container SgceFilterSearch">
-                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                     <input type="text" id="SearchMaterias" name="BuscarMaterias" value="<?= htmlspecialchars((string)($FiltroMaterias['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Buscar materia...">
                                 </div>
                                 <select name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter SgceQuickFilterMateria" aria-label="Filtrar por materia">
@@ -121,7 +121,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <option value="DISPONIBLE"<?= $SgceSelected($FiltroMaterias['estado'] ?? '', 'DISPONIBLE') ?>>Disponible</option>
                                     <option value="ASIGNADA"<?= $SgceSelected($FiltroMaterias['estado'] ?? '', 'ASIGNADA') ?>>Asignada</option>
                                 </select>
-                                <a class="SgceClearFiltersBtn" href="Admin.php?Tab=materias" title="Limpiar filtros"><i class="fa-solid fa-eraser"></i><span>Limpiar</span></a>
+                                <div class="SgceToolbarActions">
+                                    <a class="SgceClearFiltersBtn" href="Admin.php?Tab=materias" title="Limpiar filtros"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span></a>
+                                                                    <?= SgceReporteBotones('materias', [
+                                                                        'BuscarMaterias'=>$FiltroMaterias['buscar']??'', 'MateriaFiltro'=>$FiltroMaterias['materia']??'',
+                                                                        'EtapaFiltro'=>$FiltroMaterias['etapa']??0, 'GrupoFiltro'=>$FiltroMaterias['grupo']??'',
+                                                                        'TurnoFiltro'=>$FiltroMaterias['turno']??'', 'EstadoFiltro'=>$FiltroMaterias['estado']??'',
+                                                                        'CicloIdFiltro'=>$FiltroMaterias['ciclo_id']??0
+                                                                    ]) ?>
+                                </div>
                             </form>
                         </div>
 
@@ -159,13 +167,13 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td class="text-center">
                                             <div class="AdminActions">
                                                 <button class="ActionBtn ActionEdit BtnMateriaEdit" data-bs-toggle="modal" data-bs-target="#EMat<?= (int)$Mat['Id'] ?>">
-                                                    <i class="fa-solid fa-pen-to-square"></i><span>Editar</span>
+                                                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR MATERIA" data-sgce-confirm-subtitle="CATÁLOGO DE MATERIAS" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA MATERIA DEL GRUPO?" data-sgce-confirm-detail="La materia dejará de estar disponible para nuevas asignaciones del grupo seleccionado." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-book-skull">
                                                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="materias">
                                                     <button type="submit" name="DelMateriaGrupo" value="<?= (int)$Mat['Id'] ?>" class="ActionBtn ActionDelete BtnMateriaDelete">
-                                                        <i class="fa-solid fa-trash-can"></i><span>Eliminar</span>
+                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                                     </button>
                                                 </form>
                                             </div>
@@ -213,7 +221,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <label class="small text-muted">Horas semanales</label>
                                     <input type="number" name="HorasSemana" value="<?= (int)$Mat['HorasSemana'] ?>" class="form-control form-control-sm mb-3" min="1" max="40" required>
 
-                                    <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
                                 </div>
                             </form>
                         </div>

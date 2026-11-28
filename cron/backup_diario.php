@@ -23,11 +23,14 @@ if (!flock($LockHandle, LOCK_EX | LOCK_NB)) {
     echo 'SGCE: ya hay un respaldo diario ejecutándose. No se inicia otro proceso. | ' . date('Y-m-d H:i:s') . PHP_EOL;
     exit(0);
 }
+$CronEstado = SgceCronEstadoIniciar($Pdo, 'backup_diario');
 
 try {
     $Archivo = SgceGenerarBackupAutomatico($Pdo, 'diario', 14);
+    SgceCronEstadoFinalizar($Pdo, 'backup_diario', $CronEstado, true, ['Archivo' => basename((string)$Archivo), 'Retencion' => 14], 'Respaldo diario generado y verificado.');
     echo 'SGCE: respaldo diario generado/verificado correctamente: ' . $Archivo . ' | ' . date('Y-m-d H:i:s') . PHP_EOL;
 } catch (Throwable $E) {
+    SgceCronEstadoFinalizar($Pdo, 'backup_diario', $CronEstado, false, null, $E->getMessage());
     $Codigo = function_exists('SgceRegistrarErrorTecnico') ? SgceRegistrarErrorTecnico('CRON_BACKUP_DIARIO', $E) : 'sin-log';
     fwrite(STDERR, 'SGCE: falló el respaldo diario. Código: ' . $Codigo . PHP_EOL);
     exit(1);

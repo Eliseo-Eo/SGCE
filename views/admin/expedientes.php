@@ -41,8 +41,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <?php if($ExpedienteGrupoId > 0): ?>
                             <div class="ExpedientesActionField">
                                 <label>Restablecer</label>
-                                <a href="Admin.php?Tab=expedientes" class="ActionBtn BtnExpedienteClean">
-                                    <i class="fa-solid fa-eraser"></i><span>Limpiar</span>
+                                <a href="Admin.php?Tab=expedientes" class="ActionBtn BtnExpedienteClean SgceClearFiltersBtn">
+                                    <i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span>
                                 </a>
                             </div>
                             <?php endif; ?>
@@ -51,7 +51,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                     <?php if($ExpedienteGrupoId <= 0): ?>
                         <div class="ExpedientesEmptyState">
-                            <span><i class="fa-solid fa-circle-info"></i></span>
+                            <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
                             <div>
                                 <strong>Selecciona un grupo para cargar expedientes.</strong>
                                 <p>Así el sistema evita consultar todos los alumnos y mantiene la pantalla rápida y ordenada.</p>
@@ -60,7 +60,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     <?php else: ?>
                         <div class="ExpedientesTools">
                             <div class="ExpedientesSelectedGroup">
-                                <i class="fa-solid fa-users"></i>
+                                <i class="fa-solid fa-users" aria-hidden="true"></i>
                                 <span>Grupo seleccionado:</span>
                                 <strong>
                                     <?= $GrupoExpedienteSeleccionado
@@ -70,7 +70,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             </div>
 
                             <div class="input-group search-container ExpedientesSearch">
-                                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                 <input type="text" id="SearchExpedientes" class="form-control" placeholder="Buscar expediente...">
                             </div>
                         </div>

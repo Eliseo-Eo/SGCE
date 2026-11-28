@@ -16,13 +16,13 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                 <span class="SgceColorIcon" aria-hidden="true">🗂️</span><span>Expediente</span>
             </a>
             <button class="ActionBtn BtnStudentEdit" data-bs-toggle="modal" data-bs-target="#EAl<?= (int)$Al['Id'] ?>">
-                <i class="fa-solid fa-pen-to-square"></i><span>Editar</span>
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
             </button>
             <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DAR DE BAJA ALUMNO" data-sgce-confirm-subtitle="BAJA ADMINISTRATIVA" data-sgce-confirm-message="¿DESEAS DAR DE BAJA A ESTE ALUMNO?" data-sgce-confirm-detail="El alumno será dado de baja administrativamente. Revisa que sea el registro correcto antes de continuar." data-sgce-confirm-button="SÍ, DAR DE BAJA" data-sgce-confirm-loading="DANDO DE BAJA..." data-sgce-confirm-icon="fa-user-slash">
                 <?php echo CampoCsrf(); ?>
                 <input type="hidden" name="Tab" value="alumnos">
                 <button type="submit" name="DelAlumno" value="<?= (int)$Al['Id'] ?>" class="ActionBtn BtnStudentDelete">
-                    <i class="fa-solid fa-trash-can"></i><span>Eliminar</span>
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                 </button>
             </form>
         </div>

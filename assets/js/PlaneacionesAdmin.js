@@ -1,4 +1,53 @@
 document.addEventListener('DOMContentLoaded', function () {
+    /* Calendario progresivo: una sola planeación por operación. */
+    var CalendarModal = document.getElementById('PlaneacionesCalendarioModal');
+    if (CalendarModal) {
+        var NumeroInput = document.getElementById('PlaneacionesCalendarioNumero');
+        var TituloModal = document.getElementById('PlaneacionesCalendarioModalTitulo');
+        var EstadoModal = document.getElementById('PlaneacionesCalendarioEstado');
+        var AperturaInput = document.getElementById('PlaneacionesCalendarioApertura');
+        var CierreInput = document.getElementById('PlaneacionesCalendarioCierre');
+        var EliminarBtn = document.getElementById('PlaneacionesCalendarioEliminar');
+        var ClasesEstado = ['PlaneacionVentanaSinConfigurar', 'PlaneacionVentanaProxima', 'PlaneacionVentanaAbierta', 'PlaneacionVentanaCerrada'];
+        var CierreMinOriginal = CierreInput ? (CierreInput.getAttribute('min') || '') : '';
+
+        var SincronizarMinimoCierre = function () {
+            if (!AperturaInput || !CierreInput) { return; }
+            var Minimo = AperturaInput.value || CierreMinOriginal;
+            if (CierreMinOriginal && (!Minimo || CierreMinOriginal > Minimo)) { Minimo = CierreMinOriginal; }
+            CierreInput.setAttribute('min', Minimo || '');
+            if (AperturaInput.value && CierreInput.value && CierreInput.value < AperturaInput.value) {
+                CierreInput.value = AperturaInput.value;
+            }
+        };
+
+        CalendarModal.addEventListener('show.bs.modal', function (Evento) {
+            var Trigger = Evento.relatedTarget;
+            if (!Trigger || !Trigger.matches('[data-planeacion-calendar-edit]')) { return; }
+            var Numero = Trigger.dataset.numero || '1';
+            var Apertura = Trigger.dataset.apertura || '';
+            var Cierre = Trigger.dataset.cierre || '';
+            var Estado = Trigger.dataset.estado || 'SIN CALENDARIO';
+            var EstadoClase = Trigger.dataset.estadoClase || 'PlaneacionVentanaSinConfigurar';
+            var Configurado = Trigger.dataset.configurado === '1';
+
+            if (NumeroInput) { NumeroInput.value = Numero; }
+            if (TituloModal) { TituloModal.textContent = 'Planeación ' + Numero; }
+            if (AperturaInput) { AperturaInput.value = Apertura; }
+            if (CierreInput) { CierreInput.value = Cierre; }
+            if (EstadoModal) {
+                ClasesEstado.forEach(function (Clase) { EstadoModal.classList.remove(Clase); });
+                if (ClasesEstado.indexOf(EstadoClase) === -1) { EstadoClase = 'PlaneacionVentanaSinConfigurar'; }
+                EstadoModal.classList.add(EstadoClase);
+                EstadoModal.textContent = Estado;
+            }
+            if (EliminarBtn) { EliminarBtn.hidden = !Configurado; }
+            SincronizarMinimoCierre();
+        });
+
+        if (AperturaInput) { AperturaInput.addEventListener('change', SincronizarMinimoCierre); }
+    }
+
     var Estados = {
         SUBIDA: {
             Clase: 'EstadoSubida',
@@ -29,6 +78,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var Titulo = Modal.querySelector('.PlaneacionReviewPreviewTitle');
         var Texto = Modal.querySelector('.PlaneacionReviewPreviewText');
         var Nota = Modal.querySelector('.PlaneacionReviewNote');
+        var ProrrogaBlock = Modal.querySelector('[data-planeacion-prorroga-block]');
+        var ProrrogaInput = Modal.querySelector('.PlaneacionProrrogaInput');
         if (!Select || !Icon || !Titulo || !Texto || !Nota) { return; }
 
         var AplicarEstado = function () {
@@ -40,6 +91,14 @@ document.addEventListener('DOMContentLoaded', function () {
             Texto.textContent = Actual.Texto;
             Nota.placeholder = Actual.Placeholder;
             Nota.required = Select.value === 'DEVUELTA';
+            if (ProrrogaBlock) {
+                var MostrarProrroga = Select.value === 'DEVUELTA';
+                ProrrogaBlock.hidden = !MostrarProrroga;
+                if (ProrrogaInput) {
+                    var VentanaCerrada = (ProrrogaBlock.dataset.windowState || '') === 'CERRADA';
+                    ProrrogaInput.required = MostrarProrroga && VentanaCerrada;
+                }
+            }
         };
         Select.addEventListener('change', AplicarEstado);
         AplicarEstado();

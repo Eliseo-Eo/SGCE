@@ -39,8 +39,11 @@ $MateriaSeleccionada = SgceNormalizarMateriaPlaneacion($_GET['Materia'] ?? '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['SubirPlaneacion'])) {
     $RutaDestinoNueva = null;
+    $TransaccionAbierta = false;
+    $LlaveCargaPlaneacion = null;
     try {
         if ($CicloId <= 0) { throw new Exception('No hay ciclo escolar activo.'); }
+        if ($OfertaIdPlaneacion <= 0) { throw new Exception('No hay oferta educativa activa.'); }
         $Materia = SgceNormalizarMateriaPlaneacion($_POST['MateriaNombre'] ?? '');
         $ProgramaIdPlaneacion = (int)($_POST['ProgramaId'] ?? 0);
         $Numero = (int)($_POST['Numero'] ?? 0);
@@ -48,64 +51,90 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['SubirPlaneacion'])) {
         $LlaveMateriaPrograma = $ProgramaIdPlaneacion . '|' . $Materia;
         if (!isset($MateriasPermitidas[$LlaveMateriaPrograma])) { throw new Exception('La materia y programa seleccionados no están asignados a tu usuario.'); }
         if ($Numero < 1 || $Numero > $CantidadPlaneaciones) { throw new Exception('Número de planeación inválido.'); }
+        if ((function_exists('mb_strlen') ? mb_strlen($Titulo, 'UTF-8') : strlen($Titulo)) > 180) { throw new Exception('El título no debe superar 180 caracteres.'); }
+
         $ValidacionArchivo = SgceValidarArchivoPlaneacion($_FILES['ArchivoPlaneacion'] ?? []);
         if ($ValidacionArchivo !== true) { throw new Exception($ValidacionArchivo); }
-
         $Archivo = $_FILES['ArchivoPlaneacion'];
         $NombreOriginal = (string)$Archivo['name'];
         $Ext = strtolower(pathinfo($NombreOriginal, PATHINFO_EXTENSION));
-        $BaseDir = SgceCarpetaPlaneaciones();
-        $SubDir = $BaseDir . '/M' . $MaestroId . '_' . SgceNombreArchivoSeguro($UserSession['Username']) . '/C' . $CicloId . '/P' . $ProgramaIdPlaneacion . '/' . SgceNombreArchivoSeguro($Materia);
-        if (!is_dir($SubDir) && !@mkdir($SubDir, 0775, true) && !is_dir($SubDir)) { throw new Exception('No se pudo crear la carpeta de planeaciones.'); }
-        if (!is_writable($SubDir)) { throw new Exception('La carpeta de planeaciones no tiene permisos de escritura.'); }
 
-        $PeriodoIdPlaneacion = ($TipoPlaneacionActiva === 'PERIODO' && isset($PeriodosPlaneacion[$Numero])) ? (int)$PeriodosPlaneacion[$Numero] : 0;
+        // Serializa por entrega lógica antes de abrir la transacción. Esto cubre
+        // también dos primeras cargas V1 simultáneas, donde todavía no hay fila
+        // que SELECT ... FOR UPDATE pueda bloquear.
+        $LlaveCargaPlaneacion = SgcePlaneacionAdquirirLock($Pdo, $CicloId, $OfertaIdPlaneacion, $ProgramaIdPlaneacion, $MaestroId, $Materia, $Numero);
 
-        $StmtAnterior = $Pdo->prepare('SELECT Id, ArchivoGuardado, VersionArchivo FROM Planeaciones WHERE CicloId = ? AND OfertaId = ? AND ProgramaId = ? AND MaestroId = ? AND MateriaNombre = ? AND Numero = ? LIMIT 1');
+        $Pdo->beginTransaction();
+        $TransaccionAbierta = true;
+
+        // La ventana se bloquea durante la decisión de subida para impedir que
+        // coordinación la elimine/cambie a mitad de una carga ya validada.
+        $StmtVentana = $Pdo->prepare('SELECT Id, CicloId, OfertaId, Numero, FechaApertura, FechaCierre, ConfiguradoPor, FechaActualizacion FROM PlaneacionesVentanas WHERE CicloId = ? AND OfertaId = ? AND Numero = ? LIMIT 1 FOR UPDATE');
+        $StmtVentana->execute([$CicloId, $OfertaIdPlaneacion, $Numero]);
+        $VentanaNumero = $StmtVentana->fetch(PDO::FETCH_ASSOC) ?: null;
+
+        $StmtAnterior = $Pdo->prepare('SELECT Id, ArchivoGuardado, VersionArchivo, Estado, Titulo, ArchivoOriginal, MimeType, TamanoBytes, NotaRevision, RevisadoPor, FechaRevision, FechaActualizacion FROM Planeaciones WHERE CicloId = ? AND OfertaId = ? AND ProgramaId = ? AND MaestroId = ? AND MateriaNombre = ? AND Numero = ? LIMIT 1 FOR UPDATE');
         $StmtAnterior->execute([$CicloId, $OfertaIdPlaneacion, $ProgramaIdPlaneacion, $MaestroId, $Materia, $Numero]);
         $RegistroAnterior = $StmtAnterior->fetch(PDO::FETCH_ASSOC) ?: null;
-        $ArchivoAnterior = $RegistroAnterior['ArchivoGuardado'] ?? null;
+
+        $PermisoSubida = SgcePlaneacionPermisoSubida($Pdo, $CicloId, $OfertaIdPlaneacion, $Numero, $RegistroAnterior, $VentanaNumero);
+        if (empty($PermisoSubida['Permitida'])) { throw new Exception((string)$PermisoSubida['Mensaje']); }
+
+        if ($RegistroAnterior) {
+            SgcePlaneacionSincronizarVersionActual($Pdo, (int)$RegistroAnterior['Id'], (int)($RegistroAnterior['VersionArchivo'] ?? 1));
+        }
         $VersionArchivo = $RegistroAnterior ? ((int)($RegistroAnterior['VersionArchivo'] ?? 1) + 1) : 1;
+        $PeriodoIdPlaneacion = ($TipoPlaneacionActiva === 'PERIODO' && isset($PeriodosPlaneacion[$Numero])) ? (int)$PeriodosPlaneacion[$Numero] : 0;
+
+        $BaseDir = SgceCarpetaPlaneaciones();
+        $SubDir = $BaseDir . '/M' . $MaestroId . '_' . SgceNombreArchivoSeguro($UserSession['Username']) . '/C' . $CicloId . '/P' . $ProgramaIdPlaneacion . '/' . SgceNombreArchivoSeguro($Materia) . '/N' . $Numero;
+        if (!is_dir($SubDir) && !@mkdir($SubDir, 0775, true) && !is_dir($SubDir)) { throw new Exception('No se pudo crear la carpeta de planeaciones.'); }
+        if (!is_writable($SubDir)) { throw new Exception('La carpeta de planeaciones no tiene permisos de escritura.'); }
 
         $NombreGuardado = SgceNombrePlaneacionInterno($CicloActivo['Nombre'] ?? 'CICLO', $UserSession['NombreCompleto'] ?? $UserSession['Username'], $Materia, $Numero, $Ext, $VersionArchivo);
         $RutaDestino = $SubDir . '/' . $NombreGuardado;
         $RutaDestinoNueva = $RutaDestino;
         if (!move_uploaded_file($Archivo['tmp_name'], $RutaDestino)) { throw new Exception('No se pudo guardar el archivo de planeación.'); }
         @chmod($RutaDestino, 0640);
+        $RutaGuardada = SgceRutaPlaneacionRelativa($RutaDestino);
 
         $Mime = '';
         if (function_exists('finfo_open')) {
             $Finfo = finfo_open(FILEINFO_MIME_TYPE);
-            if ($Finfo) { $Mime = (string)finfo_file($Finfo, $RutaDestino); }
+            if ($Finfo) {
+                $Mime = (string)finfo_file($Finfo, $RutaDestino);
+                finfo_close($Finfo);
+            }
         }
-        $Stmt = $Pdo->prepare("INSERT INTO Planeaciones
-            (CicloId, OfertaId, ProgramaId, PeriodoId, TipoPlaneacion, MaestroId, MateriaNombre, Numero, VersionArchivo, Titulo, ArchivoOriginal, ArchivoGuardado, MimeType, TamanoBytes, Estado, NotaRevision, RevisadoPor, FechaRevision)
-            VALUES (?, ?, ?, NULLIF(?,0), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SUBIDA', NULL, NULL, NULL)
-            ON DUPLICATE KEY UPDATE
-                OfertaId = VALUES(OfertaId),
-                ProgramaId = VALUES(ProgramaId),
-                PeriodoId = VALUES(PeriodoId),
-                TipoPlaneacion = VALUES(TipoPlaneacion),
-                VersionArchivo = VALUES(VersionArchivo),
-                Titulo = VALUES(Titulo),
-                ArchivoOriginal = VALUES(ArchivoOriginal),
-                ArchivoGuardado = VALUES(ArchivoGuardado),
-                MimeType = VALUES(MimeType),
-                TamanoBytes = VALUES(TamanoBytes),
-                Estado = 'SUBIDA',
-                NotaRevision = NULL,
-                RevisadoPor = NULL,
-                FechaRevision = NULL,
-                FechaActualizacion = CURRENT_TIMESTAMP");
-        $Stmt->execute([$CicloId, $OfertaIdPlaneacion, $ProgramaIdPlaneacion, $PeriodoIdPlaneacion, $TipoPlaneacionActiva, $MaestroId, $Materia, $Numero, $VersionArchivo, $Titulo, $NombreOriginal, $RutaDestino, $Mime, (int)filesize($RutaDestino)]);
-        $PlaneacionId = $RegistroAnterior ? (int)$RegistroAnterior['Id'] : (int)$Pdo->lastInsertId();
-        if ($ArchivoAnterior && is_string($ArchivoAnterior) && $ArchivoAnterior !== $RutaDestino && is_file($ArchivoAnterior)) { @unlink($ArchivoAnterior); }
-        RegistrarBitacora($Pdo, $UserSession, $RegistroAnterior ? 'REEMPLAZAR_PLANEACION' : 'SUBIR_PLANEACION', 'Planeaciones', $PlaneacionId, 'PLANEACIÓN ' . $Numero . ' - ' . $Materia . ' - VERSIÓN ' . $VersionArchivo);
-        $_SESSION['MensajePlaneacion'] = $RegistroAnterior ? 'Planeación actualizada correctamente. El archivo anterior fue reemplazado.' : 'Planeación enviada correctamente.';
+        $TamanoBytes = (int)filesize($RutaDestino);
+
+        if ($RegistroAnterior) {
+            $Stmt = $Pdo->prepare("UPDATE Planeaciones SET OfertaId = ?, ProgramaId = ?, PeriodoId = NULLIF(?,0), TipoPlaneacion = ?, VersionArchivo = ?, Titulo = ?, ArchivoOriginal = ?, ArchivoGuardado = ?, MimeType = ?, TamanoBytes = ?, Estado = 'SUBIDA', NotaRevision = NULL, RevisadoPor = NULL, FechaRevision = NULL, FechaActualizacion = CURRENT_TIMESTAMP WHERE Id = ?");
+            $Stmt->execute([$OfertaIdPlaneacion, $ProgramaIdPlaneacion, $PeriodoIdPlaneacion, $TipoPlaneacionActiva, $VersionArchivo, $Titulo !== '' ? $Titulo : null, $NombreOriginal, $RutaGuardada, $Mime, $TamanoBytes, (int)$RegistroAnterior['Id']]);
+            $PlaneacionId = (int)$RegistroAnterior['Id'];
+        } else {
+            $Stmt = $Pdo->prepare("INSERT INTO Planeaciones (CicloId, OfertaId, ProgramaId, PeriodoId, TipoPlaneacion, MaestroId, MateriaNombre, Numero, VersionArchivo, Titulo, ArchivoOriginal, ArchivoGuardado, MimeType, TamanoBytes, Estado, NotaRevision, RevisadoPor, FechaRevision) VALUES (?, ?, ?, NULLIF(?,0), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SUBIDA', NULL, NULL, NULL)");
+            $Stmt->execute([$CicloId, $OfertaIdPlaneacion, $ProgramaIdPlaneacion, $PeriodoIdPlaneacion, $TipoPlaneacionActiva, $MaestroId, $Materia, $Numero, $VersionArchivo, $Titulo !== '' ? $Titulo : null, $NombreOriginal, $RutaGuardada, $Mime, $TamanoBytes]);
+            $PlaneacionId = (int)$Pdo->lastInsertId();
+        }
+
+        $StmtVersion = $Pdo->prepare("INSERT INTO PlaneacionesVersiones (PlaneacionId, VersionArchivo, Titulo, ArchivoOriginal, ArchivoGuardado, MimeType, TamanoBytes, Estado, NotaRevision, RevisadoPor, FechaRevision, FechaSubida) VALUES (?, ?, ?, ?, ?, ?, ?, 'SUBIDA', NULL, NULL, NULL, NOW())");
+        $StmtVersion->execute([$PlaneacionId, $VersionArchivo, $Titulo !== '' ? $Titulo : null, $NombreOriginal, $RutaGuardada, $Mime, $TamanoBytes]);
+
+        $Pdo->commit();
+        $TransaccionAbierta = false;
+        SgcePlaneacionLiberarLock($Pdo, $LlaveCargaPlaneacion);
+        $LlaveCargaPlaneacion = null;
+        $RutaDestinoNueva = null;
+        RegistrarBitacora($Pdo, $UserSession, $RegistroAnterior ? 'NUEVA_VERSION_PLANEACION' : 'SUBIR_PLANEACION', 'Planeaciones', $PlaneacionId, 'PLANEACIÓN ' . $Numero . ' - ' . $Materia . ' - VERSIÓN ' . $VersionArchivo . ' - ' . ($PermisoSubida['Modo'] ?? 'VENTANA'));
+        $_SESSION['MensajePlaneacion'] = $RegistroAnterior ? 'Nueva versión guardada correctamente. El historial anterior se conserva.' : 'Planeación enviada correctamente.';
         $_SESSION['MensajePlaneacionTipo'] = 'success';
         header('Location: Planeaciones.php?Materia=' . urlencode($Materia));
         exit;
-    } catch (Exception $E) {
+    } catch (Throwable $E) {
+        if ($TransaccionAbierta && $Pdo->inTransaction()) { $Pdo->rollBack(); }
+        SgcePlaneacionLiberarLock($Pdo, $LlaveCargaPlaneacion);
+        $LlaveCargaPlaneacion = null;
         if (!empty($RutaDestinoNueva) && is_string($RutaDestinoNueva) && is_file($RutaDestinoNueva)) { @unlink($RutaDestinoNueva); }
         $_SESSION['MensajePlaneacion'] = $E->getMessage();
         $_SESSION['MensajePlaneacionTipo'] = 'danger';
@@ -123,6 +152,10 @@ if ($CicloId > 0) {
         $Planeaciones[$Llave][(int)$Row['Numero']] = $Row;
     }
 }
+$VentanasPlaneacion = SgcePlaneacionVentanas($Pdo, $CicloId, $OfertaIdPlaneacion, $CantidadPlaneaciones);
+$PlaneacionIds = [];
+foreach ($Planeaciones as $PorMateriaTmp) { foreach ($PorMateriaTmp as $RegistroTmp) { if (!empty($RegistroTmp['Id'])) { $PlaneacionIds[] = (int)$RegistroTmp['Id']; } } }
+$VersionesPorPlaneacion = SgcePlaneacionVersionesPorIds($Pdo, $PlaneacionIds);
 $TotalRequeridas = count($MateriasDocente) * $CantidadPlaneaciones;
 $TotalSubidas = 0;
 $TotalAprobadas = 0;
@@ -156,14 +189,14 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
             </div>
         </div>
         <div class="SgceHeroActions">
-            <a href="Maestro.php" class="SgceBtnVolverInicio" title="Volver al portal docente"><i class="fa-solid fa-house"></i><span>Volver al portal</span></a>
-            <a href="Logout.php" class="SgceHeroBtn SgceHeroLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket"><i class="fa-solid fa-right-from-bracket"></i><span>Cerrar sesión</span></a>
+            <a href="Maestro.php" class="SgceBtnVolverInicio" title="Volver al portal docente"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al portal</span></a>
+            <a href="Logout.php" class="SgceHeroBtn SgceHeroLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Cerrar sesión</span></a>
         </div>
     </section>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HPlan($MensajeTipo) ?> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
-            <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : 'fa-circle-xmark' ?> me-2"></i><?= HPlan($Mensaje) ?>
+            <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : 'fa-circle-xmark' ?> me-2" aria-hidden="true"></i><?= HPlan($Mensaje) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     <?php endif; ?>
@@ -176,7 +209,9 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
         <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">↩️</span></span><div><strong><?= $TotalDevueltas ?></strong><small>Devueltas</small></div></div>
     </section>
 
-    <?php if (empty($MateriasDocente)): ?>
+    <?php if ($CantidadPlaneaciones <= 0): ?>
+        <section class="SgceConfigCard p-4"><div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🔒</span></span><div><h2>Planeaciones desactivadas</h2><p>La entrega de planeaciones no está habilitada para la oferta educativa activa. Coordinación o administración puede activarla desde la configuración académica.</p></div></div></section>
+    <?php elseif (empty($MateriasDocente)): ?>
         <section class="SgceConfigCard p-4"><div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">ℹ️</span></span><div><h2>Sin materias asignadas</h2><p>Cuando administración te asigne materias, aquí podrás subir tus planeaciones.</p></div></div></section>
     <?php else: ?>
         <div class="PlaneacionesMateriaGrid">
@@ -201,34 +236,63 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                     'SUBIDA' => '📤',
                                     default => '⏳',
                                 };
+                                $VentanaActual = $VentanasPlaneacion[$Numero] ?? null;
+                                $PermisoActual = SgcePlaneacionPermisoSubida($Pdo, $CicloId, $OfertaIdPlaneacion, $Numero, $Registro, $VentanaActual);
+                                $InfoVentana = $PermisoActual['InfoVentana'];
+                                $VersionesActuales = $Registro ? ($VersionesPorPlaneacion[(int)$Registro['Id']] ?? []) : [];
                             ?>
                             <article class="PlaneacionEntregaItem <?= PlaneacionEstadoClase($Estado) ?>">
                                 <div class="PlaneacionEntregaTop">
                                     <div><strong>Planeación <?= $Numero ?></strong><small><?= HPlan($Estado) ?></small></div>
                                     <span class="PlaneacionEstadoIcono" aria-hidden="true"><?= HPlan($IconoEstado) ?></span>
                                 </div>
+                                <div class="PlaneacionVentanaBox <?= HPlan($PermisoActual['Modo'] === 'PRORROGA' ? 'PlaneacionVentanaProrroga' : $InfoVentana['Clase']) ?>">
+                                    <div class="PlaneacionVentanaBadge"><?= HPlan($PermisoActual['Modo'] === 'PRORROGA' ? 'PRÓRROGA' : $InfoVentana['Etiqueta']) ?></div>
+                                    <div class="PlaneacionVentanaMensaje"><?= HPlan($PermisoActual['Mensaje']) ?></div>
+                                </div>
                                 <?php if ($Registro): ?>
                                     <div class="PlaneacionArchivoInfo">
-                                        <i class="fa-solid fa-paperclip"></i>
+                                        <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                                         <span><?= HPlan($Registro['ArchivoOriginal']) ?></span>
                                     </div>
                                     <div class="PlaneacionFecha">Subida: <?= HPlan(date('d/m/Y H:i', strtotime($Registro['FechaActualizacion']))) ?> · Versión <?= (int)($Registro['VersionArchivo'] ?? 1) ?></div>
                                     <?php if (!empty($Registro['NotaRevision'])): ?>
                                         <div class="PlaneacionNota"><strong>Nota:</strong> <?= nl2br(HPlan($Registro['NotaRevision'])) ?></div>
                                     <?php endif; ?>
-                                    <a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-download"></i> Descargar</a>
+                                    <div class="PlaneacionFileActions">
+                                        <a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar actual</a>
+                                        <?php if ($VersionesActuales): ?>
+                                            <button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#HistorialPlaneacion<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial (<?= count($VersionesActuales) ?>)</button>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if ($VersionesActuales): ?>
+                                    <div class="modal fade" id="HistorialPlaneacion<?= (int)$Registro['Id'] ?>" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content PlaneacionHistoryModal">
+                                            <div class="modal-header"><div><span class="PlaneacionHistoryKicker">Historial de versiones</span><h5 class="modal-title"><?= HPlan($Materia) ?> · Planeación <?= $Numero ?></h5></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                                            <div class="modal-body"><div class="table-responsive"><table class="table align-middle SgceTablePro"><thead><tr><th>Versión</th><th>Fecha</th><th>Estado</th><th>Archivo</th><th></th></tr></thead><tbody>
+                                            <?php foreach ($VersionesActuales as $VersionHist): ?>
+                                                <tr><td><strong>V<?= (int)$VersionHist['VersionArchivo'] ?></strong></td><td><?= HPlan(date('d/m/Y H:i', strtotime((string)$VersionHist['FechaSubida']))) ?></td><td><span class="PlaneacionEstadoBadge <?= PlaneacionEstadoClase((string)$VersionHist['Estado']) ?>"><?= HPlan($VersionHist['Estado']) ?></span><?php if (!empty($VersionHist['NotaRevision'])): ?><div class="PlaneacionHistoryNote"><?= HPlan($VersionHist['NotaRevision']) ?></div><?php endif; ?></td><td><?= HPlan($VersionHist['ArchivoOriginal']) ?></td><td><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?VersionId=<?= (int)$VersionHist['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar</a></td></tr>
+                                            <?php endforeach; ?>
+                                            </tbody></table></div></div>
+                                        </div></div>
+                                    </div>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <p class="PlaneacionPendienteTexto">Todavía no se ha subido esta planeación.</p>
                                 <?php endif; ?>
-                                <form method="post" enctype="multipart/form-data" class="PlaneacionUploadForm">
-                                    <?= CampoCsrf() ?>
-                                    <input type="hidden" name="MateriaNombre" value="<?= HPlan($Materia) ?>">
-                                    <input type="hidden" name="ProgramaId" value="<?= (int)$ProgramaIdMateria ?>">
-                                    <input type="hidden" name="Numero" value="<?= $Numero ?>">
-                                    <input type="text" name="Titulo" class="form-control FormControl" maxlength="180" placeholder="Título opcional" value="<?= HPlan($Registro['Titulo'] ?? '') ?>">
-                                    <input type="file" name="ArchivoPlaneacion" class="form-control FormControl" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" required>
-                                    <button type="submit" name="SubirPlaneacion" value="1" class="BtnPrimary PlaneacionUploadBtn"><span class="SgceColorIcon" aria-hidden="true">☁️</span> <?= $Registro ? 'Reemplazar archivo' : 'Subir planeación' ?></button>
-                                </form>
+                                <?php if (!empty($PermisoActual['Permitida'])): ?>
+                                    <form method="post" enctype="multipart/form-data" class="PlaneacionUploadForm">
+                                        <?= CampoCsrf() ?>
+                                        <input type="hidden" name="MateriaNombre" value="<?= HPlan($Materia) ?>">
+                                        <input type="hidden" name="ProgramaId" value="<?= (int)$ProgramaIdMateria ?>">
+                                        <input type="hidden" name="Numero" value="<?= $Numero ?>">
+                                        <input type="text" name="Titulo" class="form-control FormControl" maxlength="180" placeholder="Título opcional" value="<?= HPlan($Registro['Titulo'] ?? '') ?>">
+                                        <input type="file" name="ArchivoPlaneacion" class="form-control FormControl" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" required>
+                                        <button type="submit" name="SubirPlaneacion" value="1" class="BtnPrimary PlaneacionUploadBtn"><span class="SgceColorIcon" aria-hidden="true">☁️</span> <?= $Registro ? 'Subir nueva versión' : 'Subir planeación' ?></button>
+                                    </form>
+                                <?php else: ?>
+                                    <div class="PlaneacionUploadLocked"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>La carga de archivos no está habilitada en este momento.</span></div>
+                                <?php endif; ?>
                             </article>
                         <?php endfor; ?>
                     </div>

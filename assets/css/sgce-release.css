@@ -1,0 +1,961 @@
+/* SGCE · ajustes visuales consolidados de producción. */
+html body .SgceBitacoraCard,
+html body .SgceBitacoraHead,
+html body .SgceBitacoraToolbarForm,
+html body .SgceBitacoraToolbarRow,
+html body .SgceBitacoraExport { overflow:visible!important; }
+html body .SgceBitacoraHead,
+html body .SgceBitacoraToolbarForm,
+html body .SgceBitacoraToolbarRow { position:relative;z-index:40; }
+html body .SgceBitacoraExport,
+html body .SgceBitacoraExport .SgceReportExportMenu { position:relative;z-index:80; }
+html body .SgceBitacoraExport .dropdown-menu { z-index:1300!important; }
+html body .SgceBitacoraCard .SgceInfoBanner,
+html body .SgceBitacoraCard .SgceTableWrap { position:relative;z-index:1; }
+@media(max-width:700px){
+  html body .SgceHero{padding:20px!important}
+  html body .SgceHeroInfo{min-width:0!important}
+  html body .SgceHero h1{font-size:clamp(1.45rem,8vw,2rem)!important;overflow-wrap:anywhere}
+  html body .SgceHeroActions{width:100%;display:grid!important;grid-template-columns:1fr!important}
+  html body .SgceHeroActions>*{width:100%!important;min-height:44px!important;justify-content:center!important}
+  html body .SgceBitacoraExport .dropdown-menu{position:absolute!important;inset:auto 0 auto auto!important;min-width:190px!important}
+}
+
+/* Periodos: ambos formularios terminan al mismo nivel. */
+html body .SgcePeriodosWrap .SgcePeriodFormCard { display:flex; flex-direction:column; }
+html body .SgcePeriodosWrap .SgcePeriodForm { flex:1 1 auto; display:flex; flex-direction:column; }
+html body .SgcePeriodosWrap .SgcePeriodAutoHint { min-height:1.15rem; margin-top:5px; line-height:1.15; }
+html body .SgcePeriodosWrap .SgceSwitch { margin-top:auto; }
+html body .SgcePeriodosWrap .SgcePeriodSubmit { width:100%!important; min-height:46px; }
+
+/* Automatización: primero métricas, después correo y al final mantenimiento. */
+html body .SgceCronCenter .SgceCronGrid {
+  display:grid!important; grid-template-columns:repeat(12,minmax(0,1fr))!important;
+  align-items:stretch!important; gap:16px!important;
+}
+html body .SgceCronCenter .SgceCronCard { min-width:0!important; width:auto!important; overflow:hidden!important; }
+html body .SgceCronCenter .SgceCronCard--metricas_sistema { grid-column:span 6!important; order:1!important; }
+html body .SgceCronCenter .SgceCronCard--recordatorios { grid-column:span 6!important; order:2!important; }
+html body .SgceCronCenter .SgceCronCard--backup_diario,
+html body .SgceCronCenter .SgceCronCard--mantenimiento_diario,
+html body .SgceCronCenter .SgceCronCard--backup_semanal { grid-column:span 4!important; order:3!important; }
+html body .SgceCronCenter .SgceCronMailSplit {
+  display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  width:100%!important; max-width:100%!important; min-width:0!important; gap:9px!important;
+}
+html body .SgceCronCenter .SgceCronMailSplit > div { min-width:0!important; max-width:100%!important; overflow:hidden!important; }
+html body .SgceCronCenter .SgceCronMailSplit small,
+html body .SgceCronCenter .SgceCronMailSplit strong,
+html body .SgceCronCenter .SgceCronMailSplit span {
+  display:block!important; max-width:100%!important; white-space:normal!important;
+  overflow-wrap:anywhere!important; word-break:normal!important; line-height:1.32!important;
+}
+
+/* Maestros: la tabla y el paginador participan del flujo normal. */
+html body #maestros .MaestrosTableCard {
+  height:auto!important; min-height:0!important; max-height:none!important;
+  overflow:visible!important; display:flex!important; flex-direction:column!important;
+}
+html body #maestros .MaestrosTableCard > .table-responsive {
+  flex:0 0 auto!important; height:auto!important; min-height:0!important;
+  max-height:none!important; overflow-x:auto!important; overflow-y:visible!important;
+}
+html body #maestros #PagerMaestros {
+  position:relative!important; inset:auto!important; flex:0 0 auto!important;
+  margin:18px 0 0!important; padding:14px 0 2px!important;
+  border-top:1px solid #e5e7eb; background:#fff; z-index:1!important;
+}
+
+/* Asignaciones: evita la caja vacía debajo de las filas. */
+html body #asignaciones .AsignacionesTableCard { height:auto!important; min-height:0!important; max-height:none!important; }
+html body #asignaciones .AsignacionesTableWrap {
+  height:auto!important; min-height:0!important; max-height:none!important;
+  overflow-x:auto!important; overflow-y:visible!important;
+}
+html body #asignaciones .SgcePartialPager { margin-top:16px; padding-top:14px; border-top:1px solid #e5e7eb; }
+
+/* Conducta: una barra de acciones profesional y consistente. */
+html body .ConductaFilterActions {
+  display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch!important; gap:10px!important;
+}
+html body .ConductaFilterActions .ConductaActionBtn {
+  width:100%!important; min-width:0!important; min-height:46px!important;
+  padding:10px 14px!important; border-radius:14px!important;
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  gap:8px!important; font-size:.8rem!important; font-weight:850!important;
+  box-shadow:0 4px 10px rgba(15,23,42,.09)!important;
+}
+html body .ConductaFilterActions .ConductaActionPrimary {
+  color:#fff!important; border-color:var(--SgceGuinda)!important;
+  background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;
+}
+html body .ConductaFilterActions .ConductaActionSecondary { color:#334155!important; border:1px solid #cbd5e1!important; background:#fff!important; }
+html body .ConductaFilterActions .ConductaActionPdf { color:#fff!important; border:1px solid #0e7490!important; background:linear-gradient(135deg,#155e75,#0891b2)!important; }
+
+/* Reportes: identidad visual sin perder la paleta institucional. */
+html body .SgceAcademicReportsGrid { align-items:stretch; }
+html body .SgceAcademicReportCard {
+  --report-accent:var(--SgceGuinda); --report-soft:rgba(var(--SgceGuindaRGB),.09);
+  position:relative; overflow:hidden; border-top:4px solid var(--report-accent)!important;
+  box-shadow:0 10px 24px rgba(15,23,42,.07)!important;
+}
+html body .SgceAcademicReportCard:nth-child(1){--report-accent:#2563eb;--report-soft:#eff6ff}
+html body .SgceAcademicReportCard:nth-child(2){--report-accent:#0891b2;--report-soft:#ecfeff}
+html body .SgceAcademicReportCard:nth-child(3){--report-accent:#7c3aed;--report-soft:#f5f3ff}
+html body .SgceAcademicReportCard:nth-child(4){--report-accent:#c2410c;--report-soft:#fff7ed}
+html body .SgceAcademicReportCard:nth-child(5){--report-accent:#15803d;--report-soft:#f0fdf4}
+html body .SgceAcademicReportCard:nth-child(6){--report-accent:#0f766e;--report-soft:#f0fdfa}
+html body .SgceAcademicReportCard h6 { display:flex!important; align-items:center; gap:10px; font-size:.9rem!important; }
+html body .SgceAcademicReportCard h6 > i {
+  width:38px; height:38px; min-width:38px; display:grid; place-items:center;
+  margin:0!important; border-radius:12px; color:var(--report-accent); background:var(--report-soft);
+}
+html body .SgceAcademicReportCard .SgceBtnGenerate { box-shadow:0 5px 12px rgba(15,23,42,.1)!important; }
+
+/* Actividad: acciones, filtros y resúmenes legibles. */
+html body .SgceActivityPage .SgceHeroActions {
+  display:grid!important; grid-template-columns:repeat(3,max-content)!important;
+  align-items:center!important; justify-content:end!important; gap:10px!important; flex-wrap:nowrap!important;
+}
+html body .SgceActivityPage .SgceHeroActions > * { min-width:0; margin:0!important; }
+html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger,
+html body .SgceActivityPage .SgceHeroActions .SgceBtnVolverInicio {
+  min-height:44px!important; padding:10px 16px!important; border-radius:999px!important;
+  box-shadow:0 5px 12px rgba(15,23,42,.1)!important;
+}
+html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger { color:#fff!important; background:linear-gradient(135deg,#155e75,#0891b2)!important; border-color:#0e7490!important; }
+html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh] { color:#fff!important; background:linear-gradient(135deg,#166534,#16a34a)!important; border-color:#15803d!important; }
+html body .SgceActivityPage .SgceActivityFilters { align-items:end!important; }
+html body .SgceActivityPage .SgceActivityFilters > .activity-actions {
+  grid-column:1/-1; display:flex!important; justify-content:flex-end!important; gap:10px!important;
+  padding-top:4px; border-top:1px solid #eef2f7;
+}
+html body .SgceActivityPage .SgceActivityFilters .BtnFilter {
+  width:auto!important; min-width:180px!important; height:auto!important; min-height:46px!important;
+  padding:10px 20px!important; border-radius:14px!important; white-space:nowrap!important;
+}
+html body .SgceActivityPage .SgceActivityFilters .activity-range {
+  min-width:110px; min-height:46px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:14px!important; background:#fff; color:#475569;
+}
+html body .SgceActivityPage .SgceActivityPeriodSummary {
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:18px 0;
+}
+html body .SgceActivityPage .SgceActivityPeriodSummary span { min-height:76px; justify-content:center; padding:13px 15px; }
+html body .SgceActivityPage .SgceActivityPeriodSummary small { line-height:1.25; }
+
+/* Bitácora: elimina los contextos de apilamiento que escondían el menú. */
+html body .SgceBitacoraCard { overflow:visible!important; isolation:isolate; }
+html body .SgceBitacoraCard .SgceBitacoraHead,
+html body .SgceBitacoraCard .SgceBitacoraToolbarForm,
+html body .SgceBitacoraCard .SgceBitacoraToolbarRow,
+html body .SgceBitacoraCard .SgceBitacoraExport,
+html body .SgceBitacoraCard .SgceReportExportMenu { overflow:visible!important; position:relative!important; z-index:5000!important; transform:none!important; }
+html body .SgceBitacoraCard .SgceReportExportDropdown { z-index:6000!important; }
+html body > .SgceReportExportDropdownPortal {
+  display:block!important; z-index:2147483000!important; margin:0!important;
+  transform:none!important; box-shadow:0 22px 50px rgba(15,23,42,.24)!important;
+}
+html body .SgceBitacoraCard .SgceInfoBanner,
+html body .SgceBitacoraCard .SgceTableWrap {
+  position:relative!important; z-index:1!important; transform:none!important;
+  animation:none!important; will-change:auto!important;
+}
+
+/* Planeaciones: barra de exportación y tabla más respirable. */
+html body .PlaneacionesSeguimientoCard { overflow:visible!important; }
+html body .PlaneacionesExportToolbar {
+  display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  margin:0 0 18px; padding:15px 16px; border:1px solid #dbe4ee;
+  border-radius:16px; background:linear-gradient(135deg,#f8fafc,#fff);
+}
+html body .PlaneacionesExportToolbarText { display:flex; align-items:center; gap:12px; min-width:230px; }
+html body .PlaneacionesExportToolbarText > i { width:40px; height:40px; display:grid; place-items:center; border-radius:13px; color:#0e7490; background:#ecfeff; }
+html body .PlaneacionesExportToolbarText strong,
+html body .PlaneacionesExportToolbarText small { display:block; }
+html body .PlaneacionesExportToolbarText small { color:#64748b; }
+html body .PlaneacionesExportActions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+html body .PlaneacionesExportActions .SgceReportExportMenu { position:relative; z-index:50; }
+html body .PlaneacionesExportActions .SgceReportExportDropdown { z-index:1000; }
+html body .PlaneacionesExportActions .SgceReportExportTrigger,
+html body .PlaneacionesZipBtn { min-height:44px; border-radius:14px; padding:10px 16px; font-weight:850; }
+html body .PlaneacionesZipBtn { display:inline-flex; align-items:center; gap:8px; color:#fff; text-decoration:none; border:0; background:linear-gradient(135deg,#166534,#16a34a); box-shadow:0 5px 12px rgba(22,101,52,.18); }
+html body .PlaneacionesSeguimientoTableWrap td { vertical-align:top; }
+html body .PlaneacionesGroupsText { display:block; max-width:290px; line-height:1.4; overflow-wrap:anywhere; }
+
+@media (max-width: 1100px) {
+  html body .SgceCronCenter .SgceCronCard--metricas_sistema,
+  html body .SgceCronCenter .SgceCronCard--recordatorios { grid-column:1/-1!important; }
+  html body .SgceCronCenter .SgceCronCard--backup_diario,
+  html body .SgceCronCenter .SgceCronCard--mantenimiento_diario,
+  html body .SgceCronCenter .SgceCronCard--backup_semanal { grid-column:span 6!important; }
+  html body .SgceActivityPage .SgceHeroActions { grid-template-columns:repeat(2,max-content)!important; }
+  html body .SgceActivityPage .SgceHeroActions > :last-child { grid-column:1/-1; justify-self:end; }
+}
+
+@media (max-width: 768px) {
+  html body .SgceCronCenter .SgceCronGrid { grid-template-columns:1fr!important; }
+  html body .SgceCronCenter .SgceCronCard--metricas_sistema,
+  html body .SgceCronCenter .SgceCronCard--recordatorios,
+  html body .SgceCronCenter .SgceCronCard--backup_diario,
+  html body .SgceCronCenter .SgceCronCard--mantenimiento_diario,
+  html body .SgceCronCenter .SgceCronCard--backup_semanal { grid-column:1!important; }
+  html body .SgcePeriodosWrap .SgcePeriodAutoHint { min-height:0; }
+  html body .ConductaFilterActions { grid-template-columns:1fr!important; }
+  html body .SgceActivityPage .SgceHeroActions { grid-template-columns:1fr!important; width:100%!important; }
+  html body .SgceActivityPage .SgceHeroActions > :last-child { grid-column:auto; }
+  html body .SgceActivityPage .SgceHeroActions > *,
+  html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger,
+  html body .SgceActivityPage .SgceHeroActions .SgceBtnVolverInicio { width:100%!important; justify-content:center!important; }
+  html body .SgceActivityPage .SgceActivityFilters > .activity-actions { display:grid!important; grid-template-columns:1fr!important; }
+  html body .SgceActivityPage .SgceActivityFilters .BtnFilter,
+  html body .SgceActivityPage .SgceActivityFilters .activity-range { width:100%!important; min-width:0!important; }
+  html body .PlaneacionesExportToolbar { align-items:stretch; }
+  html body .PlaneacionesExportActions { display:grid; grid-template-columns:1fr; width:100%; }
+  html body .PlaneacionesExportActions > *,
+  html body .PlaneacionesExportActions .SgceReportExportTrigger,
+  html body .PlaneacionesZipBtn { width:100%!important; justify-content:center; }
+  html body .PlaneacionesSeguimientoTableWrap { overflow:visible!important; }
+  html body .PlaneacionesSeguimientoTableWrap table,
+  html body .PlaneacionesSeguimientoTableWrap tbody,
+  html body .PlaneacionesSeguimientoTableWrap tr,
+  html body .PlaneacionesSeguimientoTableWrap td { display:block!important; width:100%!important; }
+  html body .PlaneacionesSeguimientoTableWrap thead { display:none!important; }
+  html body .PlaneacionesSeguimientoTableWrap tr { margin-bottom:14px; padding:13px; border:1px solid #dce3eb; border-radius:16px; background:#fff; }
+  html body .PlaneacionesSeguimientoTableWrap td { padding:8px 2px!important; border:0!important; text-align:left!important; }
+  html body .PlaneacionesSeguimientoTableWrap td::before { content:attr(data-label); display:block; margin-bottom:4px; color:#64748b; font-size:.68rem; font-weight:900; letter-spacing:.07em; text-transform:uppercase; }
+  html body .PlaneacionesGroupsText { max-width:none; }
+}
+
+@media (max-width: 480px) {
+  html body .SgceCronCenter .SgceCronMailSplit { grid-template-columns:1fr!important; }
+  html body .SgceActivityPage .SgceActivityPeriodSummary { grid-template-columns:1fr; }
+}
+
+:root{
+  --SgceActionGreen:#047857;
+  --SgceActionGreenDark:#064E3B;
+  --SgceActionGreenLight:#059669;
+  --SgceActionPetrol:#0E7490;
+  --SgceActionPetrolDark:#155E75;
+  --SgceActionRed:#A71930;
+  --SgceActionRedDark:#760617;
+}
+
+/* Semántica compartida: confirmar verde, exportar petróleo, limpiar tinto y navegación neutra. */
+html body .SgceActionApply{
+  color:#fff!important;border-color:transparent!important;
+  background:linear-gradient(135deg,var(--SgceActionGreenDark),var(--SgceActionGreen),var(--SgceActionGreenLight))!important;
+  box-shadow:0 5px 12px rgba(4,120,87,.18)!important;
+}
+html body .SgceActionExport,
+html body .SgceReportExportTrigger{
+  color:#fff!important;border-color:transparent!important;
+  background:linear-gradient(135deg,var(--SgceActionPetrolDark),var(--SgceActionPetrol))!important;
+  box-shadow:0 5px 12px rgba(14,116,144,.18)!important;
+}
+html body .SgceClearFiltersBtn,
+html body .SgceActionClear{
+  color:#fff!important;border-color:transparent!important;
+  background:linear-gradient(135deg,var(--SgceActionRedDark),var(--SgceActionRed))!important;
+  box-shadow:0 5px 12px rgba(var(--SgceGuindaRGB),.16)!important;
+}
+html body .SgceClearFiltersBtn i,
+html body .SgceActionClear i{color:#fff!important}
+html body .SgceClearFiltersBtn:hover,
+html body .SgceClearFiltersBtn:focus-visible,
+html body .SgceActionClear:hover,
+html body .SgceActionClear:focus-visible{
+  color:#fff!important;filter:brightness(.96);transform:translateY(-1px)!important;
+  box-shadow:0 7px 15px rgba(var(--SgceGuindaRGB),.21)!important;
+}
+
+/* Exportación: el fondo seleccionado es institucional, pero cada icono conserva su identidad. */
+html body .SgceReportExportDropdown{overflow:hidden!important;padding:8px!important}
+html body .SgceReportExportOption{
+  min-height:58px!important;display:grid!important;grid-template-columns:38px minmax(0,1fr)!important;
+  align-items:center!important;gap:12px!important;padding:8px 10px!important;white-space:normal!important;
+}
+html body .SgceReportExportOptionIcon{
+  width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;
+  justify-content:center!important;border-radius:10px!important;background:#fff!important;
+}
+html body .SgceReportExportExcel .SgceReportExportOptionIcon{color:#168A5B!important;border-color:#CBE9DA!important}
+html body .SgceReportExportPdf .SgceReportExportOptionIcon{color:#B42332!important;border-color:#F4CDD2!important}
+html body .SgceReportExportImprimir .SgceReportExportOptionIcon{color:#B86A14!important;border-color:#F2D7B5!important}
+html body .SgceReportExportOption:hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:active .SgceReportExportOptionIcon{background:#fff!important;box-shadow:none!important}
+html body .SgceReportExportOption.SgceReportExportExcel:hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportExcel:focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportExcel:focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportExcel.active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportExcel:active .SgceReportExportOptionIcon{color:#168A5B!important;border-color:#CBE9DA!important}
+html body .SgceReportExportOption.SgceReportExportPdf:hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportPdf:focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportPdf:focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportPdf.active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportPdf:active .SgceReportExportOptionIcon{color:#B42332!important;border-color:#F4CDD2!important}
+html body .SgceReportExportOption.SgceReportExportImprimir:hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportImprimir:focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportImprimir:focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportImprimir.active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.SgceReportExportImprimir:active .SgceReportExportOptionIcon{color:#B86A14!important;border-color:#F2D7B5!important}
+
+/* Calendario: cada trimestre se separa visualmente del panel principal. */
+html body .SgcePeriodosWrap .SgceCalendarWindow{
+  position:relative!important;overflow:hidden!important;border:1px solid rgba(148,163,184,.30)!important;
+  border-top:4px solid var(--ColorInstitucional,var(--SgceGuinda))!important;
+  background:linear-gradient(180deg,rgba(var(--SgceGuindaRGB),.025),#fff 24%)!important;
+  box-shadow:0 8px 20px rgba(15,23,42,.045)!important;
+}
+html body .SgcePeriodosWrap .SgcePeriodNameOrderGrid>div{
+  display:grid!important;grid-template-rows:auto 46px minmax(1.15rem,auto)!important;align-content:start!important;
+}
+html body .SgcePeriodosWrap .SgcePeriodNameOrderGrid>div:first-child::after{
+  content:"";display:block;min-height:1.15rem;margin-top:5px;
+}
+html body .SgcePeriodosWrap .SgcePeriodAutoHint{display:block!important;min-height:1.15rem!important;margin-top:5px!important}
+
+/* Maestros, alumnos y asignaciones: paginación en flujo normal y paneles simétricos. */
+html body #maestros .MaestrosTableCard,
+html body #alumnos .AlumnosTableCard,
+html body #asignaciones .AsignacionesTableCard{height:auto!important;max-height:none!important;overflow:visible!important}
+html body #maestros .SgcePartialPager,
+html body #alumnos .SgcePartialPager,
+html body #asignaciones .SgcePartialPager{
+  position:relative!important;inset:auto!important;margin-top:16px!important;padding-top:14px!important;
+  border-top:1px solid #E5E7EB!important;background:#fff!important;z-index:1!important;
+}
+html body #alumnos .AlumnosLayoutRow{align-items:stretch!important}
+html body #alumnos .AlumnosSideCol,
+html body #alumnos .AlumnosTableCol{display:flex!important;flex-direction:column!important}
+html body #alumnos .AlumnosImportCard{flex:1 1 auto!important}
+html body #alumnos .AlumnosTableCard{flex:1 1 auto!important}
+
+/* Conducta: barra semántica, sombra azul correcta y paginador canónico. */
+html body .ConductaFilterActions .ConductaActionPrimary{background:linear-gradient(135deg,#064E3B,#047857,#059669)!important;border-color:transparent!important}
+html body .ConductaFilterActions .ConductaActionSecondary{background:linear-gradient(135deg,#760617,#A71930)!important;color:#fff!important;border-color:transparent!important}
+html body .ConductaFilterActions .ConductaActionPdf{background:linear-gradient(135deg,#155E75,#0E7490)!important;color:#fff!important;border-color:transparent!important}
+html body .ConductaAdminPage .ConductaReviewBtn{
+  box-shadow:0 5px 12px rgba(37,99,235,.20)!important;background:linear-gradient(135deg,#1D4ED8,#2563EB,#60A5FA)!important;
+}
+html body .ConductaAdminPage .ConductaReviewBtn:hover{box-shadow:0 7px 16px rgba(37,99,235,.28)!important}
+html body .ConductaTableFooter .SgcePagerServer{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+
+/* Reportes académicos: iconos y acentos diferenciados, sin cambiar formularios ni destinos. */
+html body.SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important;align-items:stretch!important}
+html body.SgceReportsPage .SgceAcademicReportCard{
+  --report-accent:var(--SgceGuinda);--report-soft:#FFF1F3;
+  min-height:270px!important;height:100%!important;display:flex!important;flex-direction:column!important;
+  border:1px solid rgba(148,163,184,.24)!important;border-top:5px solid var(--report-accent)!important;
+  border-radius:22px!important;padding:20px!important;background:#fff!important;box-shadow:0 10px 24px rgba(15,23,42,.065)!important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(1){--report-accent:#2563EB;--report-soft:#EFF6FF}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(2){--report-accent:#0891B2;--report-soft:#ECFEFF}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(3){--report-accent:#7C3AED;--report-soft:#F5F3FF}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(4){--report-accent:#C2410C;--report-soft:#FFF7ED}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(5){--report-accent:#15803D;--report-soft:#F0FDF4}
+html body.SgceReportsPage .SgceAcademicReportCard:nth-child(6){--report-accent:#0F766E;--report-soft:#F0FDFA}
+html body.SgceReportsPage .SgceAcademicReportCard h6{display:flex!important;align-items:center!important;gap:12px!important;min-height:44px!important;margin:0 0 8px!important}
+html body.SgceReportsPage .SgceAcademicReportCard h6>i{
+  width:42px!important;height:42px!important;min-width:42px!important;display:grid!important;place-items:center!important;
+  margin:0!important;border-radius:14px!important;background:var(--report-soft)!important;color:var(--report-accent)!important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard p{min-height:44px!important;margin-bottom:12px!important}
+html body.SgceReportsPage .SgceAcademicReportFilters{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;gap:9px!important}
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceBtnGenerate{margin-top:auto!important;width:100%!important}
+
+/* Actividad: acciones consistentes, exportación completa y resúmenes respirables. */
+html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh]{
+  color:var(--SgceGuindaOscuro)!important;background:#fff!important;border:1.5px solid rgba(255,255,255,.86)!important;
+  box-shadow:0 5px 12px rgba(15,23,42,.10)!important;
+}
+html body .SgceActivityPage .SgceActivityFilters>.activity-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important}
+html body .SgceActivityPage .SgceActivityFilters .BtnFilter,
+html body .SgceActivityPage .SgceActivityFilters .activity-range{
+  min-height:46px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+}
+html body .SgceActivityPage .SgceActivityPeriodSummary{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))!important;gap:12px!important}
+html body .SgceActivityPage .SgceActivityPeriodSummary>span{min-width:0!important;min-height:82px!important;padding:14px 16px!important}
+html body .SgceActivityPage .SgceActivityServerGrid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important}
+html body .SgceActivityPage .SgceReportExportDropdown{min-width:290px!important}
+
+/* Planeaciones: protege la composición del menú frente a reglas Bootstrap históricas. */
+html body .PlaneacionesExportActions .SgceReportExportDropdown{width:290px!important;min-width:290px!important;padding:8px!important}
+html body .PlaneacionesExportActions .SgceReportExportOption{display:grid!important;grid-template-columns:38px minmax(0,1fr)!important;gap:12px!important;height:auto!important;min-height:58px!important}
+html body .PlaneacionesExportActions .SgceReportExportOptionText{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+html body .PlaneacionesExportActions .SgceReportExportOptionText strong,
+html body .PlaneacionesExportActions .SgceReportExportOptionText small{display:block!important;white-space:normal!important}
+html body .PlaneacionesZipBtn{background:linear-gradient(135deg,#064E3B,#047857,#059669)!important}
+
+/* Configuración: el recordatorio pertenece al guardado general. */
+html body .SgceCronReminderUnified{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+html body .SgceCronReminderSaveHint{display:inline-flex!important;align-items:center!important;gap:7px!important;color:#64748B!important;font-size:.73rem!important;font-weight:700!important}
+
+/* Bitácora: conserva el menú por encima de la tabla y usa el botón Limpiar homologado. */
+html body .SgceBitacoraCard{overflow:visible!important;isolation:isolate!important}
+html body .SgceBitacoraCard .SgceBitacoraExport,
+html body .SgceBitacoraCard .SgceReportExportMenu{position:relative!important;z-index:5000!important;overflow:visible!important}
+html body .SgceBitacoraCard .SgceReportExportDropdown{z-index:6000!important}
+
+@media(max-width:1100px){
+  html body.SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body .SgceCronReminderUnified{align-items:flex-start!important;flex-direction:column!important}
+}
+@media(max-width:768px){
+  html body .SgcePeriodosWrap .SgcePeriodNameOrderGrid>div{grid-template-rows:auto 46px auto!important}
+  html body .SgcePeriodosWrap .SgcePeriodNameOrderGrid>div:first-child::after{display:none!important}
+  html body.SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:1fr!important}
+  html body .SgceActivityPage .SgceActivityFilters>.activity-actions{display:grid!important;grid-template-columns:1fr!important;width:100%!important}
+  html body .SgceActivityPage .SgceActivityFilters .BtnFilter,
+  html body .SgceActivityPage .SgceActivityFilters .activity-range{width:100%!important}
+  html body .PlaneacionesExportActions .SgceReportExportDropdown{width:min(290px,calc(100vw - 24px))!important;min-width:0!important}
+}
+@media(max-width:480px){
+  html body .SgceActivityPage .SgceActivityPeriodSummary{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html body .SgceActionApply,html body .SgceActionExport,html body .SgceActionClear{transition:none!important;transform:none!important}
+}
+
+:root {
+  --Sgce249Green: #047857;
+  --Sgce249GreenDark: #064e3b;
+  --Sgce249Excel: #0b8f5a;
+  --Sgce249Pdf: #b42332;
+  --Sgce249PdfDark: #8f1828;
+  --Sgce249Print: var(--SgceGuinda, #97051e);
+  --Sgce249PrintDark: var(--SgceGuindaOscuro, #650012);
+  --Sgce249Petrol: #0e7490;
+  --Sgce249PetrolDark: #155e75;
+}
+
+/* 1. Alumnos: siete filas completas, tarjeta natural y ningún scroll vertical interno. */
+html body .SgceModuleWrap #alumnos .AlumnosLayoutRow {
+  align-items: stretch !important;
+}
+html body .SgceModuleWrap #alumnos .AlumnosSideCol,
+html body .SgceModuleWrap #alumnos .AlumnosTableCol {
+  min-height: 0 !important;
+}
+html body .SgceModuleWrap #alumnos .AlumnosTableCard {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  flex: 1 1 auto !important;
+}
+html body .SgceModuleWrap #alumnos .AlumnosTableCard > .table-responsive,
+html body .SgceModuleWrap #alumnos .AlumnosTableCard .AlumnosTableWrap {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  flex: 0 0 auto !important;
+}
+html body .SgceModuleWrap #alumnos .AlumnosTableCard .SgcePagerServer,
+html body .SgceModuleWrap #alumnos .AlumnosTableCard .SgcePartialPager {
+  position: static !important;
+  inset: auto !important;
+  margin-top: 14px !important;
+  padding-top: 12px !important;
+  flex: 0 0 auto !important;
+}
+
+/* 2. Exportación: componente compacto y colores semánticos visibles en reposo. */
+html body .SgceReportExportDropdown,
+html body .PlaneacionesExportActions .SgceReportExportDropdown,
+html body .SgceActivityPage .SgceReportExportDropdown {
+  width: 246px !important;
+  min-width: 246px !important;
+  max-width: min(246px, calc(100vw - 24px)) !important;
+  padding: 7px !important;
+  border-radius: 15px !important;
+  overflow: hidden !important;
+}
+html body .SgceReportExportDropdown li + li {
+  margin-top: 5px !important;
+}
+html body .SgceReportExportOption,
+html body .PlaneacionesExportActions .SgceReportExportOption {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 7px 9px !important;
+  border: 0 !important;
+  border-radius: 11px !important;
+  color: #fff !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, .10) !important;
+  transform: none !important;
+}
+html body .SgceReportExportOption.SgceReportExportExcel {
+  background: linear-gradient(135deg, #066642, var(--Sgce249Excel)) !important;
+}
+html body .SgceReportExportOption.SgceReportExportPdf {
+  background: linear-gradient(135deg, var(--Sgce249PdfDark), var(--Sgce249Pdf)) !important;
+}
+html body .SgceReportExportOption.SgceReportExportImprimir {
+  background: linear-gradient(135deg, var(--Sgce249PrintDark), var(--Sgce249Print)) !important;
+}
+html body .SgceReportExportOption:hover,
+html body .SgceReportExportOption:focus,
+html body .SgceReportExportOption:focus-visible,
+html body .SgceReportExportOption.active,
+html body .SgceReportExportOption:active {
+  color: #fff !important;
+  filter: brightness(.94) saturate(1.04) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 7px 14px rgba(15, 23, 42, .16) !important;
+}
+html body .SgceReportExportOption .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption.active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:active .SgceReportExportOptionIcon {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, .82) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .10) !important;
+}
+html body .SgceReportExportExcel .SgceReportExportOptionIcon,
+html body .SgceReportExportExcel .SgceReportExportOptionIcon i {
+  color: var(--Sgce249Excel) !important;
+}
+html body .SgceReportExportPdf .SgceReportExportOptionIcon,
+html body .SgceReportExportPdf .SgceReportExportOptionIcon i {
+  color: var(--Sgce249Pdf) !important;
+}
+html body .SgceReportExportImprimir .SgceReportExportOptionIcon,
+html body .SgceReportExportImprimir .SgceReportExportOptionIcon i {
+  color: var(--Sgce249Print) !important;
+}
+html body .SgceReportExportOptionText {
+  gap: 1px !important;
+}
+html body .SgceReportExportOptionText strong {
+  color: #fff !important;
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+html body .SgceReportExportOptionText small,
+html body .SgceReportExportOption:hover .SgceReportExportOptionText small,
+html body .SgceReportExportOption:focus .SgceReportExportOptionText small,
+html body .SgceReportExportOption:active .SgceReportExportOptionText small {
+  color: rgba(255, 255, 255, .84) !important;
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+}
+
+/* 3. Conducta: confirmar verde, limpiar institucional y PDF petróleo. */
+html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn.ConductaActionPrimary.SgceActionApply {
+  color: #fff !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--Sgce249GreenDark), var(--Sgce249Green), #059669) !important;
+  box-shadow: 0 5px 12px rgba(4, 120, 87, .20) !important;
+}
+html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn.ConductaActionSecondary.SgceActionClear {
+  color: #fff !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--Sgce249PrintDark), var(--Sgce249Print)) !important;
+}
+html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn.ConductaActionPdf.SgceActionExport {
+  color: #fff !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--Sgce249PetrolDark), var(--Sgce249Petrol)) !important;
+}
+html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn:hover,
+html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn:focus-visible {
+  filter: brightness(.96) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* 4. Suite académica: seis tarjetas en una fila cuando el escritorio lo permite. */
+html body.SgceReportsPage .SgceAcademicReportsGrid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 11px !important;
+  align-items: stretch !important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard {
+  min-width: 0 !important;
+  min-height: 286px !important;
+  padding: 14px !important;
+  border-radius: 17px !important;
+  border-top-width: 4px !important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard h6 {
+  gap: 8px !important;
+  min-height: 38px !important;
+  margin-bottom: 7px !important;
+  font-size: .78rem !important;
+  line-height: 1.15 !important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard h6 > i {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 11px !important;
+  font-size: .88rem !important;
+}
+html body.SgceReportsPage .SgceAcademicReportCard p {
+  min-height: 58px !important;
+  margin-bottom: 9px !important;
+  font-size: .67rem !important;
+  line-height: 1.35 !important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters {
+  gap: 7px !important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters .form-select,
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectTrigger {
+  min-width: 0 !important;
+  width: 100% !important;
+  font-size: .68rem !important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceBtnGenerate {
+  min-height: 39px !important;
+  height: 39px !important;
+  padding: 8px 10px !important;
+  font-size: .7rem !important;
+}
+
+/* 5. Configuración: identidad institucional separada del estado operativo. */
+html body .SgceCronCenter {
+  border-color: rgba(var(--SgceGuindaRGB), .16) !important;
+  background: linear-gradient(145deg, #fff 0%, #fff9fa 56%, #f8fafc 100%) !important;
+}
+html body .SgceCronCenter .SgceCronCenterIcon {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--Sgce249PrintDark), var(--Sgce249Print)) !important;
+  box-shadow: 0 10px 22px rgba(var(--SgceGuindaRGB), .20) !important;
+}
+html body .SgceCronCenter .SgceCronCard,
+html body .SgceCronCenter .SgceCronCard.IsCORRECTO,
+html body .SgceCronCenter .SgceCronCard.IsFALLO,
+html body .SgceCronCenter .SgceCronCard.IsATRASADO,
+html body .SgceCronCenter .SgceCronCard.IsEJECUTANDO {
+  border-top-color: var(--Sgce249Print) !important;
+}
+html body .SgceCronCenter .SgceCronCardIcon {
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, .40) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 7px 15px rgba(15, 23, 42, .14) !important;
+}
+html body .SgceCronCenter .SgceCronCard--metricas_sistema .SgceCronCardIcon {
+  background: linear-gradient(135deg, #075985, #0891b2, #22d3ee) !important;
+}
+html body .SgceCronCenter .SgceCronCard--recordatorios .SgceCronCardIcon {
+  background: linear-gradient(135deg, #86198f, #c026d3, #e879f9) !important;
+}
+html body .SgceCronCenter .SgceCronCard--backup_diario .SgceCronCardIcon {
+  background: linear-gradient(135deg, #3730a3, #4f46e5, #818cf8) !important;
+}
+html body .SgceCronCenter .SgceCronCard--mantenimiento_diario .SgceCronCardIcon {
+  background: linear-gradient(135deg, #9a3412, #ea580c, #fb923c) !important;
+}
+html body .SgceCronCenter .SgceCronCard--backup_semanal .SgceCronCardIcon {
+  background: linear-gradient(135deg, #115e59, #0f766e, #2dd4bf) !important;
+}
+
+/* 6. Bitácora: diez movimientos, tarjeta sin hueco forzado y controles homologados. */
+html body .SgceModuleWrap .SgceBitacoraCard {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceTableWrap {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgcePartialPager,
+html body .SgceModuleWrap .SgceBitacoraCard .SgcePagerServer {
+  position: static !important;
+  inset: auto !important;
+  margin-top: 14px !important;
+  padding-top: 12px !important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear.SgceClearFiltersBtn {
+  color: #fff !important;
+  border-color: transparent !important;
+  background: linear-gradient(135deg, var(--Sgce249PrintDark), var(--Sgce249Print)) !important;
+}
+
+/* Adaptación progresiva: escritorio medio, tableta y celular. */
+@media (max-width: 1439.98px) {
+  html body.SgceReportsPage .SgceAcademicReportsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+  html body.SgceReportsPage .SgceAcademicReportCard {
+    min-height: 270px !important;
+    padding: 18px !important;
+  }
+  html body.SgceReportsPage .SgceAcademicReportCard h6 {
+    font-size: .9rem !important;
+  }
+  html body.SgceReportsPage .SgceAcademicReportCard p {
+    min-height: 44px !important;
+    font-size: .76rem !important;
+  }
+}
+@media (max-width: 991.98px) {
+  html body.SgceReportsPage .SgceAcademicReportsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  html body .SgceModuleWrap #alumnos .AlumnosTableCard,
+  html body .SgceModuleWrap #alumnos .AlumnosTableCard > .table-responsive {
+    width: 100% !important;
+  }
+}
+@media (max-width: 699.98px) {
+  html body.SgceReportsPage .SgceAcademicReportsGrid {
+    grid-template-columns: 1fr !important;
+  }
+  html body.SgceReportsPage .SgceAcademicReportCard {
+    min-height: 0 !important;
+  }
+  html body .SgceReportExportDropdown,
+  html body .PlaneacionesExportActions .SgceReportExportDropdown,
+  html body .SgceActivityPage .SgceReportExportDropdown {
+    width: min(246px, calc(100vw - 24px)) !important;
+    min-width: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .SgceReportExportOption,
+  html body .ConductaAdminPage .ConductaFilterActions .ConductaActionBtn {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+html body.AvisosBody .AvisosTable .AvisoPublico {
+  text-align: center;
+}
+
+html body.AvisosBody .AvisosTable .BadgePublico {
+  display: inline-grid;
+  place-items: center;
+  width: 6rem;
+  height: 28px;
+  padding: 0 8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+html body.AvisosBody .AvisosTable .AccionesAviso {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: max-content;
+}
+
+html body.AvisosBody .AvisosTable .AccionesAviso .ActionBtn {
+  width: auto !important;
+  min-width: 6rem;
+  min-height: 36px !important;
+}
+
+html body.AvisosBody .AvisoModal {
+  --bs-modal-width: 36rem;
+  --aviso-modal-padding: clamp(16px, 4vw, 24px);
+}
+
+html body.AvisosBody .AvisoModalEdicion {
+  --aviso-modal-cabecera: linear-gradient(120deg, #173e8c, #1d4ed8);
+}
+
+html body.AvisosBody .AvisoModalBorrado {
+  --bs-modal-width: 28rem;
+  --aviso-modal-cabecera: linear-gradient(120deg, #8f1737, #b91c3c);
+  --aviso-modal-tinte: #fff1f2;
+}
+
+html body.AvisosBody .AvisoModal .AvisoModalPanel {
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 20px 55px rgba(15, 23, 42, .24) !important;
+}
+
+html body.AvisosBody .AvisoModalHeader {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 16px var(--aviso-modal-padding);
+  border-bottom: 0;
+  background: var(--aviso-modal-cabecera);
+  color: #fff;
+}
+
+html body.AvisosBody .AvisoModalHeader .modal-title {
+  color: inherit;
+  font-size: clamp(1.15rem, 4vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+html body.AvisosBody .AvisoModalIcono {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .16);
+  color: inherit;
+}
+
+html body.AvisosBody .AvisoModalBody {
+  padding: var(--aviso-modal-padding);
+}
+
+html body.AvisosBody .AvisoModalCampos {
+  display: grid;
+  gap: 14px;
+}
+
+html body.AvisosBody .AvisoModalCampo {
+  display: grid;
+  gap: 6px;
+  color: #334155;
+  font-size: var(--sgce-text-sm);
+  font-weight: 700;
+}
+
+html body.AvisosBody .AvisoModalCampo .form-control,
+html body.AvisosBody .AvisoModalCampo .form-select {
+  min-height: 44px;
+  border-color: #cbd5e1;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+html body.AvisosBody .AvisoModalAdvertencia {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #fecdd3;
+  border-radius: 12px;
+  background: var(--aviso-modal-tinte);
+  color: #881337;
+  overflow-wrap: anywhere;
+}
+
+html body.AvisosBody .AvisoModalNombre {
+  font-weight: 800;
+}
+
+html body.AvisosBody .AvisoModalAdvertencia p {
+  margin: 0;
+  font-size: .9rem;
+}
+
+html body.AvisosBody .AvisoModalFooter {
+  padding: 12px var(--aviso-modal-padding);
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+html body.AvisosBody .AccionesModalAviso {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 22rem);
+  margin: 0 auto;
+}
+
+html body.AvisosBody .AccionesModalAviso .SgceSemanticBtn {
+  min-height: 44px !important;
+  font-size: var(--sgce-text-sm) !important;
+  line-height: 1.2 !important;
+  text-align: center;
+}
+
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn) {
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--aviso-accion-borde) !important;
+  background: var(--aviso-accion-fondo) !important;
+  color: var(--aviso-accion-texto) !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+
+html body.AvisosBody .AvisosTable .BtnAvisoEditar {
+  --aviso-accion-borde: #bfdbfe;
+  --aviso-accion-fondo: #eff6ff;
+  --aviso-accion-texto: #1e40af;
+  --aviso-accion-hover: #dbeafe;
+}
+
+html body.AvisosBody :is(.AvisosTable, .AccionesModalAviso) .BtnAvisoEliminar {
+  --aviso-accion-borde: #fecdd3;
+  --aviso-accion-fondo: #fff1f2;
+  --aviso-accion-texto: #9f1239;
+  --aviso-accion-hover: #ffe4e6;
+}
+
+html body.AvisosBody .AccionesModalAviso .BtnAvisoGuardar {
+  --aviso-accion-borde: #6ee7b7;
+  --aviso-accion-fondo: #d1fae5;
+  --aviso-accion-texto: #065f46;
+  --aviso-accion-hover: #a7f3d0;
+}
+
+html body.AvisosBody .AccionesModalAviso .BtnAvisoEliminar {
+  --aviso-accion-borde: #fda4af;
+  --aviso-accion-fondo: #ffe4e6;
+  --aviso-accion-hover: #fecdd3;
+}
+
+html body.AvisosBody .AccionesModalAviso .BtnAvisoCancelar {
+  --aviso-accion-borde: #cbd5e1;
+  --aviso-accion-fondo: #f8fafc;
+  --aviso-accion-texto: #334155;
+  --aviso-accion-hover: #f1f5f9;
+}
+
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn):hover {
+  background: var(--aviso-accion-hover) !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn):focus-visible {
+  transform: none !important;
+  outline: 2px solid var(--aviso-accion-texto);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  html body.AvisosBody .AvisosTable tbody tr {
+    height: auto !important;
+  }
+
+  html body.AvisosBody .AvisosTable .AccionesAviso .ActionBtn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px !important;
+    margin: 0 !important;
+  }
+}

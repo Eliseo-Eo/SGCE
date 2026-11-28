@@ -112,12 +112,12 @@ $QueryExportar = http_build_query(array_filter([
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">🧭</span></div>
             <div><h1>Conducta y disciplina</h1><p>Registra, valida y da seguimiento a reportes disciplinarios del ciclo activo.</p></div>
         </div>
-        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a></div>
+        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </section>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HConducta($MensajeTipo) ?> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
-            <i class="fa-solid <?= $MensajeTipo === 'danger' ? 'fa-circle-xmark' : 'fa-circle-check' ?> me-2"></i><?= HConducta($Mensaje) ?>
+            <i class="fa-solid <?= $MensajeTipo === 'danger' ? 'fa-circle-xmark' : 'fa-circle-check' ?> me-2" aria-hidden="true"></i><?= HConducta($Mensaje) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     <?php endif; ?>
@@ -156,7 +156,7 @@ $QueryExportar = http_build_query(array_filter([
             <div class="col-md-6"><label class="SgceFieldLabel">Detalle</label><textarea name="Detalle" class="form-control ConductaMayuscula" rows="3" placeholder="DESCRIBE LOS HECHOS DE FORMA INSTITUCIONAL"></textarea></div>
             <div class="col-md-6"><label class="SgceFieldLabel">Acción tomada</label><textarea name="AccionTomada" class="form-control ConductaMayuscula" rows="3" placeholder="DIÁLOGO, CANALIZACIÓN, CITATORIO, SEGUIMIENTO"></textarea></div>
             <div class="col-md-8"><label class="ConductaVisiblePadre"><input type="checkbox" name="VisiblePadre" value="1"> Visible para padre/tutor cuando el estado lo permita</label></div>
-            <div class="col-md-4 text-md-end"><button class="btn BtnGuardar BtnAsistenciaVerdeMetalico px-4" type="submit"><i class="fa-solid fa-floppy-disk me-2"></i>Guardar reporte</button></div>
+            <div class="col-md-4 text-md-end"><button class="btn BtnGuardar BtnAsistenciaVerdeMetalico ConductaPrimarySave px-4" type="submit"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Guardar reporte</button></div>
         </form>
     </section>
 
@@ -172,7 +172,7 @@ $QueryExportar = http_build_query(array_filter([
             <div class="col-md-3"><label class="SgceFieldLabel">Alumno</label><select name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar alumno..."><option value="0">TODOS</option><?php foreach($AlumnosActivos as $Al): ?><option value="<?= (int)$Al['Id'] ?>" <?= (int)$Filtro['AlumnoId']===(int)$Al['Id']?'selected':'' ?>><?= HConducta($Al['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-3"><label class="SgceFieldLabel">Reportó</label><select name="DocenteId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente o usuario..."><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= (int)$Filtro['DocenteId']===(int)$M['Id']?'selected':'' ?>><?= HConducta($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-2"><label class="SgceFieldLabel">Visible padre</label><select name="VisiblePadre" class="form-select"><option value="">TODOS</option><option value="1" <?= (int)($Filtro['VisiblePadre']??-1)===1?'selected':'' ?>>SÍ</option><option value="0" <?= (int)($Filtro['VisiblePadre']??-1)===0?'selected':'' ?>>NO</option></select></div>
-            <div class="col-md-4 d-flex gap-2 justify-content-md-end"><button class="btn btn-dark rounded-pill px-4" type="submit"><i class="fa-solid fa-filter me-2"></i>Filtrar</button><a class="btn btn-outline-secondary rounded-pill px-4" href="ConductaAdmin.php">Limpiar</a><a class="btn btn-outline-danger rounded-pill px-4" target="_blank" rel="noopener noreferrer" href="ExportarConducta.php<?= $QueryExportar ? '?' . HConducta($QueryExportar) : '' ?>"><i class="fa-solid fa-file-pdf me-2"></i>PDF</a></div>
+            <div class="col-md-4 ConductaFilterActions"><button class="ConductaActionBtn ConductaActionPrimary SgceActionApply" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i><span>Filtrar</span></button><a class="ConductaActionBtn ConductaActionSecondary SgceClearFiltersBtn SgceActionClear" href="ConductaAdmin.php"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Limpiar</span></a><a class="ConductaActionBtn ConductaActionPdf SgceActionExport" target="_blank" rel="noopener noreferrer" href="ExportarConducta.php<?= $QueryExportar ? '?' . HConducta($QueryExportar) : '' ?>"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span>PDF</span></a></div>
         </form>
     </section>
 
@@ -183,13 +183,13 @@ $QueryExportar = http_build_query(array_filter([
     <section class="card border-0 shadow-sm rounded-4 ConductaTableCard">
         <div class="ConductaListHead">
             <div class="ConductaListTitle">
-                <span class="ConductaListIcon"><i class="fa-solid fa-clipboard-list"></i></span>
+                <span class="ConductaListIcon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span>
                 <div>
                     <h4>Reportes registrados</h4>
                     <p>Consulta incidencias, revisa seguimiento y controla la visibilidad para padres.</p>
                 </div>
             </div>
-            <span class="ConductaListCounter"><i class="fa-solid fa-layer-group"></i><?= (int)$TotalConducta ?> reportes</span>
+            <span class="ConductaListCounter"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><?= (int)$TotalConducta ?> reportes</span>
         </div>
         <div class="table-responsive ConductaTableWrap">
             <table class="table align-middle mb-0 SgceTable ConductaAdminTable">
@@ -197,13 +197,13 @@ $QueryExportar = http_build_query(array_filter([
                 <tbody>
                 <?php foreach($RegistrosConducta as $R): ?>
                     <tr>
-                        <td><?= HConducta($R['FechaTexto'] ?? '') ?></td>
-                        <td class="fw-bold"><?= HConducta($R['AlumnoNombre'] ?? '') ?><br><small class="text-muted">Reportó: <?= HConducta($R['ReportaNombre'] ?? 'Sistema') ?></small></td>
-                        <td><?= HConducta(($R['Grado'] ?? '') . ' ' . ($R['Grupo'] ?? '') . ' ' . ($R['Turno'] ?? '')) ?></td>
-                        <td><?= HConducta($R['MateriaNombre'] ?: SgceConductaTextoTipo((string)$R['Tipo'])) ?><br><small class="text-muted"><?= HConducta($R['Origen'] ?? '') ?></small></td>
-                        <td><span class="badge bg-<?= HConducta(SgceConductaClaseSeveridad((string)$R['Severidad'])) ?> mb-2"><?= HConducta(SgceConductaTextoSeveridad((string)$R['Severidad'])) ?></span><br><strong><?= HConducta($R['MotivoCorto'] ?? '') ?></strong><div class="text-muted small mt-1"><?= HConducta($R['Detalle'] ?? '') ?></div></td>
-                        <td><span class="badge bg-<?= HConducta(SgceConductaClaseEstado((string)$R['Estado'])) ?>"><?= HConducta(SgceConductaTextoEstado((string)$R['Estado'])) ?></span><br><small class="text-muted">Padre: <?= !empty($R['VisiblePadre']) ? 'Visible' : 'Interno' ?></small></td>
-                        <td class="text-center">
+                        <td data-label="Fecha"><?= HConducta($R['FechaTexto'] ?? '') ?></td>
+                        <td data-label="Alumno" class="fw-bold"><?= HConducta($R['AlumnoNombre'] ?? '') ?><br><small class="text-muted">Reportó: <?= HConducta($R['ReportaNombre'] ?? 'Sistema') ?></small></td>
+                        <td data-label="Grupo"><?= HConducta(($R['Grado'] ?? '') . ' ' . ($R['Grupo'] ?? '') . ' ' . ($R['Turno'] ?? '')) ?></td>
+                        <td data-label="Materia / origen"><?= HConducta($R['MateriaNombre'] ?: SgceConductaTextoTipo((string)$R['Tipo'])) ?><br><small class="text-muted"><?= HConducta($R['Origen'] ?? '') ?></small></td>
+                        <td data-label="Reporte"><span class="badge bg-<?= HConducta(SgceConductaClaseSeveridad((string)$R['Severidad'])) ?> mb-2"><?= HConducta(SgceConductaTextoSeveridad((string)$R['Severidad'])) ?></span><br><strong><?= HConducta($R['MotivoCorto'] ?? '') ?></strong><div class="text-muted small mt-1"><?= HConducta($R['Detalle'] ?? '') ?></div></td>
+                        <td data-label="Estado"><span class="badge bg-<?= HConducta(SgceConductaClaseEstado((string)$R['Estado'])) ?>"><?= HConducta(SgceConductaTextoEstado((string)$R['Estado'])) ?></span><br><small class="text-muted">Padre: <?= !empty($R['VisiblePadre']) ? 'Visible' : 'Interno' ?></small></td>
+                        <td data-label="Revisión" class="text-center">
                             <?php
                             $PayloadRevision = [
                                 'Id' => (int)$R['Id'],
@@ -223,7 +223,7 @@ $QueryExportar = http_build_query(array_filter([
                             ];
                             ?>
                             <button type="button" class="btn ConductaReviewBtn" data-conducta-revision="<?= HConductaJson($PayloadRevision) ?>">
-                                <i class="fa-solid fa-clipboard-check me-2"></i>Revisar
+                                <i class="fa-solid fa-clipboard-check me-2" aria-hidden="true"></i>Revisar
                             </button>
                         </td>
                     </tr>
@@ -234,29 +234,21 @@ $QueryExportar = http_build_query(array_filter([
         </div>
         <div class="ConductaTableFooter">
             <div class="ConductaPageInfo">
-                <i class="fa-solid fa-list-check"></i>
+                <i class="fa-solid fa-list-check" aria-hidden="true"></i>
                 Mostrando <?= (int)$InicioPagina ?>-<?= (int)$FinPagina ?> de <?= (int)$TotalConducta ?> registro(s).
             </div>
-            <?php if($TotalPaginas > 1): ?>
-                <nav class="ConductaPagination" aria-label="Paginación de reportes de conducta">
-                    <?php for($P=1; $P<=$TotalPaginas; $P++): $Q=$_GET; $Q['PagConducta']=$P; ?>
-                        <a class="ConductaPageBtn <?= $P===$Pagina?'is-active':'' ?>" href="ConductaAdmin.php?<?= HConducta(http_build_query($Q)) ?>"><?= $P ?></a>
-                    <?php endfor; ?>
-                </nav>
-            <?php else: ?>
-                <span class="ConductaPageSingle"><i class="fa-solid fa-check"></i> Página única</span>
-            <?php endif; ?>
+            <?= SgceRenderPager('PagConducta', $Pagina, $TotalConducta, $PorPagina, [], false) ?>
         </div>
     </section>
 
     <div class="modal fade ConductaRevisionModal" id="ConductaRevisionModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
-            <form method="post" class="modal-content ConductaRevisionModalContent">
+            <form method="post" class="modal-content ConductaRevisionModalContent ConductaRevisionForm">
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="AccionConducta" value="ActualizarRevision">
                 <input type="hidden" name="ConductaId" id="ConductaRevisionId" value="0">
                 <div class="ConductaRevisionHeader">
-                    <div class="ConductaRevisionIcon"><i class="fa-solid fa-clipboard-check"></i></div>
+                    <div class="ConductaRevisionIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div>
                     <div class="text-center">
                         <h5>Revisar reporte de conducta</h5>
                         <p>Actualiza estado, seguimiento y visibilidad para padres.</p>
@@ -297,8 +289,8 @@ $QueryExportar = http_build_query(array_filter([
                     </div>
                 </div>
                 <div class="modal-footer ConductaRevisionFooter">
-                    <button type="button" class="btn ConductaRevisionCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-2"></i>Cancelar</button>
-                    <button type="submit" class="btn ConductaRevisionSave"><i class="fa-solid fa-check me-2"></i>Guardar revisión</button>
+                    <button type="button" class="btn ConductaRevisionCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancelar</button>
+                    <button type="submit" class="btn ConductaRevisionSave SgceBtnSave"><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Guardar revisión</button>
                 </div>
             </form>
         </div>

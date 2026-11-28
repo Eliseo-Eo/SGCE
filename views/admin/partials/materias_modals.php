@@ -22,7 +22,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     <input type="text" name="Materia" value="<?= htmlspecialchars($Mat['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?>" class="form-control form-control-sm mb-2 InputUpper" maxlength="140" required>
                     <label class="small text-muted">Horas semanales</label>
                     <input type="number" name="HorasSemana" value="<?= (int)$Mat['HorasSemana'] ?>" class="form-control form-control-sm mb-3" min="1" max="40" required>
-                    <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
                 </div>
             </form>
         </div>

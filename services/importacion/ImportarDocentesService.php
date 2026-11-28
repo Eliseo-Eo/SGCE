@@ -66,8 +66,8 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
 
         try {
             $Existentes = UsuariosExistentesPorUsername($Pdo, array_column($Pendientes, 'Username'));
-            $StmtReactivar = $Pdo->prepare("UPDATE Usuarios SET Password = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = 'maestro', Activo = 1, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'");
-            $Stmt = $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol, Activo) VALUES (?, ?, ?, ?, 'maestro', 1)");
+            $StmtReactivar = $Pdo->prepare("UPDATE Usuarios SET Password = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = 'maestro', Activo = 1, Correo = NULL, CorreoPendiente = NULL, CorreoVerificadoEn = NULL, DebeCompletarCuenta = 1, PasswordCambiadaEn = NOW(), SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'");
+            $Stmt = $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol, Activo, DebeCompletarCuenta, PasswordCambiadaEn) VALUES (?, ?, ?, ?, 'maestro', 1, 1, NOW())");
             $HashCache = [];
 
             $Pdo->beginTransaction();
@@ -88,6 +88,7 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
                         SgceTextoBusquedaNormalizado($Docente['Nombre']),
                         (int)$UsuarioExistente['Id'],
                     ]);
+                    if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, (int)$UsuarioExistente['Id']); }
                     SgcePrepararCarpetaDocentePlaneaciones((int)$UsuarioExistente['Id'], $Docente['Username']);
                     $Reactivados++;
                     continue;

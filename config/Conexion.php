@@ -71,6 +71,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_SearchHelpers.php';
 require_once dirname(__DIR__) . '/includes/SGCE_ImportacionReportes.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Mantenimiento.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Academico.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 if (function_exists('SgceForzarHttpsRedirect')) { SgceForzarHttpsRedirect(); }
 SgcePrepararDirectoriosSeguros();
 IniciarSesionSegura();

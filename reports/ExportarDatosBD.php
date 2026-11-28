@@ -68,6 +68,9 @@ $TablasPreferidas = [
     'KardexDetalle',
     'Avisos',
     'Planeaciones',
+    'PlaneacionesVentanas',
+    'PlaneacionesVersiones',
+    'PlaneacionesProrrogas',
     'BitacoraMovimientos',
     'BitacoraMovimientosArchivo',
     'IntentosSeguridad'
@@ -97,13 +100,14 @@ EscribirSqlExport("-- ==========================================================
 EscribirSqlExport("-- RESPALDO SGCE SOLO DATOS\n");
 EscribirSqlExport("-- GENERADO: " . date('Y-m-d H:i:s') . "\n");
 EscribirSqlExport("-- RestaurarBD.php permite fusionar o reemplazar datos con este archivo.\n");
-EscribirSqlExport("-- NOTA: NO SE RESPALDAN TOKENS DE SESIÓN ACTIVOS.\n");
+EscribirSqlExport("-- NOTA: NO SE RESPALDAN TOKENS DE SESIÓN NI ENLACES DE SEGURIDAD ACTIVOS.\n");
 EscribirSqlExport("-- ============================================================\n\n");
 EscribirSqlExport("-- NOTA: LAS CONTRASEÑAS SE RESPALDAN COMO HASH SEGURO, NO EN TEXTO PLANO.\n");
 EscribirSqlExport("SET FOREIGN_KEY_CHECKS=0;\n");
 EscribirSqlExport("SET NAMES utf8mb4;\n\n");
 
 foreach ($Tablas as $Tabla) {
+    if ($Tabla === 'UsuariosTokensSeguridad') { continue; }
     $Columnas = ColumnasInsertablesDatos($Pdo, $Tabla);
     if (!$Columnas) { continue; }
 
@@ -141,8 +145,6 @@ foreach ($Tablas as $Tabla) {
         EscribirSqlExport(";\n");
     }
     EscribirSqlExport("\n");
-
-    if (function_exists('flush')) { flush(); }
 }
 
 EscribirSqlExport("SET FOREIGN_KEY_CHECKS=1;\n");

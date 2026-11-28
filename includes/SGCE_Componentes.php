@@ -9,5 +9,5 @@ function SgceComponenteAlerta(string $Mensaje, string $Tipo = 'primary', string 
 }
 
 function SgceComponenteTablaVacia(string $Mensaje = 'No hay registros para mostrar.'): string {
-    return '<div class="SgceEmptyState"><i class="fa-solid fa-inbox me-1"></i>' . HGlobal($Mensaje) . '</div>';
+    return '<div class="SgceEmptyState"><i class="fa-solid fa-inbox me-1" aria-hidden="true"></i>' . HGlobal($Mensaje) . '</div>';
 }

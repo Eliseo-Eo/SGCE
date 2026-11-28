@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/services/importacion/ImportarAlumnosService.ph
 require_once dirname(__DIR__) . '/services/importacion/ImportarGruposService.php';
 require_once dirname(__DIR__) . '/services/importacion/ImportarMateriasService.php';
 require_once dirname(__DIR__) . '/services/importacion/ImportarDocentesService.php';
+require_once dirname(__DIR__) . '/services/importacion/ImportarAsignacionesService.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -53,6 +54,19 @@ if (isset($_POST['ImportarMateriasGrupo'])) {
 
 if (isset($_POST['ImportarDocentes'])) {
     SgceImportarDocentesService($Pdo, $UserSession, $CicloActivoImportacionId);
+}
+
+
+if (isset($_POST['AnalizarImportarAsignaciones'])) {
+    SgceImportarAsignacionesAnalizarService($Pdo, $UserSession, $CicloActivoImportacionId);
+}
+
+if (isset($_POST['ConfirmarImportarAsignaciones'])) {
+    SgceImportarAsignacionesConfirmarService($Pdo, $UserSession, $CicloActivoImportacionId);
+}
+
+if (isset($_POST['CancelarImportacionAsignaciones'])) {
+    SgceImportarAsignacionesCancelarService();
 }
 
 RedirectAdminImportar($Tab, 'Operación de importación no reconocida.', true);

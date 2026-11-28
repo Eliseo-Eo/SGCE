@@ -1,7 +1,7 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
-$SgceBootstrapLegacy = dirname(__DIR__) . '/app/bootstrap.php';
-if (is_file($SgceBootstrapLegacy)) { require_once $SgceBootstrapLegacy; }
+$SgceBootstrapTexto = dirname(__DIR__) . '/app/bootstrap.php';
+if (is_file($SgceBootstrapTexto)) { require_once $SgceBootstrapTexto; }
 
 function SgceLongitudTexto($Texto) { return \Sgce\Support\Text::length($Texto); }
 

@@ -2,8 +2,8 @@
 namespace Sgce\Support;
 
 /**
- * Cálculos académicos puros para pruebas PHPUnit y migración progresiva.
- * No accede a base de datos ni modifica el flujo legacy existente.
+ * Cálculos académicos puros y reutilizables.
+ * No accede a la base de datos ni produce efectos secundarios.
  */
 final class AcademicCalculator
 {

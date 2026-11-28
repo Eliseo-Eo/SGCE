@@ -67,6 +67,14 @@ function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, st
     $StmtActualizar = $Pdo->prepare("\n        UPDATE Asistencias\n        SET Estado = ?, Fecha = ?\n        WHERE CicloId = ?\n        AND AsignacionId = ?\n        AND AlumnoId = ?\n        AND FechaDia = ?\n    ");
     $StmtInsertar = $Pdo->prepare("\n        INSERT INTO Asistencias (CicloId, AsignacionId, AlumnoId, Fecha, Estado)\n        VALUES (?, ?, ?, ?, ?)\n    ");
     foreach ($Alumnos as $Alumno) {
+        if (!array_key_exists((int)$Alumno['Id'], $Estados)) {
+            throw new \RuntimeException(
+                'El formulario llegó incompleto: falta el estado del alumno ID ' .
+                (int)$Alumno['Id'] . '. Recarga la página e intenta de nuevo.'
+            );
+        }
+    }
+    foreach ($Alumnos as $Alumno) {
         $AlumnoId = (int)$Alumno['Id'];
         $Estado = SgceAsistenciaEstadoSeguro($Estados[$AlumnoId] ?? 'A');
         $StmtExiste->execute([$CicloId, $AsignacionId, $AlumnoId, $Fecha]);

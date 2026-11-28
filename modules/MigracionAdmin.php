@@ -131,22 +131,22 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
             </div>
         </div>
         <div class="SgceHeroActions">
-            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </section>
 
     <main class="SgceMigrationLayout">
         <?php if ($Mensaje !== ''): ?>
             <div class="alert alert-<?= HMigracion($MensajeTipo) ?> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
-                <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : ($MensajeTipo === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-xmark') ?> me-2"></i><?= HMigracion($Mensaje) ?>
+                <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : ($MensajeTipo === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-xmark') ?> me-2" aria-hidden="true"></i><?= HMigracion($Mensaje) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         <?php endif; ?>
 
         <div class="row g-3 mb-4">
-            <?php if (SgcePuedeRespaldos($UserSession)): ?><div class="col-md-4"><a class="SgceQuickLink" href="RestaurarBD.php"><i class="fa-solid fa-database"></i><span>Crear respaldo / restaurar</span></a></div><?php endif; ?>
-            <div class="col-md-4"><a class="SgceQuickLink" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days"></i><span>Revisar ciclos y periodos</span></a></div>
-            <div class="col-md-4"><a class="SgceQuickLink" href="ConfiguracionAdmin.php"><i class="fa-solid fa-sliders"></i><span>Revisar configuración académica</span></a></div>
+            <?php if (SgcePuedeRespaldos($UserSession)): ?><div class="col-md-4"><a class="SgceQuickLink" href="RestaurarBD.php"><i class="fa-solid fa-database" aria-hidden="true"></i><span>Crear respaldo / restaurar</span></a></div><?php endif; ?>
+            <div class="col-md-4"><a class="SgceQuickLink" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Revisar ciclos y periodos</span></a></div>
+            <div class="col-md-4"><a class="SgceQuickLink" href="ConfiguracionAdmin.php"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Revisar configuración académica</span></a></div>
         </div>
 
         <section class="SgceMigrationCard mb-4">
@@ -180,7 +180,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                     <form method="post" class="mb-3">
                         <?= CampoCsrf() ?>
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
-                        <button class="btn btn-success rounded-pill fw-bold px-4" type="submit" name="CopiarPeriodosDestino" value="1"><i class="fa-solid fa-copy me-2"></i>Copiar periodos del ciclo origen al destino</button>
+                        <button class="btn btn-success rounded-pill fw-bold px-4" type="submit" name="CopiarPeriodosDestino" value="1"><i class="fa-solid fa-copy me-2" aria-hidden="true"></i>Copiar periodos del ciclo origen al destino</button>
                     </form>
                 <?php endif; ?>
                 <p class="small text-muted fw-semibold mb-0">Confirmación requerida para ejecutar: <code><?= HMigracion($ConfirmacionEsperada) ?></code>. El sistema generará respaldo automático obligatorio antes de escribir cambios.</p>
@@ -211,14 +211,14 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <?php endif; ?>
                     </select>
                 </div>
-                <div class="col-md-4"><button class="btn btn-outline-secondary w-100 FormControl" type="submit"><i class="fa-solid fa-filter me-2"></i>Ver grupos</button></div>
+                <div class="col-md-4"><button class="btn btn-outline-secondary w-100 FormControl" type="submit"><i class="fa-solid fa-filter me-2" aria-hidden="true"></i>Ver grupos</button></div>
             </form>
 
             <form method="post" class="mb-4">
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
                 <input type="hidden" name="GrupoOrigenId" value="0">
-                <button class="btn btn-outline-primary rounded-pill fw-bold px-4" type="submit" name="SimularMigracion" value="1" <?= empty($CicloOrigenMigracionId) ? 'disabled' : '' ?>><i class="fa-solid fa-vial me-2"></i>Simular migración del ciclo</button>
+                <button class="btn btn-outline-primary rounded-pill fw-bold px-4" type="submit" name="SimularMigracion" value="1" <?= empty($CicloOrigenMigracionId) ? 'disabled' : '' ?>><i class="fa-solid fa-vial me-2" aria-hidden="true"></i>Simular migración del ciclo</button>
             </form>
 
             <div class="row g-3">
@@ -227,7 +227,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <?= CampoCsrf() ?>
                         <input type="hidden" name="MigrarGrupoAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
-                        <h3><i class="fa-solid fa-users-viewfinder me-2"></i>Migrar un grupo</h3>
+                        <h3><i class="fa-solid fa-users-viewfinder me-2" aria-hidden="true"></i>Migrar un grupo</h3>
                         <p class="text-muted small fw-semibold">Ejemplo: 1A pasa a 2A, 2A pasa a 3A o la última etapa queda egresada según la estructura configurada.</p>
                         <div class="SgceMigrationControlBlock">
                             <label class="SgceFieldLabel">Grupo origen</label>
@@ -243,7 +243,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         </div>
                         <label class="SgceMigrationToggle mb-3" for="CopiarAsignacionesGrupo">
                             <input type="checkbox" name="CopiarAsignaciones" value="1" id="CopiarAsignacionesGrupo">
-                            <span class="SgceMigrationToggleMark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            <span class="SgceMigrationToggleMark" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                             <span class="SgceMigrationToggleText">
                                 <strong>Copiar asignaciones con docente activo</strong>
                                 <small>Solo se copiarán si ya existe materia equivalente segura en el grupo destino.</small>
@@ -254,7 +254,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                             <input class="form-control FormControl" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
                         </div>
                         <button class="SgceBtnDangerAction w-100" type="submit" <?= empty($GruposMigracion) || empty($CicloActivo['Id']) || !$CicloPuedeMigrar ? 'disabled' : '' ?> data-sgce-confirm="delete" data-sgce-confirm-title="CONFIRMAR MIGRACIÓN" data-sgce-confirm-subtitle="MIGRAR GRUPO" data-sgce-confirm-message="¿DESEAS MIGRAR ESTE GRUPO AL CICLO ACTIVO?" data-sgce-confirm-detail="Se generará respaldo automático, se congelará kardex y se validará que no existan duplicados." data-sgce-confirm-button="SÍ, MIGRAR GRUPO" data-sgce-confirm-loading="MIGRANDO..." data-sgce-confirm-icon="fa-rotate">
-                            <i class="fa-solid fa-arrow-up-a-z me-2"></i>Migrar grupo a la siguiente etapa
+                            <i class="fa-solid fa-arrow-up-a-z me-2" aria-hidden="true"></i>Migrar grupo a la siguiente etapa
                         </button>
                     </form>
                 </div>
@@ -264,12 +264,12 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <?= CampoCsrf() ?>
                         <input type="hidden" name="MigrarCicloAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
-                        <h3><i class="fa-solid fa-school-circle-check me-2"></i>Migrar ciclo completo</h3>
+                        <h3><i class="fa-solid fa-school-circle-check me-2" aria-hidden="true"></i>Migrar ciclo completo</h3>
                         <p class="text-muted small fw-semibold">Procesa todos los grupos del ciclo origen seleccionado. Crea en el ciclo nuevo todos los grupos equivalentes; los de nuevo ingreso quedan vacíos, se promueven las etapas intermedias y la etapa terminal egresa.</p>
                         <div class="SgceMigrationControlBlock SgceMigrationDestinationBlock"><span class="SgceBadgeDestino">Destino activo: <?= HMigracion($CicloActivo['Nombre'] ?? 'SIN CICLO ACTIVO') ?></span></div>
                         <label class="SgceMigrationToggle mb-3" for="CopiarAsignacionesCiclo">
                             <input type="checkbox" name="CopiarAsignaciones" value="1" id="CopiarAsignacionesCiclo">
-                            <span class="SgceMigrationToggleMark" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            <span class="SgceMigrationToggleMark" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                             <span class="SgceMigrationToggleText">
                                 <strong>Copiar asignaciones con docente activo</strong>
                                 <small>Copia docentes/asignaciones como plantilla al mismo grado/semestre/módulo del ciclo nuevo; lo dudoso se omite y se reporta.</small>
@@ -280,7 +280,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                             <input class="form-control FormControl" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
                         </div>
                         <button class="SgceBtnDangerAction w-100" type="submit" <?= empty($GruposMigracion) || empty($CicloActivo['Id']) || !$CicloPuedeMigrar ? 'disabled' : '' ?> data-sgce-confirm="delete" data-sgce-confirm-title="CONFIRMAR MIGRACIÓN MASIVA" data-sgce-confirm-subtitle="MIGRAR CICLO COMPLETO" data-sgce-confirm-message="¿DESEAS MIGRAR TODOS LOS GRUPOS DEL CICLO CERRADO?" data-sgce-confirm-detail="Esta operación crea respaldo obligatorio, usa transacción completa y bloquea doble migración." data-sgce-confirm-button="SÍ, MIGRAR CICLO" data-sgce-confirm-loading="MIGRANDO CICLO..." data-sgce-confirm-icon="fa-school">
-                            <i class="fa-solid fa-forward me-2"></i>Migrar todos los grupos
+                            <i class="fa-solid fa-forward me-2" aria-hidden="true"></i>Migrar todos los grupos
                         </button>
                     </form>
                 </div>

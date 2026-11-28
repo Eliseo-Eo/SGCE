@@ -1,8 +1,8 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-$SgceBootstrapLegacySearch = dirname(__DIR__) . '/app/bootstrap.php';
-if (is_file($SgceBootstrapLegacySearch)) { require_once $SgceBootstrapLegacySearch; }
+$SgceBootstrapSearch = dirname(__DIR__) . '/app/bootstrap.php';
+if (is_file($SgceBootstrapSearch)) { require_once $SgceBootstrapSearch; }
 
 function SgceTextoBusquedaNormalizado($Texto): string { return \Sgce\Support\Search::normalize($Texto); }
 
@@ -45,4 +45,3 @@ function SgceMateriaGrupoBasesFiltro(PDO $Pdo, int $CicloId): array {
         return array_values($Opciones);
     } catch (Throwable $E) { return []; }
 }
-

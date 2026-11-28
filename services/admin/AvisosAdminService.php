@@ -105,47 +105,28 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
             RedirectAvisos();
         }
 
-
-
-
-        if (isset($_POST['ActivarAviso'])) {
-
-            $Id = intval($_POST['ActivarAviso']);
-
-            if ($Id > 0) {
-                try {
-                    $Pdo->prepare("UPDATE Avisos SET Activo = 1 WHERE Id = ?")->execute([$Id]);
-                    RegistrarBitacora($Pdo, $UserSession, 'ACTIVAR_AVISO', 'Avisos', $Id, 'AVISO ACTIVADO');
-
-                    $_SESSION['Mensaje'] = 'Aviso activado correctamente.';
-                    $_SESSION['MensajeTipo'] = 'success';
-                } catch (Exception $E) {
-                    $_SESSION['Mensaje'] = 'Error al activar el aviso.';
-                    $_SESSION['MensajeTipo'] = 'danger';
-                }
+        if (isset($_POST['EliminarAviso'])) {
+            $Id = filter_var($_POST['EliminarAviso'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($Id === false) {
+                $_SESSION['Mensaje'] = 'Datos inválidos para eliminar el aviso.';
+                $_SESSION['MensajeTipo'] = 'danger';
+                RedirectAvisos();
             }
 
-            RedirectAvisos();
-        }
-
-
-
-
-        if (isset($_POST['DesactivarAviso'])) {
-
-            $Id = intval($_POST['DesactivarAviso']);
-
-            if ($Id > 0) {
-                try {
-                    $Pdo->prepare("UPDATE Avisos SET Activo = 0 WHERE Id = ?")->execute([$Id]);
-                    RegistrarBitacora($Pdo, $UserSession, 'DESACTIVAR_AVISO', 'Avisos', $Id, 'AVISO DESACTIVADO');
-
-                    $_SESSION['Mensaje'] = 'Aviso desactivado correctamente.';
+            try {
+                $Stmt = $Pdo->prepare('DELETE FROM Avisos WHERE Id = ?');
+                $Stmt->execute([$Id]);
+                if ($Stmt->rowCount() > 0) {
+                    RegistrarBitacora($Pdo, $UserSession, 'ELIMINAR_AVISO', 'Avisos', $Id, 'AVISO ELIMINADO');
+                    $_SESSION['Mensaje'] = 'Aviso eliminado correctamente.';
                     $_SESSION['MensajeTipo'] = 'success';
-                } catch (Exception $E) {
-                    $_SESSION['Mensaje'] = 'Error al desactivar el aviso.';
-                    $_SESSION['MensajeTipo'] = 'danger';
+                } else {
+                    $_SESSION['Mensaje'] = 'El aviso ya no existe.';
+                    $_SESSION['MensajeTipo'] = 'warning';
                 }
+            } catch (Exception $E) {
+                $_SESSION['Mensaje'] = 'Error al eliminar el aviso.';
+                $_SESSION['MensajeTipo'] = 'danger';
             }
 
             RedirectAvisos();
@@ -163,9 +144,9 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $TotalAvisos = (int)$Pdo->query("SELECT COUNT(*) FROM Avisos")->fetchColumn();
 
     $StmtAvisos = $Pdo->prepare("
-        SELECT Id, Titulo, Mensaje, Publico, Activo, FechaCreacion
+        SELECT Id, Titulo, Mensaje, Publico, FechaCreacion
         FROM Avisos
-        ORDER BY Activo DESC, FechaCreacion DESC, Id DESC
+        ORDER BY FechaCreacion DESC, Id DESC
         LIMIT :Limit OFFSET :Offset
     ");
     $StmtAvisos->bindValue(':Limit', $LimitAvisos, PDO::PARAM_INT);

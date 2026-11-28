@@ -7,6 +7,8 @@ $SgceRepositoryFiles = [
     __DIR__ . '/AsignacionesRepository.php',
     __DIR__ . '/BitacoraRepository.php',
     __DIR__ . '/ReportesRepository.php',
+    __DIR__ . '/ReportesCatalogosRepository.php',
+    __DIR__ . '/ReportesAcademicosRepository.php',
     __DIR__ . '/AsistenciaRepository.php',
     __DIR__ . '/CalificacionRepository.php',
     __DIR__ . '/ConductaRepository.php',

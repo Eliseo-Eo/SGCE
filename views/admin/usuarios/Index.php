@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Usuarios y Roles | SGCE', $Pdo, ['assets/css/usuarios-botones-metalicos.css', 'assets/css/components/pagination.css', 'assets/css/components/filter-bars.css', 'assets/css/modules/config-users-layout.css', 'assets/css/components/admin-table-layout.css']) ?>
+<?= SgceLayoutHeadBase('Usuarios y Roles | SGCE', $Pdo, ['assets/css/usuarios-botones-metalicos.css', 'assets/css/components/pagination.css', 'assets/css/components/filter-bars.css', 'assets/css/modules/config-users-layout.css', 'assets/css/components/admin-table-layout.css', 'assets/css/cuenta-seguridad.css', 'assets/css/sgce-reporting-ui.css']) ?>
 </head>
 <body>
 <div class="MainWrap SgceModuleWrap SgceUsersPage">
@@ -15,12 +15,20 @@
             </div>
         </div>
         <div class="d-flex gap-2 flex-wrap">
-            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </div>
 
-    <?php if ($Mensaje !== ''): ?><div class="alert alert-success shadow-sm"><i class="fa-solid fa-circle-check"></i> <?= htmlspecialchars($Mensaje) ?></div><?php endif; ?>
-    <?php if ($Error !== ''): ?><div class="alert alert-danger shadow-sm"><i class="fa-solid fa-triangle-exclamation"></i> <?= htmlspecialchars($Error) ?></div><?php endif; ?>
+    <?php if ($Mensaje !== ''): ?><div class="alert alert-success shadow-sm"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> <?= htmlspecialchars($Mensaje) ?></div><?php endif; ?>
+    <?php if ($Error !== ''): ?><div class="alert alert-danger shadow-sm"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <?= htmlspecialchars($Error) ?></div><?php endif; ?>
+    <?php if (is_array($AccesoTemporal)): ?>
+        <div class="alert alert-warning shadow-sm border-0 rounded-4">
+            <div class="fw-black mb-1"><i class="fa-solid fa-key me-2" aria-hidden="true"></i> CONTRASEÑA TEMPORAL — SE MUESTRA UNA SOLA VEZ</div>
+            <div class="mb-2"><?= htmlspecialchars($AccesoTemporal['NombreCompleto'] ?? '') ?> · <strong><?= htmlspecialchars($AccesoTemporal['Username'] ?? '') ?></strong></div>
+            <code class="SgceTempPassword"><?= htmlspecialchars($AccesoTemporal['PasswordTemporal'] ?? '') ?></code>
+            <div class="small mt-2 fw-semibold">Entrégala al usuario. Al iniciar sesión deberá registrar/verificar su correo y crear una contraseña personal.</div>
+        </div>
+    <?php endif; ?>
 
     <div class="StatsGrid SgceUsersStats">
         <?php foreach ($Roles as $Key => $Label): ?>
@@ -78,7 +86,10 @@
                     <option value="inactivos" <?= $FiltroEstado==='inactivos'?'selected':'' ?>>Inactivos</option>
                     <option value="todos" <?= $FiltroEstado==='todos'?'selected':'' ?>>Todos</option>
                 </select>
-                <button class="BtnFilter" type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <div class="SgceToolbarActions">
+                    <button class="BtnFilter" type="submit" aria-label="Buscar usuarios" title="Buscar usuarios"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    <?= SgceReporteBotones('usuarios', ['Buscar'=>$Buscar,'Rol'=>$FiltroRol,'Estado'=>$FiltroEstado]) ?>
+                </div>
             </form>
         </div>
 
@@ -88,7 +99,7 @@
                     <tr>
                         <th>Nombre</th>
                         <th>Usuario</th>
-                        <th>Contraseña</th>
+                        <th>Correo / seguridad</th>
                         <th>Rol</th>
                         <th class="text-center">Estado</th>
                         <th class="text-center">Acciones</th>
@@ -105,7 +116,14 @@
                             <input form="<?= $FormEditar ?>" name="Username" class="form-control form-control-sm" maxlength="80" value="<?= htmlspecialchars($U['Username']) ?>" required>
                         </td>
                         <td>
-                            <input form="<?= $FormEditar ?>" type="password" name="Password" class="form-control form-control-sm" value="" placeholder="NUEVA CONTRASEÑA OPCIONAL" autocomplete="new-password">
+                            <?php if (!empty($U['Correo']) && !empty($U['CorreoVerificadoEn'])): ?>
+                                <div class="small fw-bold SgceAccountEmail"><?= htmlspecialchars(SgceCuentaCorreoMascara((string)$U['Correo'])) ?></div>
+                                <span class="SgceAccountStatus SgceAccountStatusOk mt-1"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
+                            <?php elseif ((int)($U['DebeCompletarCuenta'] ?? 0) === 1): ?>
+                                <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Activación pendiente</span>
+                            <?php else: ?>
+                                <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Sin correo</span>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <select form="<?= $FormEditar ?>" name="Rol" class="form-select form-select-sm" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>>
@@ -133,22 +151,30 @@
                                     <?= CampoCsrf() ?>
                                     <input type="hidden" name="Accion" value="EditarUsuario">
                                     <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                    <button type="submit" class="BtnSmall BtnUserSave"><i class="fa-solid fa-pen-to-square"></i> Modificar</button>
+                                    <button type="submit" class="BtnSmall BtnUserSave"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Modificar</button>
                                 </form>
+                                <?php if ((int)$U['Activo'] === 1 && (int)$U['Id'] !== (int)$UserSession['Id']): ?>
+                                    <form method="POST">
+                                        <?= CampoCsrf() ?>
+                                        <input type="hidden" name="Accion" value="ReiniciarAcceso">
+                                        <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
+                                        <button type="submit" class="BtnSmall BtnReactivate SgceBtnWarning" data-sgce-confirm="delete" data-sgce-confirm-title="REINICIAR ACCESO" data-sgce-confirm-subtitle="SEGURIDAD DE CUENTA" data-sgce-confirm-message="¿REINICIAR EL ACCESO DE ESTE USUARIO?" data-sgce-confirm-detail="Se invalidarán correo verificado, sesiones y enlaces pendientes. SGCE generará una contraseña temporal que se mostrará una sola vez." data-sgce-confirm-button="SÍ, REINICIAR" data-sgce-confirm-loading="REINICIANDO..." data-sgce-confirm-icon="fa-key"><i class="fa-solid fa-key" aria-hidden="true"></i> Reiniciar acceso</button>
+                                    </form>
+                                <?php endif; ?>
                                 <?php if ((int)$U['Activo'] === 1): ?>
                                     <?php $FormBaja = 'FormBajaUsuario' . (int)$U['Id']; ?>
                                     <form id="<?= $FormBaja ?>" method="POST">
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="Accion" value="DesactivarUsuario">
                                         <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnDisable" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR USUARIO" data-sgce-confirm-subtitle="CONTROL DE ACCESO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE USUARIO?" data-sgce-confirm-detail="El usuario dejará de poder iniciar sesión, pero sus registros se conservarán en el sistema." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>><i class="fa-solid fa-user-slash"></i> Baja</button>
+                                        <button type="submit" class="BtnSmall BtnDisable" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR USUARIO" data-sgce-confirm-subtitle="CONTROL DE ACCESO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE USUARIO?" data-sgce-confirm-detail="El usuario dejará de poder iniciar sesión, pero sus registros se conservarán en el sistema." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Baja</button>
                                     </form>
                                 <?php else: ?>
                                     <form method="POST">
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="Accion" value="ReactivarUsuario">
                                         <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnReactivate"><i class="fa-solid fa-user-check"></i> Reactivar</button>
+                                        <button type="submit" class="BtnSmall BtnReactivate"><i class="fa-solid fa-user-check" aria-hidden="true"></i> Reactivar</button>
                                     </form>
                                 <?php endif; ?>
                             </div>

@@ -20,7 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     SgceRedirectAdminTab($TabPost, $UserSession);
                 }
                 $Pdo->prepare("UPDATE Usuarios SET Activo = 0, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'")->execute([$Id]);
-                RegistrarBitacora($Pdo, $UserSession, 'BAJA_DOCENTE', 'Usuarios', $Id, 'DOCENTE DESACTIVADO SIN ASIGNACIONES ACTUALES');
+                if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
+                RegistrarBitacora($Pdo, $UserSession, 'BAJA_DOCENTE', 'Usuarios', $Id, 'DOCENTE DESACTIVADO SIN ASIGNACIONES ACTUALES; SESIÓN Y ENLACES DE SEGURIDAD INVALIDADOS');
                 $_SESSION['Mensaje'] = "Docente Desactivado";
             } catch (PDOException $Ex) { $_SESSION['Mensaje'] = "Error al eliminar docente."; }
             SgceRedirectAdminTab($TabPost, $UserSession);
@@ -124,12 +125,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $UsuarioIdExistente = (int)$UsuarioExistente['Id'];
                 if ((string)$UsuarioExistente['Rol'] !== 'maestro') { $_SESSION['Mensaje'] = "Ese usuario ya existe con otro rol. Usa otro username."; SgceRedirectAdminTab($TabPost, $UserSession); }
                 if ((int)$UsuarioExistente['Activo'] === 1) { $_SESSION['Mensaje'] = "Ese docente ya está activo. Usa otro username."; SgceRedirectAdminTab($TabPost, $UserSession); }
-                $Pdo->prepare("UPDATE Usuarios SET NombreCompleto = ?, NombreBusqueda = ?, Password = ?, Activo = 1, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'")->execute([$Nombre, SgceTextoBusquedaNormalizado($Nombre), SgcePasswordHash($Pass), $UsuarioIdExistente]);
-                RegistrarBitacora($Pdo, $UserSession, 'REACTIVAR_DOCENTE', 'Usuarios', $UsuarioIdExistente, 'DOCENTE REACTIVADO DESDE ADMIN');
+                $Pdo->prepare("UPDATE Usuarios SET NombreCompleto = ?, NombreBusqueda = ?, Password = ?, Activo = 1, Correo = NULL, CorreoPendiente = NULL, CorreoVerificadoEn = NULL, DebeCompletarCuenta = 1, PasswordCambiadaEn = NOW(), SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'")->execute([$Nombre, SgceTextoBusquedaNormalizado($Nombre), SgcePasswordHash($Pass), $UsuarioIdExistente]);
+                if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $UsuarioIdExistente); }
+                RegistrarBitacora($Pdo, $UserSession, 'REACTIVAR_DOCENTE', 'Usuarios', $UsuarioIdExistente, 'DOCENTE REACTIVADO DESDE ADMIN; DEBE COMPLETAR ACTIVACIÓN');
                 $_SESSION['Mensaje'] = "Docente Reactivado";
                 SgceRedirectAdminTab($TabPost, $UserSession);
             }
-            $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol) VALUES (?, ?, ?, ?, 'maestro')")->execute([$User, SgcePasswordHash($Pass), $Nombre, SgceTextoBusquedaNormalizado($Nombre)]);
+            $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol, DebeCompletarCuenta, PasswordCambiadaEn) VALUES (?, ?, ?, ?, 'maestro', 1, NOW())")->execute([$User, SgcePasswordHash($Pass), $Nombre, SgceTextoBusquedaNormalizado($Nombre)]);
             RegistrarBitacora($Pdo, $UserSession, 'ALTA_DOCENTE', 'Usuarios', $Pdo->lastInsertId(), 'DOCENTE REGISTRADO');
             $_SESSION['Mensaje'] = "Docente Registrado";
         } catch (PDOException $Ex) { $_SESSION['Mensaje'] = $Ex->getCode() === '23000' ? "Ese usuario ya existe. Usa otro username." : "Error al registrar docente."; }
@@ -139,19 +141,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['EditMaestro'])) {
         $Id = intval($_POST['Id'] ?? 0);
         $User = trim($_POST['User'] ?? '');
-        $Pass = (string)($_POST['Pass'] ?? '');
         $Nombre = SgceNormalizarNombre($_POST['Nombre'] ?? '');
         if ($Id <= 0 || $User === '' || $Nombre === '') { $_SESSION['Mensaje'] = "Datos Del Docente Inválidos. (Nombre solo letras)"; SgceRedirectAdminTab($TabPost, $UserSession); }
         if (SgceLongitudTexto($Nombre) > 140) { $_SESSION['Mensaje'] = "El nombre del docente no debe superar 140 caracteres."; SgceRedirectAdminTab($TabPost, $UserSession); }
         if (!preg_match('/^[a-zA-Z0-9._@-]{3,80}$/', $User)) { $_SESSION['Mensaje'] = "El usuario del docente debe tener de 3 a 80 caracteres y solo puede usar letras, números, punto, guion, guion bajo o @."; SgceRedirectAdminTab($TabPost, $UserSession); }
-        if ($Pass !== '') { $ValidacionPassword = SgceValidarPasswordFuerte($Pass); if ($ValidacionPassword !== true) { $_SESSION['Mensaje'] = $ValidacionPassword; SgceRedirectAdminTab($TabPost, $UserSession); } }
         try {
-            $SqlPassword = $Pass !== '' ? ', Password = ?' : '';
-            $Params = [$Nombre, SgceTextoBusquedaNormalizado($Nombre), $User];
-            if ($Pass !== '') { $Params[] = SgcePasswordHash($Pass); }
-            $Params[] = $Id;
-            $Pdo->prepare("UPDATE Usuarios SET NombreCompleto = ?, NombreBusqueda = ?, Username = ? $SqlPassword, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'")->execute($Params);
-            RegistrarBitacora($Pdo, $UserSession, 'EDITAR_DOCENTE', 'Usuarios', $Id, 'DOCENTE ACTUALIZADO');
+            $Params = [$Nombre, SgceTextoBusquedaNormalizado($Nombre), $User, $Id];
+            $Pdo->prepare("UPDATE Usuarios SET NombreCompleto = ?, NombreBusqueda = ?, Username = ?, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ? AND Rol = 'maestro'")->execute($Params);
+            if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
+            RegistrarBitacora($Pdo, $UserSession, 'EDITAR_DOCENTE', 'Usuarios', $Id, 'DOCENTE ACTUALIZADO; SESIÓN Y ENLACES PENDIENTES INVALIDADOS');
             $_SESSION['Mensaje'] = "Docente Actualizado";
         } catch (PDOException $Ex) { $_SESSION['Mensaje'] = $Ex->getCode() === '23000' ? "Ese usuario ya existe. Usa otro username." : "Error al actualizar docente."; }
         SgceRedirectAdminTab($TabPost, $UserSession);
@@ -332,39 +330,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['Mensaje'] = "Selecciona docente y materia disponible.";
             SgceRedirectAdminTab($TabPost, $UserSession);
         }
-        if (!SgceMaestroExisteActivo($Pdo, $MaestroId)) { $_SESSION['Mensaje'] = "El docente debe estar activo."; SgceRedirectAdminTab($TabPost, $UserSession); }
         try {
-            $MateriaGrupo = SgceMateriaGrupoObtener($Pdo, $MateriaGrupoId);
-            if (!$MateriaGrupo || (int)$MateriaGrupo['CicloId'] !== $CicloActivoAccionId || (int)$MateriaGrupo['Activo'] !== 1) {
-                $_SESSION['Mensaje'] = "La materia seleccionada debe pertenecer al ciclo activo.";
-                SgceRedirectAdminTab($TabPost, $UserSession);
-            }
-            $StmtAsignacionExistente = $Pdo->prepare('SELECT Id, Activo FROM Asignaciones WHERE MateriaGrupoId = ? LIMIT 1');
-            $StmtAsignacionExistente->execute([$MateriaGrupoId]);
-            $AsignacionExistente = $StmtAsignacionExistente->fetch();
-            if ($AsignacionExistente && (int)$AsignacionExistente['Activo'] === 1) {
-                $_SESSION['Mensaje'] = "Esa materia ya tiene docente asignado para ese grupo. Usa editar para relevo/interinato.";
-                SgceRedirectAdminTab($TabPost, $UserSession);
-            }
-            $Pdo->beginTransaction();
-            if ($AsignacionExistente) {
-                $NuevaAsignacionId = (int)$AsignacionExistente['Id'];
-                $Pdo->prepare('UPDATE Asignaciones SET MaestroId = ?, CicloId = ?, GrupoId = ?, MateriaId = ?, MateriaNombre = ?, MateriaBusqueda = ?, HorasSemana = ?, Activo = 1 WHERE Id = ?')
-                    ->execute([$MaestroId, $CicloActivoAccionId, (int)$MateriaGrupo['GrupoId'], (int)$MateriaGrupo['MateriaId'], (string)$MateriaGrupo['MateriaNombre'], SgceTextoBusquedaNormalizado((string)$MateriaGrupo['MateriaNombre']), (int)$MateriaGrupo['HorasSemana'], $NuevaAsignacionId]);
-                SgceRegistrarDocenteAsignacionActual($Pdo, $NuevaAsignacionId, $MaestroId, (int)($UserSession['Id'] ?? 0), 'TITULAR', 'REACTIVACIÓN DE ASIGNACIÓN DESDE MATERIA DISPONIBLE');
-                RegistrarBitacora($Pdo, $UserSession, 'REACTIVAR_ASIGNACION', 'Asignaciones', $NuevaAsignacionId, 'DOCENTE VINCULADO A MATERIA DE GRUPO REACTIVADA');
-                $Pdo->commit();
+            $ResultadoAsignacion = SgceAsignacionCrearOReactivar(
+                $Pdo,
+                $MaestroId,
+                $MateriaGrupoId,
+                $CicloActivoAccionId,
+                (int)($UserSession['Id'] ?? 0),
+                'ALTA/REACTIVACIÓN MANUAL DESDE ASIGNACIONES'
+            );
+            $AsignacionIdResultado = (int)($ResultadoAsignacion['Id'] ?? 0);
+            $EstadoResultado = (string)($ResultadoAsignacion['Estado'] ?? '');
+            if ($EstadoResultado === 'CREADA') {
+                RegistrarBitacora($Pdo, $UserSession, 'ALTA_ASIGNACION', 'Asignaciones', $AsignacionIdResultado, 'DOCENTE VINCULADO MANUALMENTE A MATERIA DE GRUPO');
+                $_SESSION['Mensaje'] = "Docente asignado a la materia.";
+            } elseif ($EstadoResultado === 'REACTIVADA') {
+                RegistrarBitacora($Pdo, $UserSession, 'REACTIVAR_ASIGNACION', 'Asignaciones', $AsignacionIdResultado, 'ASIGNACIÓN REACTIVADA MANUALMENTE');
                 $_SESSION['Mensaje'] = "Asignación reactivada.";
             } else {
-                $Pdo->prepare('INSERT INTO Asignaciones (CicloId, MaestroId, GrupoId, MateriaGrupoId, MateriaId, MateriaNombre, MateriaBusqueda, HorasSemana, Activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)')
-                    ->execute([$CicloActivoAccionId, $MaestroId, (int)$MateriaGrupo['GrupoId'], $MateriaGrupoId, (int)$MateriaGrupo['MateriaId'], (string)$MateriaGrupo['MateriaNombre'], SgceTextoBusquedaNormalizado((string)$MateriaGrupo['MateriaNombre']), (int)$MateriaGrupo['HorasSemana']]);
-                $NuevaAsignacionId = (int)$Pdo->lastInsertId();
-                SgceRegistrarDocenteAsignacionActual($Pdo, $NuevaAsignacionId, $MaestroId, (int)($UserSession['Id'] ?? 0), 'TITULAR', 'ALTA DE ASIGNACIÓN DESDE MATERIA DISPONIBLE');
-                RegistrarBitacora($Pdo, $UserSession, 'ALTA_ASIGNACION', 'Asignaciones', $NuevaAsignacionId, 'DOCENTE VINCULADO A MATERIA DE GRUPO');
-                $Pdo->commit();
-                $_SESSION['Mensaje'] = "Docente asignado a la materia.";
+                $_SESSION['Mensaje'] = "La materia ya estaba asignada a ese docente. No se realizaron cambios.";
             }
-        } catch (PDOException $Ex) { if ($Pdo->inTransaction()) { $Pdo->rollBack(); } $_SESSION['Mensaje'] = $Ex->getCode() === '23000' ? "Esa materia ya tiene asignación activa." : "Error al asignar materia."; $_SESSION['MensajeTipo'] = 'danger'; }
+        } catch (RuntimeException $Ex) {
+            $_SESSION['Mensaje'] = $Ex->getMessage();
+            $_SESSION['MensajeTipo'] = 'warning';
+        } catch (PDOException $Ex) {
+            $_SESSION['Mensaje'] = $Ex->getCode() === '23000' ? "Esa materia ya tiene asignación activa." : "Error al asignar materia.";
+            $_SESSION['MensajeTipo'] = 'danger';
+        }
         SgceRedirectAdminTab($TabPost, $UserSession);
     }
 

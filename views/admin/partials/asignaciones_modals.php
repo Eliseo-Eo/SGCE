@@ -22,7 +22,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     </select>
                     <label class="small text-muted">Motivo del relevo/interinato</label>
                     <input type="text" name="MotivoRelevo" class="form-control mb-3" maxlength="255" placeholder="Escribe el motivo del cambio docente, relevo o interinato." autocomplete="off" required>
-                    <button class="btn btn-primary w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
                 </div>
             </form>
         </div>

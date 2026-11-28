@@ -1,0 +1,507 @@
+/* SGCE 1.0.228 · menú de exportación institucional unificado */
+.SgceReportExportMenu{
+  position:relative;
+  flex:0 0 auto;
+  margin-left:auto;
+  z-index:30;
+}
+.SgceReportExportTrigger{
+  height:40px!important;
+  min-height:40px!important;
+  min-width:126px;
+  padding:0 16px!important;
+  border:0!important;
+  border-radius:13px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  color:#fff!important;
+  background:linear-gradient(135deg,#0B4653 0%,#0F6173 54%,#16859A 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 9px 20px rgba(15,97,115,.20)!important;
+  font-size:var(--sgce-text-sm)!important;
+  line-height:1!important;
+  font-weight:900!important;
+  text-transform:none!important;
+  white-space:nowrap!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+.SgceReportExportTrigger:hover,.SgceReportExportTrigger:focus-visible{
+  color:#fff!important;
+  transform:translateY(-1px);
+  filter:saturate(1.04);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 13px 26px rgba(15,97,115,.28)!important;
+}
+.SgceReportExportTrigger::after{margin-left:2px!important}
+.SgceReportExportTrigger i,.SgceReportExportTrigger .fa-solid,.SgceReportExportTrigger .fa-regular{color:#fff!important}
+.SgceReportExportMenu.show .SgceReportExportTrigger,.SgceReportExportTrigger[aria-expanded="true"]{background:linear-gradient(135deg,#083944 0%,#0B5362 55%,#0F7183 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 13px 28px rgba(15,97,115,.30)!important}
+.SgceReportExportDropdown{
+  width:290px;
+  max-width:min(290px,calc(100vw - 24px));
+  padding:8px!important;
+  margin-top:8px!important;
+  border:1px solid rgba(15,23,42,.08)!important;
+  border-radius:16px!important;
+  background:#fff!important;
+  box-shadow:0 14px 32px rgba(15,23,42,.11)!important;
+  overflow:hidden;
+}
+.SgceReportExportDropdown li+li{margin-top:4px}
+.SgceReportExportOption{
+  min-height:58px;
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  padding:8px 10px!important;
+  border:1px solid #E5EAF1!important;
+  border-radius:11px!important;
+  background:#FFFFFF!important;
+  color:#263247!important;
+  white-space:normal!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.025)!important;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease!important;
+}
+.SgceReportExportOption:hover,
+.SgceReportExportOption:focus,
+.SgceReportExportOption:focus-visible,
+.SgceReportExportOption.active,
+.SgceReportExportOption:active{
+  background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;
+  border-color:transparent!important;
+  color:#FFFFFF!important;
+  box-shadow:0 9px 20px rgba(var(--SgceGuindaRGB),.18)!important;
+  transform:translateY(-1px);
+}
+.SgceReportExportOptionIcon{
+  width:36px;height:36px;border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:16px;
+  background:#F3F6FA!important;
+  color:#526173!important;
+  border:1px solid #E5EAF1;
+  transition:background-color .16s ease,color .16s ease,border-color .16s ease!important;
+}
+.SgceReportExportExcel .SgceReportExportOptionIcon,
+.SgceReportExportPdf .SgceReportExportOptionIcon,
+.SgceReportExportImprimir .SgceReportExportOptionIcon{
+  background:#F3F6FA!important;
+  color:#526173!important;
+}
+.SgceReportExportOption:hover .SgceReportExportOptionIcon,
+.SgceReportExportOption:focus .SgceReportExportOptionIcon,
+.SgceReportExportOption:focus-visible .SgceReportExportOptionIcon,
+.SgceReportExportOption.active .SgceReportExportOptionIcon,
+.SgceReportExportOption:active .SgceReportExportOptionIcon{
+  background:rgba(255,255,255,.16)!important;
+  color:#FFFFFF!important;
+  border-color:rgba(255,255,255,.28)!important;
+}
+.SgceReportExportOptionText{display:flex;min-width:0;flex-direction:column;gap:2px}
+.SgceReportExportOptionText strong{font-size:12px;font-weight:900;line-height:1.1;color:inherit!important}
+.SgceReportExportOptionText small{font-size:10px;font-weight:600;line-height:1.25;color:#7b8798;transition:color .16s ease}
+.SgceReportExportOption:hover .SgceReportExportOptionText small,
+.SgceReportExportOption:focus .SgceReportExportOptionText small,
+.SgceReportExportOption:focus-visible .SgceReportExportOptionText small,
+.SgceReportExportOption.active .SgceReportExportOptionText small,
+.SgceReportExportOption:active .SgceReportExportOptionText small{color:rgba(255,255,255,.82)!important}
+
+/* Alturas homogéneas */
+.SgceModuleWrap .SgceFilterBar .form-control,
+.SgceModuleWrap .SgceFilterBar .form-select,
+.SgceModuleWrap .SgceFilterBar .input-group,
+.SgceModuleWrap .SgceFilterBar .SgceClearFiltersBtn,
+.SgceModuleWrap .SgceReportToolbarRow .form-control,
+.SgceModuleWrap .SgceReportToolbarRow .input-group,
+.SgceModuleWrap .SgceReportToolbarRow .SgceReportExportTrigger{
+  min-height:40px!important;
+  height:40px!important;
+}
+
+/* Una regla visual: filtros a la izquierda, acciones a la derecha. */
+.SgceModuleWrap .SgceReportToolbarRow{
+  width:100%;
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  flex-wrap:wrap!important;
+}
+.SgceModuleWrap .SgceReportToolbarSearch{flex:1 1 320px!important;max-width:none!important;min-width:220px!important}
+.SgceModuleWrap .SgceFilterBar{
+  align-items:center!important;
+}
+.SgceModuleWrap .SgceFilterBar>.SgceReportExportMenu{justify-self:end!important;align-self:center!important}
+.SgceModuleWrap .SgceFilterBar>.SgceClearFiltersBtn{height:40px!important;min-height:40px!important;align-self:center!important}
+.SgceUsersFilterBar .SgceReportExportMenu{margin-left:auto}
+.SgceBitacoraFilterActions .SgceReportExportMenu{margin-left:0}
+
+/* Distribución estable: filtros flexibles + bloque de acciones indivisible. */
+.SgceModuleWrap .SgceFilterBar{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:8px!important;
+  grid-template-columns:none!important;
+}
+.SgceModuleWrap .SgceFilterBar .SgceFilterSearch{
+  flex:1 1 220px!important;
+  width:auto!important;
+  min-width:190px!important;
+  max-width:none!important;
+  grid-column:auto!important;
+}
+.SgceModuleWrap .SgceFilterBar>.SgceQuickFilter,
+.SgceModuleWrap .SgceFilterBar>select.form-select{
+  flex:1 1 104px!important;
+  width:auto!important;
+  min-width:88px!important;
+  max-width:155px!important;
+  grid-column:auto!important;
+}
+.SgceModuleWrap .SgceFilterBarMaterias>select[name="MateriaFiltro"]{flex-basis:128px!important;max-width:175px!important}
+.SgceModuleWrap .SgceFilterBarMaterias>select[name="EstadoFiltro"]{flex-basis:108px!important;max-width:135px!important}
+.SgceModuleWrap .SgceFilterBarAsignaciones>select[name="MateriaFiltro"]{flex-basis:128px!important;max-width:180px!important}
+.SgceToolbarActions{
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  min-width:max-content!important;
+}
+.SgceToolbarActions .SgceClearFiltersBtn,
+.SgceToolbarActions .BtnFilter{
+  flex:0 0 auto!important;
+  min-height:40px!important;
+  height:40px!important;
+  margin:0!important;
+}
+.SgceToolbarActions .SgceReportExportMenu{margin-left:0!important}
+
+/* Usuarios: filtro y exportación pertenecen al mismo bloque visual. */
+.SgceUsersTableHeader .SgceUsersFilterBar{align-items:center!important}
+.SgceUsersTableHeader .SgceUsersFilterBar .SgceReportExportTrigger{height:46px!important;min-height:46px!important}
+
+@media(max-width:1199px){
+  .SgceModuleWrap .SgceReportToolbarRow .SgceReportExportMenu{margin-left:0!important}
+  .SgceModuleWrap .SgceFilterBar .SgceToolbarActions{margin-left:auto!important}
+}
+@media(max-width:720px){
+  .SgceReportExportDropdown{width:min(290px,calc(100vw - 24px))}
+  .SgceModuleWrap .SgceReportToolbarSearch{width:100%!important;min-width:0!important;flex-basis:100%!important}
+  .SgceModuleWrap .SgceFilterBar .SgceFilterSearch{flex-basis:100%!important;max-width:none!important}
+  .SgceModuleWrap .SgceFilterBar>.SgceQuickFilter,.SgceModuleWrap .SgceFilterBar>select.form-select{flex:1 1 calc(50% - 5px)!important;max-width:none!important}
+  .SgceToolbarActions{width:100%!important;margin-left:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .SgceToolbarActions>.SgceReportExportMenu,.SgceToolbarActions>.SgceClearFiltersBtn,.SgceToolbarActions>.BtnFilter{width:100%!important;min-width:0!important}
+  .SgceToolbarActions .SgceReportExportTrigger{width:100%!important;min-width:0!important}
+  .SgceModuleWrap .SgceReportToolbarRow .SgceToolbarActions{width:100%!important;display:block!important}
+  .SgceModuleWrap .SgceReportToolbarRow .SgceToolbarActions .SgceReportExportTrigger{width:100%!important}
+}
+
+/* Usuarios y filtros que no usan SgceFilterBar base. */
+.SgceUsersTableHeader .SgceUsersFilterBar{
+  width:100%!important;
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.SgceUsersTableHeader .SgceUsersFilterBar>input.form-control{flex:1 1 230px!important;min-width:190px!important}
+.SgceUsersTableHeader .SgceUsersFilterBar>select.form-select{flex:1 1 145px!important;min-width:120px!important;max-width:190px!important}
+.SgceUsersTableHeader .SgceUsersFilterBar>.SgceToolbarActions{margin-left:auto!important}
+
+/* Bitácora mantiene sus fechas/contador y usa el mismo único menú de exportación. */
+.SgceBitacoraFilterActions .SgceReportExportTrigger{height:40px!important;min-height:40px!important}
+
+@media(max-width:720px){
+  .SgceUsersTableHeader .SgceUsersFilterBar>input.form-control,
+  .SgceUsersTableHeader .SgceUsersFilterBar>select.form-select{max-width:none!important;flex:1 1 100%!important}
+  .SgceUsersTableHeader .SgceUsersFilterBar>.SgceToolbarActions{margin-left:0!important}
+}
+
+/* Overrides con suficiente especificidad frente a layouts históricos de Materias/Asignaciones. */
+html body .SgcePageWrap.SgceModuleWrap #materias .MateriasTopTools.SgceFilterBar,
+html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias,
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  justify-items:initial!important;
+  column-gap:8px!important;
+  row-gap:8px!important;
+  grid-template-columns:none!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceFilterSearch,
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceFilterSearch{
+  flex:1 1 220px!important;
+  width:auto!important;
+  min-width:190px!important;
+  max-width:none!important;
+  grid-column:auto!important;
+}
+html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceQuickFilter,
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceQuickFilter{
+  flex:1 1 104px!important;
+  width:auto!important;
+  min-width:88px!important;
+  max-width:155px!important;
+  grid-column:auto!important;
+}
+html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceToolbarActions,
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions{
+  flex:0 0 auto!important;
+  margin-left:auto!important;
+  grid-column:auto!important;
+}
+
+/* SGCE 1.0.224 · dropdown visible + toolbars compactas */
+/* El menú debe escapar visualmente del encabezado y permanecer por encima de la tabla. */
+.SgceTableHeaderStack,
+.SgceAsignacionesFilterHead,
+.SgceUsersTableHeader,
+.SgceBitacoraHead,
+.SgceBitacoraTools{
+  position:relative!important;
+  z-index:120!important;
+  overflow:visible!important;
+}
+.SgceTableHeaderStack .SgceFilterBar,
+.SgceTableHeaderStack .SgceReportToolbarRow,
+.SgceAsignacionesFilterHead .SgceFilterBar,
+.SgceUsersTableHeader .SgceUsersFilterBar{
+  position:relative!important;
+  z-index:130!important;
+  overflow:visible!important;
+}
+.SgceReportExportMenu{
+  position:relative!important;
+  z-index:5000!important;
+  overflow:visible!important;
+}
+.SgceReportExportDropdown{
+  z-index:6000!important;
+}
+
+/* Las tarjetas históricas usaban overflow:hidden y recortaban el dropdown. */
+@media(min-width:992px){
+  html body .SgcePageWrap.SgceModuleWrap #maestros .MaestrosTableCard,
+  html body .SgcePageWrap.SgceModuleWrap #grupos .GruposTableCard,
+  html body .SgcePageWrap.SgceModuleWrap #alumnos .AlumnosTableCard,
+  html body .SgcePageWrap.SgceModuleWrap #materias .MateriasTableCard,
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .AsignacionesTableCard,
+  html body .SgcePageWrap.SgceModuleWrap .SgceUsersTableCard{
+    overflow:visible!important;
+  }
+}
+
+/* La tabla queda deliberadamente debajo de la zona de herramientas. */
+.SgceModuleWrap .MaestrosTableCard>.table-responsive,
+.SgceModuleWrap .GruposTableCard>.table-responsive,
+.SgceModuleWrap .AlumnosTableCard>.table-responsive,
+.SgceModuleWrap .MateriasTableCard>.table-responsive,
+.SgceModuleWrap .AsignacionesTableCard>.table-responsive,
+.SgceModuleWrap .SgceUsersTableCard>.table-responsive{
+  position:relative!important;
+  z-index:1!important;
+}
+
+/* Acciones compactas y consistentes; evita que reglas históricas estiren Limpiar. */
+.SgceModuleWrap .SgceToolbarActions{
+  gap:8px!important;
+  flex-wrap:nowrap!important;
+}
+.SgceModuleWrap .SgceToolbarActions .SgceClearFiltersBtn,
+.SgceModuleWrap .SgceToolbarActions .BtnFilter{
+  width:auto!important;
+  min-width:90px!important;
+  max-width:98px!important;
+  padding:0 12px!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+}
+.SgceModuleWrap .SgceToolbarActions .SgceReportExportTrigger{
+  width:auto!important;
+  min-width:112px!important;
+  padding:0 14px!important;
+}
+
+/* Asignaciones: Limpiar ya no ocupa una columna completa. */
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions{
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:max-content!important;
+  margin-left:auto!important;
+  justify-self:end!important;
+}
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions .SgceClearFiltersBtn{
+  width:90px!important;
+  min-width:90px!important;
+  max-width:90px!important;
+  height:40px!important;
+  min-height:40px!important;
+}
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions .SgceReportExportTrigger{
+  min-width:112px!important;
+  height:40px!important;
+  min-height:40px!important;
+}
+
+/* Materias: en escritorio ancho, los controles caben en una sola línea deliberada. */
+@media(min-width:1200px){
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias{
+    flex-wrap:nowrap!important;
+    gap:7px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceFilterSearch{
+    flex:1 1 175px!important;
+    min-width:165px!important;
+    max-width:none!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select[name="MateriaFiltro"]{
+    flex:0 0 110px!important;
+    width:110px!important;
+    min-width:110px!important;
+    max-width:110px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select[name="EtapaFiltro"]{
+    flex:0 0 88px!important;
+    width:88px!important;
+    min-width:88px!important;
+    max-width:88px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select[name="GrupoFiltro"]{
+    flex:0 0 88px!important;
+    width:88px!important;
+    min-width:88px!important;
+    max-width:88px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select[name="TurnoFiltro"]{
+    flex:0 0 96px!important;
+    width:96px!important;
+    min-width:96px!important;
+    max-width:96px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select[name="EstadoFiltro"]{
+    flex:0 0 102px!important;
+    width:102px!important;
+    min-width:102px!important;
+    max-width:102px!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceToolbarActions{
+    flex:0 0 auto!important;
+    width:auto!important;
+    min-width:max-content!important;
+    margin-left:auto!important;
+    flex-wrap:nowrap!important;
+  }
+}
+
+/* En anchos intermedios, mantener dos filas limpias: filtros y acciones a la derecha. */
+@media(min-width:721px) and (max-width:1199px){
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceToolbarActions,
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions{
+    margin-left:auto!important;
+  }
+}
+
+/* En móvil conservar la regla 50/50 y permitir que el dropdown use el viewport. */
+@media(max-width:720px){
+  .SgceModuleWrap .SgceToolbarActions .SgceClearFiltersBtn,
+  .SgceModuleWrap .SgceToolbarActions .BtnFilter,
+  .SgceModuleWrap .SgceToolbarActions .SgceReportExportMenu,
+  .SgceModuleWrap .SgceToolbarActions .SgceReportExportTrigger{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+  }
+}
+
+/* 1.0.224 QA final: escritorio amplio usa una retícula explícita de una sola fila. */
+@media(min-width:1400px){
+  html body .SgcePageWrap.SgceModuleWrap #materias .MateriasTopTools.SgceFilterBar,
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias{
+    display:grid!important;
+    grid-template-columns:minmax(170px,1fr) 108px 86px 86px 96px 102px max-content!important;
+    align-items:center!important;
+    column-gap:7px!important;
+    row-gap:0!important;
+    flex-wrap:unset!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceFilterSearch,
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias>select,
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceToolbarActions{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #materias .SgceFilterBarMaterias .SgceToolbarActions{
+    width:max-content!important;
+    justify-self:end!important;
+  }
+
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones{
+    display:grid!important;
+    grid-template-columns:minmax(210px,1fr) 118px 94px 94px 102px max-content!important;
+    align-items:center!important;
+    column-gap:8px!important;
+    row-gap:0!important;
+    flex-wrap:unset!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceFilterSearch,
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones>select,
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+  }
+  html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceToolbarActions{
+    width:max-content!important;
+    justify-self:end!important;
+  }
+}
+
+/* SGCE 1.0.227 · identidad cromática en reposo + contraste total al seleccionar */
+.SgceReportExportExcel .SgceReportExportOptionIcon{
+  background:#FFFFFF!important;color:#168A5B!important;border-color:#CBE9DA!important;
+}
+.SgceReportExportPdf .SgceReportExportOptionIcon{
+  background:#FFFFFF!important;color:#B42332!important;border-color:#F4CDD2!important;
+}
+.SgceReportExportImprimir .SgceReportExportOptionIcon{
+  background:#FFFFFF!important;color:#B86A14!important;border-color:#F2D7B5!important;
+}
+.SgceReportExportOption:hover .SgceReportExportOptionIcon,
+.SgceReportExportOption:focus .SgceReportExportOptionIcon,
+.SgceReportExportOption:focus-visible .SgceReportExportOptionIcon,
+.SgceReportExportOption.active .SgceReportExportOptionIcon,
+.SgceReportExportOption:active .SgceReportExportOptionIcon{
+  background:rgba(255,255,255,.15)!important;
+  color:#FFFFFF!important;
+  border-color:rgba(255,255,255,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+
+/* 1.0.227 QA: override explícito por formato para evitar que reglas históricas
+   de identidad cromática puedan imponerse durante hover/focus/active. */
+.SgceReportExportOption.SgceReportExportExcel:hover .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportExcel:focus .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportExcel:focus-visible .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportExcel.active .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportPdf:hover .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportPdf:focus .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportPdf:focus-visible .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportPdf.active .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportImprimir:hover .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportImprimir:focus .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportImprimir:focus-visible .SgceReportExportOptionIcon,
+.SgceReportExportOption.SgceReportExportImprimir.active .SgceReportExportOptionIcon{
+  background:rgba(255,255,255,.15)!important;
+  color:#FFFFFF!important;
+  border-color:rgba(255,255,255,.34)!important;
+}

@@ -23,11 +23,14 @@ if (!flock($LockHandle, LOCK_EX | LOCK_NB)) {
     echo 'SGCE: ya hay un respaldo semanal ejecutándose. No se inicia otro proceso. | ' . date('Y-m-d H:i:s') . PHP_EOL;
     exit(0);
 }
+$CronEstado = SgceCronEstadoIniciar($Pdo, 'backup_semanal');
 
 try {
     $Archivo = SgceGenerarBackupAutomatico($Pdo, 'semanal', 8);
+    SgceCronEstadoFinalizar($Pdo, 'backup_semanal', $CronEstado, true, ['Archivo' => basename((string)$Archivo), 'Retencion' => 8], 'Respaldo semanal generado y verificado.');
     echo 'SGCE: respaldo semanal generado/verificado correctamente: ' . $Archivo . ' | ' . date('Y-m-d H:i:s') . PHP_EOL;
 } catch (Throwable $E) {
+    SgceCronEstadoFinalizar($Pdo, 'backup_semanal', $CronEstado, false, null, $E->getMessage());
     $Codigo = function_exists('SgceRegistrarErrorTecnico') ? SgceRegistrarErrorTecnico('CRON_BACKUP_SEMANAL', $E) : 'sin-log';
     fwrite(STDERR, 'SGCE: falló el respaldo semanal. Código: ' . $Codigo . PHP_EOL);
     exit(1);

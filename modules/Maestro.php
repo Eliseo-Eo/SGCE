@@ -88,8 +88,10 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                 <?= $TotalPlaneacionesSubidas ?>/<?= $TotalPlaneacionesRequeridas ?> planeaciones
             </a>
 
+            <a href="MiCuenta.php" class="SgceHeroBtn SgceHeroAccountBtn" title="Mi cuenta"><span class="SgceHeroAccountIcon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span>Mi cuenta</span><i class="fa-solid fa-chevron-right SgceHeroAccountChevron" aria-hidden="true"></i></a>
+
             <a href="Logout.php" class="SgceHeroBtn SgceHeroLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket">
-                <i class="fa-solid fa-right-from-bracket"></i>
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                 <span>Cerrar sesión</span>
             </a>
         </div>
@@ -114,11 +116,11 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
             <div class="MaestroAvisosGrid">
                 <?php foreach($AvisosMaestro as $Aviso): ?>
                     <article class="MaestroAvisoItem">
-                        <div class="MaestroAvisoItemIcon"><i class="fa-solid fa-bell"></i></div>
+                        <div class="MaestroAvisoItemIcon"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
                         <div class="MaestroAvisoItemBody">
                             <h6><?= htmlspecialchars($Aviso['Titulo'], ENT_QUOTES, 'UTF-8') ?></h6>
                             <div class="MaestroAvisoFecha">
-                                <i class="fa-regular fa-clock"></i>
+                                <i class="fa-regular fa-clock" aria-hidden="true"></i>
                                 <?= htmlspecialchars(date('d/m/Y H:i', strtotime($Aviso['FechaCreacion'])), ENT_QUOTES, 'UTF-8') ?>
                             </div>
                             <p><?= nl2br(htmlspecialchars($Aviso['Mensaje'], ENT_QUOTES, 'UTF-8')) ?></p>
@@ -137,7 +139,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                 <div class="MaestroEmptyNotice" role="status" aria-live="polite">
 
                     <div class="MaestroEmptyIcon">
-                        <i class="fa-solid fa-circle-info"></i>
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                     </div>
 
                     <div class="MaestroEmptyContent">
@@ -147,7 +149,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                     </div>
 
                     <button type="button" class="MaestroEmptyClose" aria-label="Cerrar aviso" data-maestro-empty-close="true">
-                        <i class="fa-solid fa-xmark"></i>
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
 
                 </div>
@@ -173,7 +175,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 
                                     <span class="BadgeTurno">
 
-                                        <i class="fa-solid <?= strtoupper((string)$Clase['Turno']) === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>"></i>
+                                        <i class="fa-solid <?= strtoupper((string)$Clase['Turno']) === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>" aria-hidden="true"></i>
 
                                         <?= htmlspecialchars($Clase['Turno']) ?>
 
@@ -197,7 +199,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                                 <div class="InfoGrupoLabel">Grupo asignado</div>
 
                                 <div class="GrupoTurnoBadge <?= $TurnoClase === 'MATUTINO' ? 'GrupoTurnoMatutino' : 'GrupoTurnoVespertino' ?>">
-                                    <i class="fa-solid <?= $TurnoClase === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>"></i>
+                                    <i class="fa-solid <?= $TurnoClase === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>" aria-hidden="true"></i>
                                     <?= htmlspecialchars($Clase['Grado'], ENT_QUOTES, 'UTF-8') ?> "<?= htmlspecialchars($Clase['Grupo'], ENT_QUOTES, 'UTF-8') ?>" - <?= htmlspecialchars($TurnoClase, ENT_QUOTES, 'UTF-8') ?>
                                 </div>
 

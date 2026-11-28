@@ -91,6 +91,63 @@ function SgceRegistrarDocenteAsignacionActual(PDO $Pdo, int $AsignacionId, int $
     $Stmt->execute([$AsignacionId, $MaestroId, $Tipo, $Motivo, $UsuarioId]);
 }
 
+
+function SgceAsignacionCrearOReactivar(PDO $Pdo, int $MaestroId, int $MateriaGrupoId, int $CicloId, int $UsuarioId = 0, string $Motivo = 'ALTA DE ASIGNACIÓN'): array {
+    if ($MaestroId <= 0 || $MateriaGrupoId <= 0 || $CicloId <= 0) { throw new RuntimeException('Datos de asignación inválidos.'); }
+
+    $TransaccionPropia = !$Pdo->inTransaction();
+    if ($TransaccionPropia) { $Pdo->beginTransaction(); }
+    try {
+        // Bloquea también al docente para impedir que una desactivación concurrente
+        // ocurra entre la validación y la creación/reactivación de la asignación.
+        $StmtMaestro = $Pdo->prepare("SELECT Id FROM Usuarios WHERE Id = ? AND Rol = 'maestro' AND Activo = 1 FOR UPDATE");
+        $StmtMaestro->execute([$MaestroId]);
+        if (!(int)$StmtMaestro->fetchColumn()) { throw new RuntimeException('El docente debe estar activo.'); }
+
+        $StmtMateria = $Pdo->prepare('SELECT MG.Id, MG.CicloId, MG.GrupoId, MG.MateriaId, MG.MateriaNombre, MG.HorasSemana, MG.Activo, G.Activo AS GrupoActivo FROM MateriasGrupo MG INNER JOIN Grupos G ON G.Id = MG.GrupoId AND G.CicloId = MG.CicloId WHERE MG.Id = ? FOR UPDATE');
+        $StmtMateria->execute([$MateriaGrupoId]);
+        $MateriaGrupo = $StmtMateria->fetch();
+        if (!$MateriaGrupo || (int)$MateriaGrupo['CicloId'] !== $CicloId || (int)$MateriaGrupo['Activo'] !== 1 || (int)$MateriaGrupo['GrupoActivo'] !== 1) {
+            throw new RuntimeException('La materia seleccionada debe pertenecer al ciclo activo y estar habilitada.');
+        }
+
+        $StmtAsignacion = $Pdo->prepare('SELECT Id, MaestroId, Activo FROM Asignaciones WHERE MateriaGrupoId = ? LIMIT 1 FOR UPDATE');
+        $StmtAsignacion->execute([$MateriaGrupoId]);
+        $Asignacion = $StmtAsignacion->fetch();
+
+        if ($Asignacion && (int)$Asignacion['Activo'] === 1) {
+            if ((int)$Asignacion['MaestroId'] === $MaestroId) {
+                if ($TransaccionPropia) { $Pdo->commit(); }
+                return ['Id' => (int)$Asignacion['Id'], 'Estado' => 'YA_EXISTENTE'];
+            }
+            throw new RuntimeException('Esa materia ya tiene otro docente asignado. Usa Editar para registrar un relevo/interinato.');
+        }
+
+        if ($Asignacion && SgceAsignacionTieneDatosAcademicos($Pdo, (int)$Asignacion['Id'])) {
+            throw new RuntimeException('La asignación está inactiva pero conserva datos académicos. Debe revisarse manualmente antes de reactivarla.');
+        }
+
+        if ($Asignacion) {
+            $AsignacionId = (int)$Asignacion['Id'];
+            $Pdo->prepare('UPDATE Asignaciones SET MaestroId = ?, CicloId = ?, GrupoId = ?, MateriaGrupoId = ?, MateriaId = ?, MateriaNombre = ?, MateriaBusqueda = ?, HorasSemana = ?, Activo = 1 WHERE Id = ?')
+                ->execute([$MaestroId, $CicloId, (int)$MateriaGrupo['GrupoId'], $MateriaGrupoId, (int)$MateriaGrupo['MateriaId'], (string)$MateriaGrupo['MateriaNombre'], SgceTextoBusquedaNormalizado((string)$MateriaGrupo['MateriaNombre']), (int)$MateriaGrupo['HorasSemana'], $AsignacionId]);
+            SgceRegistrarDocenteAsignacionActual($Pdo, $AsignacionId, $MaestroId, $UsuarioId, 'TITULAR', $Motivo !== '' ? $Motivo : 'REACTIVACIÓN DE ASIGNACIÓN');
+            if ($TransaccionPropia) { $Pdo->commit(); }
+            return ['Id' => $AsignacionId, 'Estado' => 'REACTIVADA'];
+        }
+
+        $Pdo->prepare('INSERT INTO Asignaciones (CicloId, MaestroId, GrupoId, MateriaGrupoId, MateriaId, MateriaNombre, MateriaBusqueda, HorasSemana, Activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)')
+            ->execute([$CicloId, $MaestroId, (int)$MateriaGrupo['GrupoId'], $MateriaGrupoId, (int)$MateriaGrupo['MateriaId'], (string)$MateriaGrupo['MateriaNombre'], SgceTextoBusquedaNormalizado((string)$MateriaGrupo['MateriaNombre']), (int)$MateriaGrupo['HorasSemana']]);
+        $AsignacionId = (int)$Pdo->lastInsertId();
+        SgceRegistrarDocenteAsignacionActual($Pdo, $AsignacionId, $MaestroId, $UsuarioId, 'TITULAR', $Motivo !== '' ? $Motivo : 'ALTA DE ASIGNACIÓN');
+        if ($TransaccionPropia) { $Pdo->commit(); }
+        return ['Id' => $AsignacionId, 'Estado' => 'CREADA'];
+    } catch (Throwable $E) {
+        if ($TransaccionPropia && $Pdo->inTransaction()) { $Pdo->rollBack(); }
+        throw $E;
+    }
+}
+
 function SgceRelevarDocenteAsignacion(PDO $Pdo, int $AsignacionId, int $NuevoMaestroId, int $UsuarioId = 0, string $Motivo = ''): bool {
     $Asignacion = SgceAsignacionObtener($Pdo, $AsignacionId);
     if (!$Asignacion) { throw new RuntimeException('La asignación no existe.'); }

@@ -8,6 +8,7 @@ $SgceImportacionFiles = [
     'importacion/SGCE_ImportacionValidadores.php',
     'importacion/SGCE_ImportacionPrevia.php',
     'importacion/SGCE_ImportacionDocentes.php',
+    'importacion/SGCE_ImportacionAsignaciones.php',
     'importacion/SGCE_ImportacionReportesFinales.php',
 ];
 foreach ($SgceImportacionFiles as $ArchivoImportacion) { require_once __DIR__ . '/' . $ArchivoImportacion; }

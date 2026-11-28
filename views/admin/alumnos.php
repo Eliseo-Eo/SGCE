@@ -103,7 +103,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <input type="hidden" name="Tab" value="alumnos">
                                 <input type="hidden" name="PagAlumnos" value="1">
                                 <div class="input-group input-group-sm search-container SgceFilterSearch">
-                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                     <input type="text" id="SearchAlumnos" name="BuscarAlumnos" value="<?= htmlspecialchars((string)($FiltroAlumnos['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Buscar alumno...">
                                 </div>
 
@@ -128,7 +128,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <?php endforeach; ?>
                                 </select>
 
-                                <a class="SgceClearFiltersBtn" href="Admin.php?Tab=alumnos" title="Limpiar filtros"><i class="fa-solid fa-eraser"></i><span>Limpiar</span></a>
+                                <div class="SgceToolbarActions">
+                                    <a class="SgceClearFiltersBtn" href="Admin.php?Tab=alumnos" title="Limpiar filtros"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span></a>
+                                                                    <?= SgceReporteBotones('alumnos', [
+                                                                        'BuscarAlumnos'=>$FiltroAlumnos['buscar']??'', 'GrupoIdFiltro'=>$FiltroAlumnos['grupo_id']??0,
+                                                                        'EtapaFiltro'=>$FiltroAlumnos['etapa']??0, 'GrupoFiltro'=>$FiltroAlumnos['grupo']??'',
+                                                                        'TurnoFiltro'=>$FiltroAlumnos['turno']??'', 'CicloIdFiltro'=>$FiltroAlumnos['ciclo_id']??0
+                                                                    ]) ?>
+                                </div>
                             </form>
                         </div>
 
@@ -163,14 +170,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                                 </a>
 
                                                 <button class="ActionBtn BtnStudentEdit" data-bs-toggle="modal" data-bs-target="#EAl<?= (int)$Al['Id'] ?>">
-                                                    <i class="fa-solid fa-pen-to-square"></i><span>Editar</span>
+                                                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
 
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DAR DE BAJA ALUMNO" data-sgce-confirm-subtitle="BAJA ADMINISTRATIVA" data-sgce-confirm-message="¿DESEAS DAR DE BAJA A ESTE ALUMNO? ESTA ACCIÓN NO SE PUEDE DESHACER." data-sgce-confirm-detail="El alumno será dado de baja administrativamente. Revisa que sea el registro correcto antes de continuar." data-sgce-confirm-button="SÍ, DAR DE BAJA" data-sgce-confirm-loading="DANDO DE BAJA..." data-sgce-confirm-icon="fa-user-slash">
                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="alumnos">
                                                     <button type="submit" name="DelAlumno" value="<?= (int)$Al['Id'] ?>" class="ActionBtn BtnStudentDelete">
-                                                        <i class="fa-solid fa-trash-can"></i><span>Eliminar</span>
+                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                                     </button>
                                                 </form>
                                             </div>
@@ -237,7 +244,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </select>
                             </div>
 
-                            <button class="btn btn-primary w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                            <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
 
                         </div>
                     </form>

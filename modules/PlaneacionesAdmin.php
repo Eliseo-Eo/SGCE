@@ -18,26 +18,10 @@ function PlanAdminEstadoClase($Estado) {
     };
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['RevisarPlaneacion'])) {
-    try {
-        $Id = (int)($_POST['PlaneacionId'] ?? 0);
-        $Estado = strtoupper(trim((string)($_POST['EstadoRevision'] ?? 'SUBIDA')));
-        $Nota = trim((string)($_POST['NotaRevision'] ?? ''));
-        if ($Id <= 0) { throw new Exception('Planeación inválida.'); }
-        if (!in_array($Estado, ['SUBIDA', 'APROBADA', 'DEVUELTA'], true)) { throw new Exception('Estado de revisión inválido.'); }
-        if ($Estado === 'DEVUELTA' && $Nota === '') { throw new Exception('Escribe una nota para devolver la planeación.'); }
-        if ((function_exists('mb_strlen') ? mb_strlen($Nota, 'UTF-8') : strlen($Nota)) > 1200) { throw new Exception('La nota no debe superar 1200 caracteres.'); }
-        $Stmt = $Pdo->prepare('UPDATE Planeaciones SET Estado = ?, NotaRevision = ?, RevisadoPor = ?, FechaRevision = NOW() WHERE Id = ?');
-        $Stmt->execute([$Estado, $Nota !== '' ? $Nota : null, (int)$UserSession['Id'], $Id]);
-        RegistrarBitacora($Pdo, $UserSession, 'REVISAR_PLANEACION', 'Planeaciones', $Id, 'ESTADO: ' . $Estado);
-        $_SESSION['MensajePlaneacionesAdmin'] = 'Revisión guardada correctamente.';
-        $_SESSION['MensajePlaneacionesAdminTipo'] = 'success';
-    } catch (Exception $E) {
-        $_SESSION['MensajePlaneacionesAdmin'] = $E->getMessage();
-        $_SESSION['MensajePlaneacionesAdminTipo'] = 'danger';
-    }
-    header('Location: PlaneacionesAdmin.php');
-    exit;
+function PlanAdminFechaCorta(?string $Fecha): string {
+    $Fecha = trim((string)$Fecha);
+    if ($Fecha === '' || !SgcePlaneacionValidarFecha($Fecha)) { return '—'; }
+    return date('d/m/Y', strtotime($Fecha));
 }
 
 $CicloActivo = SgceCicloActivo($Pdo);
@@ -45,6 +29,109 @@ $CicloId = (int)($CicloActivo['Id'] ?? 0);
 $CantidadPlaneaciones = SgceCantidadPlaneaciones($Pdo);
 $OfertaActivaPlaneacionesAdmin = SgceOfertaActiva($Pdo);
 $OfertaIdPlaneacionesAdmin = (int)($OfertaActivaPlaneacionesAdmin['Id'] ?? 0);
+$PuedeConfigurarCalendario = SgcePuedeConfigurarCalendarioPlaneaciones($UserSession);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['GuardarCalendarioPlaneacion']) || isset($_POST['EliminarCalendarioPlaneacion']))) {
+    try {
+        if (!$PuedeConfigurarCalendario) { throw new Exception('Solo administrador o una cuenta Coordinador_* puede configurar el calendario de entregas.'); }
+        if ($CicloId <= 0 || $OfertaIdPlaneacionesAdmin <= 0 || $CantidadPlaneaciones <= 0) { throw new Exception('No hay ciclo, oferta o estructura de planeaciones activa.'); }
+
+        $Numero = (int)($_POST['NumeroPlaneacionCalendario'] ?? 0);
+        if ($Numero < 1 || $Numero > $CantidadPlaneaciones) { throw new Exception('La planeación seleccionada no es válida.'); }
+
+        if (isset($_POST['EliminarCalendarioPlaneacion'])) {
+            $Pdo->beginTransaction();
+            $StmtEliminarVentana = $Pdo->prepare('DELETE FROM PlaneacionesVentanas WHERE CicloId = ? AND OfertaId = ? AND Numero = ?');
+            $StmtEliminarVentana->execute([$CicloId, $OfertaIdPlaneacionesAdmin, $Numero]);
+            $Pdo->commit();
+            RegistrarBitacora($Pdo, $UserSession, 'ELIMINAR_CALENDARIO_PLANEACION', 'PlaneacionesVentanas', null, 'PLANEACIÓN ' . $Numero . ' · CICLO ' . ($CicloActivo['Nombre'] ?? $CicloId));
+            $_SESSION['MensajePlaneacionesAdmin'] = 'La Planeación ' . $Numero . ' quedó sin calendario. Los archivos históricos se conservan y las nuevas subidas generales quedan bloqueadas hasta volver a programarla; una prórroga individual vigente conserva su efecto.';
+            $_SESSION['MensajePlaneacionesAdminTipo'] = 'success';
+        } else {
+            $Apertura = trim((string)($_POST['FechaApertura'] ?? ''));
+            $Cierre = trim((string)($_POST['FechaCierre'] ?? ''));
+            $InicioCiclo = (string)($CicloActivo['FechaInicio'] ?? '');
+            $FinCiclo = (string)($CicloActivo['FechaFin'] ?? '');
+
+            if (!SgcePlaneacionValidarFecha($Apertura) || !SgcePlaneacionValidarFecha($Cierre)) { throw new Exception('Completa fechas válidas para la Planeación ' . $Numero . '.'); }
+            if ($Apertura > $Cierre) { throw new Exception('La fecha de apertura no puede ser posterior al cierre.'); }
+            if ($InicioCiclo !== '' && $Apertura < $InicioCiclo) { throw new Exception('La apertura no puede ser anterior al inicio del ciclo escolar.'); }
+            if ($FinCiclo !== '' && $Cierre > $FinCiclo) { throw new Exception('El cierre no puede superar la fecha final del ciclo escolar.'); }
+
+            $Pdo->beginTransaction();
+            $StmtVentana = $Pdo->prepare("INSERT INTO PlaneacionesVentanas (CicloId, OfertaId, Numero, FechaApertura, FechaCierre, ConfiguradoPor) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE FechaApertura = VALUES(FechaApertura), FechaCierre = VALUES(FechaCierre), ConfiguradoPor = VALUES(ConfiguradoPor), FechaActualizacion = CURRENT_TIMESTAMP");
+            $StmtVentana->execute([$CicloId, $OfertaIdPlaneacionesAdmin, $Numero, $Apertura, $Cierre, (int)$UserSession['Id']]);
+            $Pdo->commit();
+            RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_CALENDARIO_PLANEACION', 'PlaneacionesVentanas', null, 'PLANEACIÓN ' . $Numero . ' · ' . $Apertura . ' → ' . $Cierre . ' · CICLO ' . ($CicloActivo['Nombre'] ?? $CicloId));
+            $_SESSION['MensajePlaneacionesAdmin'] = 'Planeación ' . $Numero . ' programada correctamente del ' . PlanAdminFechaCorta($Apertura) . ' al ' . PlanAdminFechaCorta($Cierre) . '.';
+            $_SESSION['MensajePlaneacionesAdminTipo'] = 'success';
+        }
+    } catch (Throwable $E) {
+        if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+        $_SESSION['MensajePlaneacionesAdmin'] = $E->getMessage();
+        $_SESSION['MensajePlaneacionesAdminTipo'] = 'danger';
+    }
+    header('Location: PlaneacionesAdmin.php');
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['RevisarPlaneacion'])) {
+    try {
+        $Id = (int)($_POST['PlaneacionId'] ?? 0);
+        $Estado = strtoupper(trim((string)($_POST['EstadoRevision'] ?? 'SUBIDA')));
+        $Nota = trim((string)($_POST['NotaRevision'] ?? ''));
+        $ProrrogaHasta = trim((string)($_POST['ProrrogaHasta'] ?? ''));
+        if ($Id <= 0) { throw new Exception('Planeación inválida.'); }
+        if (!in_array($Estado, ['SUBIDA', 'APROBADA', 'DEVUELTA'], true)) { throw new Exception('Estado de revisión inválido.'); }
+        if ($Estado === 'DEVUELTA' && $Nota === '') { throw new Exception('Escribe una nota para devolver la planeación.'); }
+        if ((function_exists('mb_strlen') ? mb_strlen($Nota, 'UTF-8') : strlen($Nota)) > 1200) { throw new Exception('La nota no debe superar 1200 caracteres.'); }
+
+        $Pdo->beginTransaction();
+        $StmtActual = $Pdo->prepare('SELECT Id, CicloId, OfertaId, Numero, VersionArchivo, Estado FROM Planeaciones WHERE Id = ? AND CicloId = ? AND OfertaId = ? LIMIT 1 FOR UPDATE');
+        $StmtActual->execute([$Id, $CicloId, $OfertaIdPlaneacionesAdmin]);
+        $Actual = $StmtActual->fetch(PDO::FETCH_ASSOC);
+        if (!$Actual) { throw new Exception('La planeación no pertenece al ciclo y oferta activos.'); }
+
+        $VentanasActuales = SgcePlaneacionVentanas($Pdo, $CicloId, $OfertaIdPlaneacionesAdmin, $CantidadPlaneaciones);
+        $Ventana = $VentanasActuales[(int)$Actual['Numero']] ?? null;
+        $EstadoVentana = SgcePlaneacionEstadoVentana($Ventana);
+        $FechaLimiteSql = null;
+        if ($Estado === 'DEVUELTA') {
+            if ($ProrrogaHasta !== '') {
+                if (!SgcePlaneacionValidarFecha($ProrrogaHasta)) { throw new Exception('La fecha de prórroga no es válida.'); }
+                if ($ProrrogaHasta < date('Y-m-d')) { throw new Exception('La prórroga no puede vencer antes de hoy.'); }
+                $FinCiclo = (string)($CicloActivo['FechaFin'] ?? '');
+                if ($FinCiclo !== '' && $ProrrogaHasta > $FinCiclo) { throw new Exception('La prórroga no puede superar la fecha final del ciclo escolar.'); }
+                $FechaLimiteSql = $ProrrogaHasta . ' 23:59:59';
+            } elseif ($EstadoVentana === 'CERRADA') {
+                throw new Exception('La ventana general ya está cerrada. Indica una fecha de prórroga para que el docente pueda corregir.');
+            }
+        }
+
+        $Stmt = $Pdo->prepare('UPDATE Planeaciones SET Estado = ?, NotaRevision = ?, RevisadoPor = ?, FechaRevision = NOW() WHERE Id = ?');
+        $Stmt->execute([$Estado, $Nota !== '' ? $Nota : null, (int)$UserSession['Id'], $Id]);
+        SgcePlaneacionSincronizarVersionActual($Pdo, $Id, (int)$Actual['VersionArchivo']);
+        $Pdo->prepare('UPDATE PlaneacionesVersiones SET Estado = ?, NotaRevision = ?, RevisadoPor = ?, FechaRevision = NOW() WHERE PlaneacionId = ? AND VersionArchivo = ?')->execute([$Estado, $Nota !== '' ? $Nota : null, (int)$UserSession['Id'], $Id, (int)$Actual['VersionArchivo']]);
+
+        if ($Estado === 'DEVUELTA' && $FechaLimiteSql !== null) {
+            $StmtProrroga = $Pdo->prepare("INSERT INTO PlaneacionesProrrogas (PlaneacionId, FechaLimite, ConcedidaPor, Motivo, Activo) VALUES (?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE FechaLimite = VALUES(FechaLimite), ConcedidaPor = VALUES(ConcedidaPor), Motivo = VALUES(Motivo), Activo = 1, FechaActualizacion = CURRENT_TIMESTAMP");
+            $StmtProrroga->execute([$Id, $FechaLimiteSql, (int)$UserSession['Id'], $Nota !== '' ? $Nota : 'Corrección solicitada']);
+        } elseif ($Estado !== 'DEVUELTA') {
+            $Pdo->prepare('UPDATE PlaneacionesProrrogas SET Activo = 0 WHERE PlaneacionId = ?')->execute([$Id]);
+        }
+        $Pdo->commit();
+        RegistrarBitacora($Pdo, $UserSession, 'REVISAR_PLANEACION', 'Planeaciones', $Id, 'ESTADO: ' . $Estado . ($FechaLimiteSql ? ' · PRÓRROGA: ' . $FechaLimiteSql : ''));
+        $_SESSION['MensajePlaneacionesAdmin'] = 'Revisión guardada correctamente.';
+        $_SESSION['MensajePlaneacionesAdminTipo'] = 'success';
+    } catch (Throwable $E) {
+        if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+        $_SESSION['MensajePlaneacionesAdmin'] = $E->getMessage();
+        $_SESSION['MensajePlaneacionesAdminTipo'] = 'danger';
+    }
+    header('Location: PlaneacionesAdmin.php');
+    exit;
+}
+
 $FiltroMaestro = (int)($_GET['MaestroId'] ?? 0);
 $FiltroGrupo = (int)($_GET['GrupoId'] ?? 0);
 $FiltroMateria = SgceNormalizarMateriaPlaneacion($_GET['Materia'] ?? '');
@@ -61,8 +148,8 @@ if ($CicloId > 0) {
     $StmtGruposPlan->execute([$CicloId]);
     $Grupos = $StmtGruposPlan->fetchAll();
 
-    $StmtMateriasPlan = $Pdo->prepare("SELECT DISTINCT MateriaNombre FROM Asignaciones WHERE CicloId = ? AND Activo = 1 ORDER BY MateriaNombre");
-    $StmtMateriasPlan->execute([$CicloId]);
+    $StmtMateriasPlan = $Pdo->prepare("SELECT DISTINCT A.MateriaNombre FROM Asignaciones A INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId WHERE A.CicloId = ? AND G.OfertaId = ? AND A.Activo = 1 AND G.Activo = 1 ORDER BY A.MateriaNombre");
+    $StmtMateriasPlan->execute([$CicloId, $OfertaIdPlaneacionesAdmin]);
     $Materias = $StmtMateriasPlan->fetchAll(PDO::FETCH_COLUMN);
 }
 
@@ -84,11 +171,13 @@ $SqlCombosBase = "SELECT U.Id AS MaestroId, U.NombreCompleto, A.MateriaNombre, G
 $StmtTotalCombos = $Pdo->prepare('SELECT COUNT(*) FROM (' . $SqlCombosBase . ') C');
 $StmtTotalCombos->execute($Params);
 $TotalCombos = (int)$StmtTotalCombos->fetchColumn();
-$TotalRequeridas = $TotalCombos * max(1, $CantidadPlaneaciones);
+$TotalRequeridas = $CantidadPlaneaciones > 0 ? ($TotalCombos * $CantidadPlaneaciones) : 0;
 
 $NumerosSqlPartes = [];
-for ($I = 1; $I <= max(1, $CantidadPlaneaciones); $I++) { $NumerosSqlPartes[] = 'SELECT ' . $I . ' AS Numero'; }
-$SqlNumeros = implode(' UNION ALL ', $NumerosSqlPartes);
+if ($CantidadPlaneaciones > 0) {
+    for ($I = 1; $I <= $CantidadPlaneaciones; $I++) { $NumerosSqlPartes[] = 'SELECT ' . $I . ' AS Numero'; }
+}
+$SqlNumeros = $NumerosSqlPartes ? implode(' UNION ALL ', $NumerosSqlPartes) : 'SELECT 0 AS Numero WHERE 1 = 0';
 
 $OuterWhere = [];
 $OuterParams = [];
@@ -180,28 +269,45 @@ foreach ($StmtFilas->fetchAll() as $FilaDb) {
         'registro' => $Registro,
     ];
 }
+$VentanasPlaneacionesAdmin = SgcePlaneacionVentanas($Pdo, $CicloId, $OfertaIdPlaneacionesAdmin, $CantidadPlaneaciones);
+$ResumenVentanasPlaneaciones = ['SIN_CONFIGURAR'=>0, 'PROXIMA'=>0, 'ABIERTA'=>0, 'CERRADA'=>0];
+for ($NumeroResumen = 1; $NumeroResumen <= $CantidadPlaneaciones; $NumeroResumen++) {
+    $EstadoResumen = SgcePlaneacionEstadoVentana($VentanasPlaneacionesAdmin[$NumeroResumen] ?? null);
+    if (isset($ResumenVentanasPlaneaciones[$EstadoResumen])) { $ResumenVentanasPlaneaciones[$EstadoResumen]++; }
+}
+$PlaneacionIdsAdmin = [];
+foreach ($Filas as $FilaTmp) { if (!empty($FilaTmp['registro']['Id'])) { $PlaneacionIdsAdmin[] = (int)$FilaTmp['registro']['Id']; } }
+$VersionesPlaneacionesAdmin = SgcePlaneacionVersionesPorIds($Pdo, $PlaneacionIdsAdmin);
 $Mensaje = $_SESSION['MensajePlaneacionesAdmin'] ?? '';
 $MensajeTipo = $_SESSION['MensajePlaneacionesAdminTipo'] ?? 'success';
 unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdminTipo']);
+$ParametrosExportacionPlaneaciones = [
+    'MaestroId' => $FiltroMaestro,
+    'GrupoId' => $FiltroGrupo,
+    'Materia' => $FiltroMateria,
+    'Estado' => $FiltroEstado,
+    'Numero' => $FiltroNumero,
+];
+$QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneaciones);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <?= SgceLayoutHeadBase('Planeaciones | SGCE', $Pdo, ['assets/css/planeaciones-botones-metalicos.css', 'assets/css/modules/planeaciones-admin-review-modal.css', 'assets/css/admin-paginacion-busqueda.css']) ?>
 </head>
-<body>
+<body class="PlaneacionesAdminPage">
 <div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
     <section class="SgceHero mb-4">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">☁️</span></div>
             <div><h1>Planeaciones</h1><p>Revisa, descarga y da seguimiento a las planeaciones docentes.</p></div>
         </div>
-        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a></div>
+        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </section>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HPlanAdmin($MensajeTipo) ?> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
-            <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : 'fa-circle-xmark' ?> me-2"></i><?= HPlanAdmin($Mensaje) ?>
+            <i class="fa-solid <?= $MensajeTipo === 'success' ? 'fa-circle-check' : 'fa-circle-xmark' ?> me-2" aria-hidden="true"></i><?= HPlanAdmin($Mensaje) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>
     <?php endif; ?>
@@ -213,42 +319,146 @@ unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdmin
         <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">⏰</span></span><div><strong><?= $TotalPendientes ?></strong><small>Pendientes filtradas</small></div></div>
     </section>
 
+    <section class="SgceConfigCard p-4 mb-4 PlaneacionesCalendarioCard">
+        <div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🗓️</span></span><div><h2>Calendario de entregas</h2><p>Abre cada planeación únicamente cuando la necesites durante el ciclo <?= HPlanAdmin($CicloActivo['Nombre'] ?? '') ?>.</p></div></div>
+        <?php if ($CantidadPlaneaciones <= 0): ?>
+            <div class="alert alert-warning border-0 rounded-4 mb-0">Las planeaciones están desactivadas en la configuración académica.</div>
+        <?php else: ?>
+            <div class="PlaneacionesCalendarIntro">
+                <p class="PlaneacionesCalendarIntroText">Cada entrega es independiente. Una planeación sin calendario permanece bloqueada; al programarla, SGCE aplica las fechas también en servidor.</p>
+                <div class="PlaneacionesCalendarSummary" aria-label="Resumen del calendario">
+                    <span><?= (int)$ResumenVentanasPlaneaciones['ABIERTA'] ?> abierta(s)</span>
+                    <span><?= (int)$ResumenVentanasPlaneaciones['PROXIMA'] ?> programada(s)</span>
+                    <span><?= (int)$ResumenVentanasPlaneaciones['CERRADA'] ?> cerrada(s)</span>
+                    <span><?= (int)$ResumenVentanasPlaneaciones['SIN_CONFIGURAR'] ?> sin calendario</span>
+                </div>
+            </div>
+            <div class="PlaneacionesCalendarioGrid">
+                <?php for ($NumeroCal = 1; $NumeroCal <= $CantidadPlaneaciones; $NumeroCal++):
+                    $VentCal = $VentanasPlaneacionesAdmin[$NumeroCal] ?? null;
+                    $InfoCal = SgcePlaneacionEtiquetaVentana($VentCal);
+                    $TieneCalendario = is_array($VentCal) && !empty($VentCal['FechaApertura']) && !empty($VentCal['FechaCierre']);
+                ?>
+                <article class="PlaneacionesCalendarioItem" data-planeacion-calendar-card="<?= $NumeroCal ?>">
+                    <div class="PlaneacionesCalendarioItemHead">
+                        <strong>Planeación <?= $NumeroCal ?></strong>
+                        <span class="PlaneacionVentanaBadge <?= HPlanAdmin($InfoCal['Clase']) ?>"><?= HPlanAdmin($InfoCal['Etiqueta']) ?></span>
+                    </div>
+                    <div class="PlaneacionesCalendarPeriod">
+                        <?php if ($TieneCalendario): ?>
+                            <strong><?= HPlanAdmin(PlanAdminFechaCorta((string)$VentCal['FechaApertura'])) ?> → <?= HPlanAdmin(PlanAdminFechaCorta((string)$VentCal['FechaCierre'])) ?></strong>
+                            <small><?= HPlanAdmin($InfoCal['Mensaje']) ?></small>
+                        <?php else: ?>
+                            <strong>Aún no disponible</strong>
+                            <small>Configúrala cuando coordinación decida abrir esta entrega.</small>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($PuedeConfigurarCalendario): ?>
+                        <button type="button" class="PlaneacionesCalendarConfigure" data-bs-toggle="modal" data-bs-target="#PlaneacionesCalendarioModal"
+                            data-planeacion-calendar-edit="1"
+                            data-numero="<?= $NumeroCal ?>"
+                            data-apertura="<?= HPlanAdmin($VentCal['FechaApertura'] ?? '') ?>"
+                            data-cierre="<?= HPlanAdmin($VentCal['FechaCierre'] ?? '') ?>"
+                            data-estado="<?= HPlanAdmin($InfoCal['Etiqueta']) ?>"
+                            data-estado-clase="<?= HPlanAdmin($InfoCal['Clase']) ?>"
+                            data-configurado="<?= $TieneCalendario ? '1' : '0' ?>">
+                            <i class="fa-solid <?= $TieneCalendario ? 'fa-pen-to-square' : 'fa-calendar-plus' ?>" aria-hidden="true"></i><span><?= $TieneCalendario ? 'Editar fechas' : 'Configurar fechas' ?></span>
+                        </button>
+                    <?php else: ?>
+                        <div class="PlaneacionesCalendarReadOnly"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>Solo lectura</div>
+                    <?php endif; ?>
+                </article>
+                <?php endfor; ?>
+            </div>
+            <?php if (!$PuedeConfigurarCalendario): ?>
+                <div class="PlaneacionesCalendarioReadOnly mt-3"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Solo administrador o una cuenta Coordinador_* puede modificar estas fechas.</span></div>
+            <?php endif; ?>
+        <?php endif; ?>
+    </section>
+
+    <?php if ($CantidadPlaneaciones > 0 && $PuedeConfigurarCalendario): ?>
+    <div class="modal fade PlaneacionesCalendarModal" id="PlaneacionesCalendarioModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" class="modal-content" id="PlaneacionesCalendarioIndividualForm">
+                <?= CampoCsrf() ?>
+                <input type="hidden" name="NumeroPlaneacionCalendario" id="PlaneacionesCalendarioNumero" value="1">
+                <div class="modal-header PlaneacionesCalendarModalHeader">
+                    <div class="PlaneacionesCalendarModalIcon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></div>
+                    <div class="PlaneacionesCalendarModalTitle"><span>Calendario individual</span><h5 id="PlaneacionesCalendarioModalTitulo">Planeación 1</h5></div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="PlaneacionesCalendarModalState"><small>Estado actual</small><span id="PlaneacionesCalendarioEstado" class="PlaneacionVentanaBadge PlaneacionVentanaSinConfigurar">SIN CALENDARIO</span></div>
+                    <div class="PlaneacionesCalendarDateGrid">
+                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioApertura">Apertura</label><input type="date" class="form-control FormControl" id="PlaneacionesCalendarioApertura" name="FechaApertura" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioCierre">Cierre</label><input type="date" class="form-control FormControl" id="PlaneacionesCalendarioCierre" name="FechaCierre" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                    </div>
+                    <p class="PlaneacionesCalendarHelp"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Fuera de este periodo la subida se bloquea en servidor. El día de cierre permanece disponible hasta las 23:59.</span></p>
+                </div>
+                <div class="modal-footer PlaneacionesCalendarModalFooter">
+                    <button type="submit" name="EliminarCalendarioPlaneacion" value="1" id="PlaneacionesCalendarioEliminar" class="PlaneacionesCalendarDelete" formnovalidate
+                        data-sgce-confirm="delete" data-sgce-confirm-title="QUITAR CALENDARIO" data-sgce-confirm-subtitle="PLANEACIONES" data-sgce-confirm-message="¿DESEAS DEJAR ESTA PLANEACIÓN SIN CALENDARIO?" data-sgce-confirm-detail="Las nuevas subidas generales quedarán bloqueadas. Los archivos e historial existentes no se eliminarán; una prórroga individual vigente seguirá siendo válida." data-sgce-confirm-button="SÍ, QUITAR CALENDARIO" data-sgce-confirm-loading="ACTUALIZANDO..." data-sgce-confirm-icon="fa-calendar-xmark"><i class="fa-solid fa-calendar-xmark me-1" aria-hidden="true"></i>Quitar calendario</button>
+                    <button type="button" class="PlaneacionesCalendarCancel SgceBtnCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Cancelar</button>
+                    <button type="submit" name="GuardarCalendarioPlaneacion" value="1" class="PlaneacionesCalendarSave SgceBtnSave"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i>Guardar fechas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <section class="SgceConfigCard p-4 mb-4 PlaneacionesFiltroCard">
         <div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🔍</span></span><div><h2>Filtros de búsqueda</h2><p>Consulta por docente, materia, grupo, entrega o estado.</p></div></div>
         <form method="get" class="row g-3 align-items-end PlaneacionesFiltroForm">
-            <div class="col-md-3"><label class="SgceFieldLabel">Docente</label><select class="form-select FormControl" name="MaestroId"><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= $FiltroMaestro === (int)$M['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-3"><label class="SgceFieldLabel">Materia</label><select class="form-select FormControl" name="Materia"><option value="">TODAS</option><?php foreach($Materias as $Mat): ?><option value="<?= HPlanAdmin($Mat) ?>" <?= $FiltroMateria === $Mat ? 'selected' : '' ?>><?= HPlanAdmin($Mat) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2 PlaneacionesGrupoCol"><label class="SgceFieldLabel">Grupo</label><select class="form-select FormControl" name="GrupoId"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= $FiltroGrupo === (int)$G['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($G['Nombre']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2 PlaneacionesEstadoCol"><label class="SgceFieldLabel">Estado</label><select class="form-select FormControl" name="Estado"><option value="">TODOS</option><?php foreach(SgceEstadosPlaneacion() as $E): ?><option value="<?= HPlanAdmin($E) ?>" <?= $FiltroEstado === $E ? 'selected' : '' ?>><?= HPlanAdmin($E) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-1 PlaneacionesNumeroCol"><label class="SgceFieldLabel">No.</label><select class="form-select FormControl PlaneacionesNumeroSelect" name="Numero"><option value="0">TODAS</option><?php for($I=1;$I<=$CantidadPlaneaciones;$I++): ?><option value="<?= $I ?>" <?= $FiltroNumero === $I ? 'selected' : '' ?>><?= $I ?></option><?php endfor; ?></select></div>
-            <div class="col-md-1 PlaneacionesBuscarCol"><button id="BtnBuscarPlaneacionesVerdeMetalico" class="BtnPlaneacionesBuscarVerdeMetalico w-100" type="submit" title="Buscar" aria-label="Buscar"><span class="SgceColorIcon" aria-hidden="true">🔍</span></button></div>
+            <div class="col-md-3"><label class="SgceFieldLabel">Docente</label><select class="form-select FormControl SgceSearchableSelect" name="MaestroId" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="340"><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= $FiltroMaestro === (int)$M['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-3"><label class="SgceFieldLabel">Materia</label><select class="form-select FormControl SgceSearchableSelect" name="Materia" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="320"><option value="">TODAS</option><?php foreach($Materias as $Mat): ?><option value="<?= HPlanAdmin($Mat) ?>" <?= $FiltroMateria === $Mat ? 'selected' : '' ?>><?= HPlanAdmin($Mat) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-2 PlaneacionesGrupoCol"><label class="SgceFieldLabel">Grupo</label><select class="form-select FormControl SgceSearchableSelect" name="GrupoId" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar grupo..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="280"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= $FiltroGrupo === (int)$G['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($G['Nombre']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-2 PlaneacionesEstadoCol"><label class="SgceFieldLabel">Estado</label><select class="form-select FormControl SgceSearchableSelect" name="Estado" data-sgce-searchable-select="1" data-sgce-select-mode="choice" data-sgce-searchable-fixed="1" data-sgce-search-panel-width="220"><option value="">TODOS</option><?php foreach(SgceEstadosPlaneacion() as $E): ?><option value="<?= HPlanAdmin($E) ?>" <?= $FiltroEstado === $E ? 'selected' : '' ?>><?= HPlanAdmin($E) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-1 PlaneacionesNumeroCol"><label class="SgceFieldLabel">No.</label><select class="form-select FormControl PlaneacionesNumeroSelect SgceSearchableSelect" name="Numero" data-sgce-searchable-select="1" data-sgce-select-mode="choice" data-sgce-searchable-fixed="1" data-sgce-search-panel-width="180"><option value="0">TODAS</option><?php for($I=1;$I<=$CantidadPlaneaciones;$I++): ?><option value="<?= $I ?>" <?= $FiltroNumero === $I ? 'selected' : '' ?>><?= $I ?></option><?php endfor; ?></select></div>
+            <div class="col-md-1 PlaneacionesBuscarCol"><button id="BtnBuscarPlaneacionesVerdeMetalico" class="BtnPlaneacionesBuscarVerdeMetalico SgceBtnUtility w-100" type="submit" title="Buscar" aria-label="Buscar"><span class="SgceColorIcon" aria-hidden="true">🔍</span></button></div>
         </form>
     </section>
 
     <section class="SgceConfigCard p-4 PlaneacionesSeguimientoCard">
         <div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">📋</span></span><div><h2>Seguimiento de planeaciones</h2><p>Descarga archivos y registra observaciones de revisión.</p></div></div>
+        <div class="PlaneacionesExportToolbar">
+            <div class="PlaneacionesExportToolbarText">
+                <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+                <div><strong>Exportación y descarga masiva</strong><small>Respeta los filtros de docente, materia, grupo, estado y número.</small></div>
+            </div>
+            <div class="PlaneacionesExportActions">
+                <div class="dropdown SgceReportExportMenu">
+                    <button class="SgceReportExportTrigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Exportar reporte</span></button>
+                    <ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown">
+                        <?php foreach ([['Excel','fa-file-excel','Excel (.xlsx)'],['Pdf','fa-file-pdf','PDF'],['Imprimir','fa-print','Imprimir']] as $OpcionExportacion): ?>
+                            <li><a class="dropdown-item SgceReportExportOption SgceReportExport<?= HPlanAdmin($OpcionExportacion[0]) ?>" <?= $OpcionExportacion[0] === 'Imprimir' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> href="ExportarPlaneaciones.php?<?= HPlanAdmin($QueryExportacionPlaneaciones . '&Formato=' . rawurlencode($OpcionExportacion[0])) ?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?= HPlanAdmin($OpcionExportacion[1]) ?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?= HPlanAdmin($OpcionExportacion[2]) ?></strong><small>Todos los resultados filtrados</small></span></a></li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+                <a class="PlaneacionesZipBtn" href="DescargarPlaneacionesZip.php?<?= HPlanAdmin($QueryExportacionPlaneaciones) ?>"><i class="fa-solid fa-file-zipper" aria-hidden="true"></i><span>ZIP · <?= $FiltroNumero > 0 ? 'Planeación ' . (int)$FiltroNumero : 'Todas las planeaciones' ?></span></a>
+            </div>
+        </div>
         <div class="table-responsive PlaneacionesSeguimientoTableWrap">
             <table class="table align-middle SgceTablePro">
                 <thead><tr><th>Docente</th><th>Programa</th><th>Materia</th><th>Grupos</th><th>Planeación</th><th>Estado</th><th>Archivo</th><th>Acciones</th></tr></thead>
                 <tbody>
-                    <?php foreach($Filas as $Index => $Fila): $C=$Fila['combo']; $R=$Fila['registro']; $Estado=$Fila['estado']; ?>
+                    <?php foreach($Filas as $Index => $Fila): $C=$Fila['combo']; $R=$Fila['registro']; $Estado=$Fila['estado']; $VentanaFila=$VentanasPlaneacionesAdmin[(int)$Fila['numero']] ?? null; $InfoVentanaFila=SgcePlaneacionEtiquetaVentana($VentanaFila); $HistorialFila=$R ? ($VersionesPlaneacionesAdmin[(int)$R['Id']] ?? []) : []; $ProrrogaFila=$R ? SgcePlaneacionProrrogaActiva($Pdo,(int)$R['Id']) : null; ?>
                     <tr>
-                        <td><?= HPlanAdmin($C['NombreCompleto']) ?></td>
-                        <td class="small"><?= HPlanAdmin($C['ProgramaNombre'] ?? 'GENERAL') ?></td>
-                        <td><span class="SgceChipInstitucional"><?= HPlanAdmin($C['MateriaNombre']) ?></span></td>
-                        <td class="small text-muted fw-semibold"><?= HPlanAdmin($C['Grupos']) ?></td>
-                        <td><span class="SgceChipInstitucional">No. <?= (int)$Fila['numero'] ?></span><?php if($R): ?><span class="SgceChipInstitucional PlaneacionVersionChip">V<?= (int)($R['VersionArchivo'] ?? 1) ?></span><?php endif; ?></td>
-                        <td><span class="PlaneacionEstadoBadge <?= PlanAdminEstadoClase($Estado) ?>"><?= HPlanAdmin($Estado) ?></span></td>
-                        <td><?php if($R): ?><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$R['Id'] ?>"><i class="fa-solid fa-download"></i> Descargar</a><div class="PlaneacionFecha mt-2">Actualizado: <?= HPlanAdmin(date('d/m/Y H:i', strtotime($R['FechaActualizacion']))) ?></div><?php else: ?><span class="text-muted fw-bold">Sin archivo</span><?php endif; ?></td>
-                        <td>
+                        <td data-label="Docente"><?= HPlanAdmin($C['NombreCompleto']) ?></td>
+                        <td data-label="Programa" class="small"><?= HPlanAdmin($C['ProgramaNombre'] ?? 'GENERAL') ?></td>
+                        <td data-label="Materia"><span class="SgceChipInstitucional"><?= HPlanAdmin($C['MateriaNombre']) ?></span></td>
+                        <td data-label="Grupos" class="small text-muted fw-semibold"><span class="PlaneacionesGroupsText"><?= HPlanAdmin($C['Grupos']) ?></span></td>
+                        <td data-label="Planeación"><span class="SgceChipInstitucional">No. <?= (int)$Fila['numero'] ?></span><?php if($R): ?><span class="SgceChipInstitucional PlaneacionVersionChip">V<?= (int)($R['VersionArchivo'] ?? 1) ?></span><?php endif; ?><div class="mt-2"><span class="PlaneacionVentanaBadge <?= HPlanAdmin($InfoVentanaFila['Clase']) ?>"><?= HPlanAdmin($InfoVentanaFila['Etiqueta']) ?></span></div><?php if($ProrrogaFila): ?><div class="PlaneacionProrrogaMini">Prórroga: <?= HPlanAdmin(date('d/m/Y H:i', strtotime((string)$ProrrogaFila['FechaLimite']))) ?></div><?php endif; ?></td>
+                        <td data-label="Estado"><span class="PlaneacionEstadoBadge <?= PlanAdminEstadoClase($Estado) ?>"><?= HPlanAdmin($Estado) ?></span></td>
+                        <td data-label="Archivo"><?php if($R): ?><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$R['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar</a><div class="PlaneacionFecha mt-2">Actualizado: <?= HPlanAdmin(date('d/m/Y H:i', strtotime($R['FechaActualizacion']))) ?></div><?php else: ?><span class="text-muted fw-bold">Sin archivo</span><?php endif; ?></td>
+                        <td data-label="Acciones">
                             <?php if($R): ?>
-                                <button type="button" class="ActionBtn BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#ModalRevision<?= (int)$R['Id'] ?>"><i class="fa-solid fa-pen-to-square"></i><span>Revisar</span></button>
+                                <div class="PlaneacionAdminActions"><button type="button" class="ActionBtn BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#ModalRevision<?= (int)$R['Id'] ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Revisar</span></button><?php if($HistorialFila): ?><button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#ModalHistorialAdmin<?= (int)$R['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Historial</span></button><?php endif; ?></div>
                                 <div class="modal fade" id="ModalRevision<?= (int)$R['Id'] ?>" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered modal-lg"><form method="post" class="modal-content PlaneacionReviewModal <?= PlanAdminEstadoClase($Estado) ?>">
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="PlaneacionId" value="<?= (int)$R['Id'] ?>">
                                         <div class="modal-header PlaneacionReviewHeader">
-                                            <div class="PlaneacionReviewIcon"><i class="fa-solid fa-clipboard-check"></i></div>
+                                            <div class="PlaneacionReviewIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div>
                                             <div class="PlaneacionReviewTitle">
                                                 <span class="PlaneacionReviewKicker">Revisión académica</span>
                                                 <h5 class="modal-title">Analizar planeación</h5>
@@ -258,7 +468,7 @@ unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdmin
                                         </div>
                                         <div class="modal-body PlaneacionReviewBody">
                                             <div class="PlaneacionReviewPreview">
-                                                <div class="PlaneacionReviewPreviewIcon"><i class="fa-solid fa-clock"></i></div>
+                                                <div class="PlaneacionReviewPreviewIcon"><i class="fa-solid fa-clock" aria-hidden="true"></i></div>
                                                 <div>
                                                     <strong class="PlaneacionReviewPreviewTitle">Planeación en revisión</strong>
                                                     <p class="PlaneacionReviewPreviewText">Selecciona el resultado de la revisión y agrega una nota clara para el docente.</p>
@@ -278,7 +488,7 @@ unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdmin
                                                         <div class="PlaneacionReviewFileBlock">
                                                             <label class="SgceFieldLabel">Archivo cargado</label>
                                                             <div class="PlaneacionReviewInfoBox">
-                                                                <i class="fa-solid fa-file-lines"></i>
+                                                                <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
                                                                 <div><b>Archivo:</b> <span class="PlaneacionReviewFileName"><?= HPlanAdmin($R['ArchivoOriginal'] ?? 'Planeación cargada') ?></span><span>Última actualización: <?= HPlanAdmin(date('d/m/Y H:i', strtotime($R['FechaActualizacion']))) ?></span></div>
                                                             </div>
                                                         </div>
@@ -287,13 +497,30 @@ unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdmin
                                                 <div class="col-12">
                                                     <label class="SgceFieldLabel">Nota para el docente</label>
                                                     <textarea class="form-control FormControl PlaneacionReviewNote" name="NotaRevision" rows="5" maxlength="1200" placeholder="Escribe una observación clara. Si devuelves la planeación, indica exactamente qué debe corregirse."><?= HPlanAdmin($R['NotaRevision'] ?? '') ?></textarea>
-                                                    <div class="PlaneacionReviewHint"><i class="fa-solid fa-circle-info"></i><span>Cuando el estado sea devuelto, la nota será obligatoria para que el docente sepa qué corregir.</span></div>
+                                                    <div class="PlaneacionReviewHint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Cuando el estado sea devuelto, la nota será obligatoria para que el docente sepa qué corregir.</span></div>
+                                                    <div class="PlaneacionProrrogaReview" data-planeacion-prorroga-block data-window-state="<?= HPlanAdmin(SgcePlaneacionEstadoVentana($VentanaFila)) ?>">
+                                                        <label class="SgceFieldLabel">Prórroga para corrección</label>
+                                                        <input type="date" class="form-control FormControl PlaneacionProrrogaInput" name="ProrrogaHasta" min="<?= HPlanAdmin(date('Y-m-d')) ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" value="<?= HPlanAdmin($ProrrogaFila ? substr((string)$ProrrogaFila['FechaLimite'],0,10) : '') ?>">
+                                                        <small>Si la ventana general ya cerró y devuelves la planeación, esta fecha será obligatoria. El docente podrá corregir hasta las 23:59 del día indicado.</small>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="modal-footer PlaneacionReviewFooter"><button type="button" class="PlaneacionReviewCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> Cancelar</button><button type="submit" name="RevisarPlaneacion" value="1" class="PlaneacionReviewSave"><i class="fa-solid fa-floppy-disk"></i> Guardar revisión</button></div>
+                                        <div class="modal-footer PlaneacionReviewFooter"><button type="button" class="PlaneacionReviewCancel SgceBtnCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button><button type="submit" name="RevisarPlaneacion" value="1" class="PlaneacionReviewSave SgceBtnSave"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar revisión</button></div>
                                     </form></div>
                                 </div>
+                                <?php if($HistorialFila): ?>
+                                <div class="modal fade" id="ModalHistorialAdmin<?= (int)$R['Id'] ?>" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content PlaneacionHistoryModal">
+                                        <div class="modal-header"><div><span class="PlaneacionHistoryKicker">Historial de versiones</span><h5 class="modal-title"><?= HPlanAdmin($C['NombreCompleto']) ?> · <?= HPlanAdmin($C['MateriaNombre']) ?> · Planeación <?= (int)$Fila['numero'] ?></h5></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                                        <div class="modal-body"><div class="table-responsive"><table class="table align-middle SgceTablePro"><thead><tr><th>Versión</th><th>Fecha</th><th>Estado</th><th>Revisor</th><th>Archivo</th><th></th></tr></thead><tbody>
+                                        <?php foreach($HistorialFila as $VersionHist): ?>
+                                            <tr><td><strong>V<?= (int)$VersionHist['VersionArchivo'] ?></strong></td><td><?= HPlanAdmin(date('d/m/Y H:i', strtotime((string)$VersionHist['FechaSubida']))) ?></td><td><span class="PlaneacionEstadoBadge <?= PlanAdminEstadoClase((string)$VersionHist['Estado']) ?>"><?= HPlanAdmin($VersionHist['Estado']) ?></span><?php if(!empty($VersionHist['NotaRevision'])): ?><div class="PlaneacionHistoryNote"><?= HPlanAdmin($VersionHist['NotaRevision']) ?></div><?php endif; ?></td><td><?= HPlanAdmin($VersionHist['RevisorNombre'] ?? '—') ?></td><td><?= HPlanAdmin($VersionHist['ArchivoOriginal']) ?></td><td><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?VersionId=<?= (int)$VersionHist['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar</a></td></tr>
+                                        <?php endforeach; ?>
+                                        </tbody></table></div></div>
+                                    </div></div>
+                                </div>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <span class="text-muted fw-bold">Pendiente</span>
                             <?php endif; ?>
@@ -310,6 +537,6 @@ unset($_SESSION['MensajePlaneacionesAdmin'], $_SESSION['MensajePlaneacionesAdmin
         <div class="SgcePagerInfo mt-2"><?= HPlanAdmin(SgcePagerResumenTexto($PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones, count($Filas))) ?></div>
     </section>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/PlaneacionesAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/PlaneacionesAdmin.js']) ?>
 </body>
 </html>

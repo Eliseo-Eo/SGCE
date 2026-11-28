@@ -6,9 +6,10 @@ window.SgceInicializarSearchableSelects = (function(){
             if (Select.dataset.sgceSearchableBound === '1') return;
             Select.dataset.sgceSearchableBound = '1';
             Select.classList.add('SgceNativeSelectHidden');
+            const ModoChoice = Select.dataset.sgceSelectMode === 'choice';
 
             const Wrapper = document.createElement('div');
-            Wrapper.className = 'SgceSearchableSelectWrap';
+            Wrapper.className = 'SgceSearchableSelectWrap' + (ModoChoice ? ' SgceChoiceSelectWrap' : '');
             const Button = document.createElement('button');
             Button.type = 'button';
             Button.className = 'SgceSearchableSelectButton';
@@ -23,14 +24,18 @@ window.SgceInicializarSearchableSelects = (function(){
 
             const Panel = document.createElement('div');
             Panel.className = 'SgceSearchableSelectPanel';
-            const Search = document.createElement('input');
-            Search.type = 'text';
-            Search.className = 'SgceSearchableSelectInput';
-            Search.placeholder = Select.dataset.sgceSearchPlaceholder || 'Buscar...';
-            Search.setAttribute('autocomplete', 'off');
+            let Search = null;
+            if (!ModoChoice) {
+                Search = document.createElement('input');
+                Search.type = 'text';
+                Search.className = 'SgceSearchableSelectInput';
+                Search.placeholder = Select.dataset.sgceSearchPlaceholder || 'Buscar...';
+                Search.setAttribute('autocomplete', 'off');
+                Search.style.flexShrink = '0';
+                Panel.appendChild(Search);
+            }
             const List = document.createElement('div');
             List.className = 'SgceSearchableSelectList';
-            Panel.appendChild(Search);
             Panel.appendChild(List);
             Wrapper.appendChild(Button);
             Wrapper.appendChild(Panel);
@@ -41,6 +46,15 @@ window.SgceInicializarSearchableSelects = (function(){
                 try { Valor = Valor.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (Error) {}
                 return Valor.toLowerCase().replace(/\s+/g, ' ').trim();
             }
+
+            const UmbralCatalogoGrande = Math.max(80, parseInt(Select.dataset.sgceSearchLargeThreshold || '180', 10) || 180);
+            const TamanoLote = Math.max(20, parseInt(Select.dataset.sgceSearchMaxResults || '100', 10) || 100);
+            let Coincidencias = [];
+            let Mostradas = 0;
+            const MostrarMas = document.createElement('button');
+            MostrarMas.type = 'button';
+            MostrarMas.className = 'SgceSearchableSelectOption';
+            MostrarMas.textContent = 'Mostrar más opciones';
 
             function OpcionActualTexto() {
                 const Opcion = Select.options[Select.selectedIndex];
@@ -55,7 +69,7 @@ window.SgceInicializarSearchableSelects = (function(){
             }
 
             function DebeUsarPanelFlotante() {
-                return Select.dataset.sgceSearchableFixed === '1' || document.body.classList.contains('SgceReportsPage');
+                return Select.dataset.sgceSearchableFixed === '1' || !Select.closest('.modal');
             }
 
             function ResetPanelFlotante() {
@@ -69,8 +83,9 @@ window.SgceInicializarSearchableSelects = (function(){
                 Panel.style.zIndex = '';
                 Panel.style.maxHeight = '';
                 Panel.style.display = '';
+                Panel.style.flexDirection = '';
                 Panel.style.pointerEvents = '';
-                List.style.maxHeight = '';
+                List.style.minHeight = '';
                 if (Panel.parentNode !== Wrapper) { Wrapper.appendChild(Panel); }
             }
 
@@ -78,38 +93,51 @@ window.SgceInicializarSearchableSelects = (function(){
                 if (!DebeUsarPanelFlotante() || !Wrapper.classList.contains('is-open')) return;
                 if (Panel.parentNode !== document.body) { document.body.appendChild(Panel); }
                 Panel.classList.add('SgceSearchableSelectPanelPortal');
-                Panel.style.display = 'block';
+                Panel.style.setProperty('display', 'flex', 'important');
+                Panel.style.flexDirection = 'column';
                 Panel.style.pointerEvents = 'auto';
+                List.style.minHeight = '0';
                 const Rect = Button.getBoundingClientRect();
                 const Margen = 12;
                 const Separacion = 6;
-                const AltoDisponibleAbajo = Math.max(0, window.innerHeight - Rect.bottom - Margen - Separacion);
-                const AltoDisponibleArriba = Math.max(0, Rect.top - Margen - Separacion);
-                const ForzarAbajo = Select.dataset.sgceSearchableDirection === 'down' || document.body.classList.contains('SgceReportsPage');
-                const AltoBase = ForzarAbajo
-                    ? AltoDisponibleAbajo
-                    : Math.max(AltoDisponibleAbajo, Math.min(260, AltoDisponibleArriba));
-                const AltoDeseado = Math.min(280, Math.max(130, AltoBase));
-                const AbrirArriba = !ForzarAbajo && AltoDisponibleAbajo < 170 && AltoDisponibleArriba > AltoDisponibleAbajo;
-                const Top = AbrirArriba ? Math.max(Margen, Rect.top - AltoDeseado - Separacion) : Math.min(window.innerHeight - Margen, Rect.bottom + Separacion);
-                const Left = Math.max(Margen, Math.min(Rect.left, window.innerWidth - Rect.width - Margen));
+                const Vista = window.visualViewport;
+                const InicioY = Vista ? Vista.offsetTop : 0;
+                const InicioX = Vista ? Vista.offsetLeft : 0;
+                const AnchoVista = Vista ? Vista.width : window.innerWidth;
+                const FinY = InicioY + (Vista ? Vista.height : window.innerHeight);
+                if (Rect.bottom <= InicioY || Rect.top >= FinY) { Cerrar(); return; }
+                const AltoDisponibleAbajo = Math.max(0, FinY - Rect.bottom - Margen - Separacion);
+                const AltoDisponibleArriba = Math.max(0, Rect.top - InicioY - Margen - Separacion);
+                const AnchoSolicitado = parseInt(Select.dataset.sgceSearchPanelWidth || '0', 10) || 0;
+                const AnchoCatalogoGrande = Select.options.length > UmbralCatalogoGrande ? 320 : 0;
+                const AnchoPanel = Math.min(
+                    Math.max(0, AnchoVista - (Margen * 2)),
+                    Math.max(180, Rect.width, AnchoSolicitado, AnchoCatalogoGrande)
+                );
+                const Left = Math.max(InicioX + Margen, Math.min(Rect.left, InicioX + AnchoVista - AnchoPanel - Margen));
 
-                Panel.dataset.sgceDirection = AbrirArriba ? 'up' : 'down';
                 Panel.style.position = 'fixed';
                 Panel.style.left = Left + 'px';
-                Panel.style.top = Top + 'px';
                 Panel.style.right = 'auto';
-                Panel.style.width = Math.max(180, Rect.width) + 'px';
+                Panel.style.width = AnchoPanel + 'px';
                 Panel.style.zIndex = '2147483000';
-                Panel.style.maxHeight = AltoDeseado + 'px';
-                List.style.maxHeight = Math.max(115, AltoDeseado - 58) + 'px';
+                Panel.style.setProperty('max-height', '280px', 'important');
+                const AltoDeseado = Panel.getBoundingClientRect().height;
+                const AbrirArriba = AltoDisponibleAbajo < AltoDeseado && AltoDisponibleArriba > AltoDisponibleAbajo;
+                Panel.dataset.sgceDirection = AbrirArriba ? 'up' : 'down';
+                Panel.style.setProperty('max-height', Math.min(280, AbrirArriba ? AltoDisponibleArriba : AltoDisponibleAbajo) + 'px', 'important');
+                const AltoPanel = Panel.getBoundingClientRect().height;
+                const Top = AbrirArriba ? Rect.top - Separacion - AltoPanel : Rect.bottom + Separacion;
+                Panel.style.top = Top + 'px';
             }
 
             function Cerrar() {
                 Wrapper.classList.remove('is-open');
                 Button.setAttribute('aria-expanded', 'false');
-                Search.value = '';
-                RenderOpciones('');
+                if (Search && Search.value) {
+                    Search.value = '';
+                    RenderOpciones('');
+                }
                 ResetPanelFlotante();
             }
 
@@ -121,38 +149,66 @@ window.SgceInicializarSearchableSelects = (function(){
                 close: Cerrar
             });
 
-            function Elegir(Value) {
-                Select.value = Value;
+            function Elegir(Opcion) {
+                Select.selectedIndex = Opcion.index;
                 Select.dispatchEvent(new Event('change', {bubbles:true}));
                 ActualizarEtiqueta();
                 Cerrar();
                 Button.focus({preventScroll:true});
             }
 
-            function RenderOpciones(Filtro) {
-                const Busqueda = NormalizarSelect(Filtro);
-                List.innerHTML = '';
-                let Coincidencias = 0;
-                Array.from(Select.options).forEach(function(Opcion){
-                    const Texto = (Opcion.textContent || '').trim();
-                    const Value = Opcion.value;
-                    if (Busqueda && NormalizarSelect(Texto).indexOf(Busqueda) === -1) return;
-                    const Item = document.createElement('button');
-                    Item.type = 'button';
-                    Item.className = 'SgceSearchableSelectOption';
-                    if (Value === Select.value) Item.classList.add('is-selected');
-                    Item.textContent = Texto || 'Seleccionar...';
-                    Item.addEventListener('click', function(){ Elegir(Value); });
-                    List.appendChild(Item);
-                    Coincidencias++;
-                });
-                if (Coincidencias === 0) {
-                    const Empty = document.createElement('div');
-                    Empty.className = 'SgceSearchableSelectNoResults';
-                    Empty.textContent = 'Sin coincidencias';
-                    List.appendChild(Empty);
-                }
+            function CrearMensajeLista(Texto, ClaseExtra) {
+                const Mensaje = document.createElement('div');
+                Mensaje.className = 'SgceSearchableSelectNoResults' + (ClaseExtra ? ' ' + ClaseExtra : '');
+                Mensaje.textContent = Texto;
+                List.appendChild(Mensaje);
             }
+
+            function CrearOpcionRenderizada(Opcion) {
+                const Item = document.createElement('button');
+                Item.type = 'button';
+                Item.className = 'SgceSearchableSelectOption';
+                if (Opcion.selected) Item.classList.add('is-selected');
+                Item.disabled = Opcion.disabled || (Opcion.parentElement.tagName === 'OPTGROUP' && Opcion.parentElement.disabled);
+                Item.textContent = Opcion.label.trim() || 'Seleccionar...';
+                Item.addEventListener('click', function(){ Elegir(Opcion); });
+                return Item;
+            }
+
+            function MostrarSiguienteLote(EnfocarNuevaOpcion = false) {
+                if (Mostradas >= Coincidencias.length) return;
+                const Lote = Coincidencias.slice(Mostradas, Mostradas + TamanoLote);
+                const Fragmento = document.createDocumentFragment();
+                Lote.forEach(function(Opcion){ Fragmento.appendChild(CrearOpcionRenderizada(Opcion)); });
+                const PrimeraNueva = Fragmento.querySelector('button:not(:disabled)');
+                List.insertBefore(Fragmento, MostrarMas.parentNode === List ? MostrarMas : null);
+                Mostradas += Lote.length;
+                if (Mostradas < Coincidencias.length) List.appendChild(MostrarMas);
+                else MostrarMas.remove();
+                if (EnfocarNuevaOpcion && PrimeraNueva) PrimeraNueva.focus();
+            }
+
+            function RenderOpciones(Filtro) {
+                const Terminos = NormalizarSelect(Filtro).split(' ').filter(Boolean);
+                Coincidencias = Array.from(Select.options).filter(function(Opcion){
+                    if (Opcion.hidden || Opcion.parentElement.hidden) return false;
+                    const Texto = NormalizarSelect(Opcion.label);
+                    return Terminos.every(function(Termino){ return Texto.includes(Termino); });
+                });
+                Mostradas = 0;
+                List.replaceChildren();
+                if (Coincidencias.length === 0) {
+                    CrearMensajeLista('Sin coincidencias', '');
+                    return;
+                }
+                MostrarSiguienteLote();
+                List.scrollTop = 0;
+            }
+
+            MostrarMas.addEventListener('click', function(){ MostrarSiguienteLote(true); });
+            List.addEventListener('scroll', function(){
+                if (List.clientHeight && List.scrollHeight - List.scrollTop - List.clientHeight < 48) MostrarSiguienteLote();
+            }, {passive:true});
 
             Button.addEventListener('click', function(){
                 const Abierto = Wrapper.classList.contains('is-open');
@@ -166,29 +222,69 @@ window.SgceInicializarSearchableSelects = (function(){
                 Button.setAttribute('aria-expanded', 'true');
                 RenderOpciones('');
                 setTimeout(function(){
+                    if (!Wrapper.classList.contains('is-open')) return;
                     PosicionarPanelFlotante();
-                    Search.focus({preventScroll:true});
+                    if (!Wrapper.classList.contains('is-open')) return;
+                    if (Search) Search.focus({preventScroll:true});
+                    else { const Primera = List.querySelector('.SgceSearchableSelectOption'); if (Primera) Primera.focus({preventScroll:true}); }
                 }, 0);
             });
 
-            Search.addEventListener('input', function(){
-                RenderOpciones(Search.value);
-                PosicionarPanelFlotante();
-            });
-            Search.addEventListener('keydown', function(Evento){
-                if (Evento.key === 'Escape') { Evento.preventDefault(); Cerrar(); }
+            if (Search) {
+                Search.addEventListener('input', function(){
+                    RenderOpciones(Search.value);
+                    PosicionarPanelFlotante();
+                });
+                Search.addEventListener('keydown', function(Evento){
+                    if (Evento.key === 'Escape') { Evento.preventDefault(); Cerrar(); }
+                });
+            }
+            Button.addEventListener('keydown', function(Evento){
+                if (Evento.key === 'Escape' && Wrapper.classList.contains('is-open')) { Evento.preventDefault(); Cerrar(); }
             });
             Select.addEventListener('change', ActualizarEtiqueta);
             document.addEventListener('click', function(Evento){
                 if (!Wrapper.contains(Evento.target) && !Panel.contains(Evento.target) && Evento.target !== Select) Cerrar();
             });
             window.addEventListener('resize', PosicionarPanelFlotante);
-            window.addEventListener('scroll', PosicionarPanelFlotante, true);
+            window.addEventListener('scroll', function(Evento){
+                if (Evento.target !== List) PosicionarPanelFlotante();
+            }, true);
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', PosicionarPanelFlotante);
 
             ActualizarEtiqueta();
             RenderOpciones('');
         });
     }
+    function CerrarSearchableSelects(Root) {
+        const Contexto = Root || document;
+        (window.SgceSearchableSelectInstances || []).forEach(function(Instancia){
+            if (!Instancia || typeof Instancia.close !== 'function') return;
+            const Wrapper = Instancia.wrapper;
+            const Panel = Instancia.panel;
+            if (!Root || (Wrapper && Contexto.contains(Wrapper)) || (Panel && Contexto.contains(Panel))) {
+                Instancia.close();
+            }
+        });
+
+        const Activo = document.activeElement;
+        if (Activo && typeof Activo.blur === 'function') {
+            if (!Root || Root.contains(Activo) || (Activo.closest && Activo.closest('.SgceSearchableSelectPanel,.SgceSearchableSelectWrap'))) {
+                Activo.blur();
+            }
+        }
+    }
+
+    window.SgceCerrarSearchableSelects = CerrarSearchableSelects;
+
+    document.addEventListener('hide.bs.modal', function(Evento){
+        if (Evento && Evento.target) CerrarSearchableSelects(Evento.target);
+    }, true);
+
+    document.addEventListener('hidden.bs.modal', function(Evento){
+        if (Evento && Evento.target) CerrarSearchableSelects(Evento.target);
+    }, true);
+
     return InicializarSearchableSelects;
 })();
 

@@ -33,15 +33,15 @@ if (!$PeriodoInfo) {
                 </div>
             </div>
             <div class="SgceHeroActions">
-                <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+                <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
             </div>
         </section>
         <div class="card border-0 shadow-sm rounded-4 p-4">
             <h2 class="h5 fw-bold text-danger">No se puede abrir el expediente todavía</h2>
             <p class="mb-3">El ciclo activo <?= htmlspecialchars((string)($CicloActivoSinPeriodo['Nombre'] ?? 'actual'), ENT_QUOTES, 'UTF-8') ?> no tiene periodos configurados. Registra o copia los periodos antes de consultar calificaciones, boletas o expedientes.</p>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-success rounded-pill fw-bold px-4" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days me-2"></i>Ir a ciclos y periodos</a>
-                <a class="btn btn-outline-secondary rounded-pill fw-bold px-4" href="MigracionAdmin.php"><i class="fa-solid fa-rotate me-2"></i>Ir a migración</a>
+                <a class="btn btn-success rounded-pill fw-bold px-4" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days me-2" aria-hidden="true"></i>Ir a ciclos y periodos</a>
+                <a class="btn btn-outline-secondary rounded-pill fw-bold px-4" href="MigracionAdmin.php"><i class="fa-solid fa-rotate me-2" aria-hidden="true"></i>Ir a migración</a>
             </div>
         </div>
     </div>
@@ -135,18 +135,18 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         </div>
         <div class="SgceHeroActions ExpedienteAlumnoActions">
             <a href="ExportarAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>&PeriodoId=<?= (int)$PeriodoId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-file-pdf"></i>
+                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
                 <span>Boleta PDF</span>
             </a>
             <a href="ExportarHistorialAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-scroll"></i>
+                <i class="fa-solid fa-scroll" aria-hidden="true"></i>
                 <span>Historial PDF</span>
             </a>
             <a href="ExportarConductaAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>&CicloId=<?= (int)$CicloConsultaId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-compass"></i>
+                <i class="fa-solid fa-compass" aria-hidden="true"></i>
                 <span>Conducta PDF</span>
             </a>
-            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </header>
 
@@ -162,7 +162,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                 </select>
             </div>
             <button class="BtnPrimary BtnExpedienteFilter" type="submit">
-                <i class="fa-solid fa-filter"></i>
+                <i class="fa-solid fa-filter" aria-hidden="true"></i>
                 <span>Aplicar filtro</span>
             </button>
         </form>
@@ -210,7 +210,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         <article class="Card ExpedienteAlumnoPanel ExpedienteCalificacionesPanel">
             <div class="ExpedientePanelHeader">
                 <div>
-                    <span class="PanelKicker"><i class="fa-solid fa-star"></i> Evaluación</span>
+                    <span class="PanelKicker"><i class="fa-solid fa-star" aria-hidden="true"></i> Evaluación</span>
                     <h3>Calificaciones</h3>
                 </div>
                 <span class="PanelCount"><?= count($Calificaciones) ?> registros</span>
@@ -238,7 +238,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                             <tr>
                                 <td colspan="4">
                                     <div class="ExpedienteEmptyState">
-                                        <i class="fa-solid fa-circle-info"></i>
+                                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                                         <span>Sin calificaciones capturadas en el ciclo seleccionado.</span>
                                     </div>
                                 </td>
@@ -252,7 +252,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         <article class="Card ExpedienteAlumnoPanel ExpedienteAsistenciasPanel">
             <div class="ExpedientePanelHeader">
                 <div>
-                    <span class="PanelKicker"><i class="fa-solid fa-calendar-check"></i> Seguimiento</span>
+                    <span class="PanelKicker"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Seguimiento</span>
                     <h3>Últimas asistencias</h3>
                 </div>
                 <span class="PanelCount">Hasta 300</span>
@@ -280,7 +280,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                             <tr>
                                 <td colspan="4">
                                     <div class="ExpedienteEmptyState">
-                                        <i class="fa-solid fa-circle-info"></i>
+                                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                                         <span>Sin asistencias capturadas en el ciclo seleccionado.</span>
                                     </div>
                                 </td>
@@ -295,7 +295,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         <article class="Card ExpedienteAlumnoPanel ExpedienteConductaPanel">
             <div class="ExpedientePanelHeader">
                 <div>
-                    <span class="PanelKicker"><i class="fa-solid fa-compass"></i> Conducta</span>
+                    <span class="PanelKicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> Conducta</span>
                     <h3>Conducta y disciplina</h3>
                 </div>
                 <span class="PanelCount"><?= count($ConductaHistorial) ?> reportes</span>
@@ -325,7 +325,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                             <tr>
                                 <td colspan="5">
                                     <div class="ExpedienteEmptyState">
-                                        <i class="fa-solid fa-circle-info"></i>
+                                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                                         <span>Sin reportes de conducta en el ciclo seleccionado.</span>
                                     </div>
                                 </td>

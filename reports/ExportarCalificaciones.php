@@ -141,14 +141,12 @@ if ($Modo === 'Grupo') {
             $FilasPdf[] = $FilaPdf;
         }
         SgceCalificacionesValidarPdfMasivo(count($Alumnos) * max(1, count($Asignaciones)), 6000);
-        $Disponible = 720;
-        $AnchosPdf = [34, 190];
-        $Restantes = max(1, count($ColumnasPdf) - 3);
-        $AnchoMateria = max(55, min(90, ($Disponible - 34 - 190 - 70) / $Restantes));
-        for ($I = 0; $I < $Restantes; $I++) { $AnchosPdf[] = $AnchoMateria; }
-        $AnchosPdf[] = 70;
+        $CantidadMaterias = count($Asignaciones);
+        [$AnchoNumero, $AnchoAlumno, $AnchoPromedio] = $CantidadMaterias > 7 ? [26, 148, 42] : [34, 190, 70];
+        $AnchoMateria = max(60, min(90, (720 - $AnchoNumero - $AnchoAlumno - $AnchoPromedio) / max(1, $CantidadMaterias)));
+        $AnchosPdf = array_merge([$AnchoNumero, $AnchoAlumno], array_fill(0, $CantidadMaterias, $AnchoMateria), [$AnchoPromedio]);
         $SubtituloPdf = 'Grupo: ' . $Grupo['Grado'] . ' ' . $Grupo['Grupo'] . ' ' . $Grupo['Turno'] . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'];
-        SgcePdfRespuestaTabla($Pdo, 'Reporte de calificaciones por grupo', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf);
+        SgcePdfRespuestaTabla($Pdo, 'Reporte de calificaciones por grupo', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf, HojaAdaptable: true);
     }
     ?>
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title><?= HExpCal($TituloArchivo) ?></title><?php EstilosReporteCal(true); ?></head><body>
@@ -222,7 +220,7 @@ if ($TodosPeriodos) {
         foreach ($PeriodosReporte as $_PeriodoReporte) { $AnchosPdf[] = $AnchoPeriodo; }
         $AnchosPdf[] = $AnchoPromedio;
         $SubtituloPdf = 'Materia: ' . $Info['MateriaNombre'] . ' | Grupo: ' . $Info['Grado'] . ' ' . $Info['Grupo'] . ' ' . $Info['Turno'] . ' | Docente: ' . $Info['Maestro'] . ' | Periodos del ciclo: ' . count($PeriodosReporte);
-        SgcePdfRespuestaTabla($Pdo, 'Kardex de calificaciones', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf);
+        SgcePdfRespuestaTabla($Pdo, 'Kardex de calificaciones', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf, [0, 1, count($ColumnasPdf) - 1]);
     }
     ?>
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title><?= HExpCal($TituloArchivo) ?></title><?php EstilosReporteCal(true); ?></head><body>

@@ -144,6 +144,7 @@ function EnviarHeadersSeguridad() {
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    header('Cross-Origin-Opener-Policy: same-origin');
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'nonce-" . SgceCspNonce() . "'; script-src 'self'; font-src 'self' data:; frame-ancestors 'self'; form-action 'self'; base-uri 'self'");
     if (EsHttps()) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
@@ -274,6 +275,9 @@ function SgceValidarPasswordFuerte($Password, $Minimo = 8) {
     if (strlen($Password) < $Minimo) {
         return 'La contraseña debe tener mínimo ' . (int)$Minimo . ' caracteres.';
     }
+    if (strlen($Password) > 255) {
+        return 'La contraseña no debe superar 255 caracteres.';
+    }
     if (!preg_match('/[A-ZÁÉÍÓÚÜÑ]/u', $Password)) {
         return 'La contraseña debe incluir al menos una mayúscula.';
     }
@@ -325,14 +329,14 @@ function SgcePermisosPorRol() {
     return [
         'admin' => [
             'admin.panel', 'admin.dashboard', 'usuarios', 'catalogos', 'periodos', 'avisos', 'reportes',
-            'respaldos', 'bitacora', 'configuracion', 'migracion', 'asistencia', 'asistencia_editar',
-            'asistencia_historica', 'importar', 'planeaciones', 'conducta'
+            'respaldos', 'bitacora', 'configuracion', 'migracion', 'asistencia',
+            'asistencia_historica', 'importar', 'planeaciones', 'conducta', 'actividad'
         ],
         'administrativo' => [
             'admin.panel', 'admin.dashboard', 'catalogos', 'avisos', 'reportes',
-            'asistencia', 'asistencia_editar', 'asistencia_historica', 'importar', 'planeaciones', 'conducta'
+            'asistencia', 'asistencia_historica', 'importar', 'planeaciones', 'conducta'
         ],
-        'maestro' => ['docente', 'asistencia', 'calificaciones', 'planeaciones', 'conducta'],
+        'maestro' => ['docente', 'asistencia', 'asistencia_historica', 'calificaciones', 'planeaciones', 'conducta'],
     ];
 }
 
@@ -354,7 +358,7 @@ function SgceDenegarAcceso($Mensaje = 'No tienes permiso para entrar a esta secc
     $MensajeSeguro = HGlobal($Mensaje);
     $Inicio = 'index.php';
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acceso denegado | SGCE</title><link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/vendor/bootstrap/5.3.3/css/bootstrap.min.css')) . '"><link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/vendor/fontawesome/6.5.2/css/all.min.css')) . '"><link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/vendor/poppins/5.0.8/poppins-local.css')) . '"><link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/css/sgce-bundle.min.css')) . '">
-<link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/css/sgce-responsive-bundle.min.css')) . '"></head><body><main class="container py-5"><section class="card card-custom p-5 text-center mx-auto SgceAccessDeniedCard"><div class="display-5 text-danger mb-3"><i class="fa-solid fa-lock"></i></div><h1 class="fw-black mb-2">Acceso denegado</h1><p class="text-muted fw-semibold mb-4">' . $MensajeSeguro . '</p><a class="SgceBtnVolverInicio mx-auto" href="' . $Inicio . '"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a></section></main></body></html>';
+<link rel="stylesheet" href="' . HGlobal(SgceSeguridadAssetUrl('assets/css/sgce-responsive-bundle.min.css')) . '"></head><body><main class="container py-5"><section class="card card-custom p-5 text-center mx-auto SgceAccessDeniedCard"><div class="display-5 text-danger mb-3"><i class="fa-solid fa-lock" aria-hidden="true"></i></div><h1 class="fw-black mb-2">Acceso denegado</h1><p class="text-muted fw-semibold mb-4">' . $MensajeSeguro . '</p><a class="SgceBtnVolverInicio mx-auto" href="' . $Inicio . '"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></section></main></body></html>';
     exit;
 }
 
@@ -379,6 +383,8 @@ function SgcePuedeBitacora($UserSession) { return SgceTienePermiso($UserSession,
 function SgcePuedeImportarCatalogos($UserSession) { return SgceTienePermiso($UserSession, 'importar'); }
 
 function SgcePuedeConfigurarSistema($UserSession) { return SgceTienePermiso($UserSession, 'configuracion'); }
+
+function SgcePuedeVerActividad($UserSession) { return SgceTienePermiso($UserSession, 'actividad') && SgceTieneRol($UserSession, ['admin']); }
 
 function SgcePuedeMigrarCicloEscolar($UserSession) { return SgceTienePermiso($UserSession, 'migracion') && SgceTieneRol($UserSession, ['admin']); }
 
@@ -424,7 +430,7 @@ function SgceRegenerarSesionRevalidadaPorCookie(int $UsuarioId, string $TokenHas
     $_SESSION['UsuarioId'] = $UsuarioId;
 }
 
-function VerificarSesionCookie($Pdo) {
+function VerificarSesionCookie($Pdo, $PermitirCuentaPendiente = false) {
     if (empty($_COOKIE['AuthToken'])) { return false; }
     $Token = SgceNormalizarTokenSesion($_COOKIE['AuthToken']);
     if ($Token === '') { return false; }
@@ -432,14 +438,30 @@ function VerificarSesionCookie($Pdo) {
     $TokenHash = SgceHashTokenSesion($Token);
     if ($TokenHash === '') { return false; }
 
-    $Stmt = $Pdo->prepare('SELECT Id, Username, NombreCompleto, Rol, SessionToken FROM Usuarios WHERE SessionToken = ? AND Activo = 1 AND SessionTokenExpira >= NOW() LIMIT 1');
+    $TieneSeguridadCuenta = function_exists('SgceCuentaSeguridadEsquemaDisponible')
+        && SgceCuentaSeguridadEsquemaDisponible($Pdo);
+    $CamposCuenta = $TieneSeguridadCuenta
+        ? ', Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta, PasswordCambiadaEn'
+        : '';
+    $Stmt = $Pdo->prepare('SELECT Id, Username, NombreCompleto, Rol, SessionToken' . $CamposCuenta . ' FROM Usuarios WHERE SessionToken = ? AND Activo = 1 AND SessionTokenExpira >= NOW() LIMIT 1');
     $Stmt->execute([$TokenHash]);
     $User = $Stmt->fetch() ?: false;
 
     if ($User) {
         SgceRegenerarSesionRevalidadaPorCookie((int)$User['Id'], $TokenHash);
+        if (function_exists('SgceActividadTocar')) { SgceActividadTocar($Pdo, (int)$User['Id'], $TokenHash); }
         unset($User['SessionToken']);
         $User['Rol'] = SgceNormalizarRolSistema($User['Rol'] ?? '');
+        if (!$TieneSeguridadCuenta) {
+            $User['Correo'] = null;
+            $User['CorreoPendiente'] = null;
+            $User['CorreoVerificadoEn'] = null;
+            $User['DebeCompletarCuenta'] = 0;
+            $User['PasswordCambiadaEn'] = null;
+        }
+        if (!$PermitirCuentaPendiente && function_exists('SgceCuentaRequiereActivacion') && SgceCuentaRequiereActivacion($User)) {
+            return false;
+        }
     }
 
     return $User;
@@ -477,4 +499,3 @@ function RateLimitLimpiar($Pdo, $Contexto, $Identificador = '') {
         $Stmt->execute([$Contexto, RateLimitClave($Contexto, $Identificador)]);
     } catch (Exception $E) {}
 }
-

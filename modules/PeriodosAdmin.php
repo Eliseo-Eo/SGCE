@@ -17,6 +17,63 @@ unset($_SESSION['MensajePeriodos']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     RequerirCsrfPost();
 
+    if (isset($_POST['GuardarCalendarioCompleto'])) {
+        try {
+            $ResultadoCalendario=SgceCalificacionesCalendarioGuardarCompleto($Pdo,is_array($_POST['Ventanas']??null)?$_POST['Ventanas']:[],isset($_POST['CalendarioCalificacionesActivo']),(int)$UserSession['Id']);
+            RegistrarBitacora($Pdo,$UserSession,'CONFIGURAR_CALENDARIO_ACADEMICO','ConfiguracionSistema',null,'PERIODOS='.$ResultadoCalendario['Periodos'].'; CONFIGURADOS='.$ResultadoCalendario['Configurados'].'; SIN_CALENDARIO='.$ResultadoCalendario['SinCalendario'].'; ACTIVO='.(isset($_POST['CalendarioCalificacionesActivo'])?'1':'0'));
+            $_SESSION['MensajePeriodos']='Calendario y control de captura guardados en una sola operación. Periodos configurados: '.$ResultadoCalendario['Configurados'].'; sin calendario: '.$ResultadoCalendario['SinCalendario'].'.';
+        } catch(Throwable $E){$_SESSION['MensajePeriodos']='No se pudo guardar el calendario: '.$E->getMessage();}
+        header('Location: PeriodosAdmin.php'); exit;
+    }
+
+    if (isset($_POST['GuardarAjustesCalendario'])) {
+        try {
+            $CalendarioActivo = isset($_POST['CalendarioCalificacionesActivo']) ? '1' : '0';
+            SgceGuardarConfiguracion($Pdo, [
+                'CalendarioCalificacionesActivo'=>$CalendarioActivo,
+            ]);
+            RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_CALENDARIO_ACADEMICO', 'ConfiguracionSistema', null, 'CALIFICACIONES=' . $CalendarioActivo);
+            $_SESSION['MensajePeriodos'] = 'Configuración del calendario académico guardada correctamente.';
+        } catch (Throwable $E) {
+            $_SESSION['MensajePeriodos'] = 'No se pudo activar la configuración: ' . $E->getMessage();
+        }
+        header('Location: PeriodosAdmin.php');
+        exit;
+    }
+
+    if (isset($_POST['GuardarVentanaCalificaciones'])) {
+        $PeriodoVentanaId = (int)($_POST['PeriodoId'] ?? 0);
+        $CicloVentanaId = (int)($_POST['CicloId'] ?? 0);
+        $OfertaVentanaId = (int)($_POST['OfertaId'] ?? 0);
+        try {
+            SgceCalificacionesVentanaGuardar(
+                $Pdo, $CicloVentanaId, $OfertaVentanaId, $PeriodoVentanaId,
+                trim((string)($_POST['FechaApertura'] ?? '')),
+                trim((string)($_POST['FechaCierre'] ?? '')),
+                (int)$UserSession['Id']
+            );
+            RegistrarBitacora($Pdo, $UserSession, 'GUARDAR_VENTANA_CALIFICACIONES', 'PeriodosEvaluacion', $PeriodoVentanaId, 'VENTANA DE CAPTURA ACTUALIZADA');
+            $_SESSION['MensajePeriodos'] = 'Ventana de calificaciones guardada correctamente.';
+        } catch (Throwable $E) {
+            $_SESSION['MensajePeriodos'] = 'No se pudo guardar la ventana: ' . $E->getMessage();
+        }
+        header('Location: PeriodosAdmin.php');
+        exit;
+    }
+
+    if (isset($_POST['EliminarVentanaCalificaciones'])) {
+        $PeriodoVentanaId = (int)($_POST['PeriodoId'] ?? 0);
+        try {
+            SgceCalificacionesVentanaEliminar($Pdo, (int)($_POST['CicloId'] ?? 0), (int)($_POST['OfertaId'] ?? 0), $PeriodoVentanaId);
+            RegistrarBitacora($Pdo, $UserSession, 'ELIMINAR_VENTANA_CALIFICACIONES', 'PeriodosEvaluacion', $PeriodoVentanaId, 'VENTANA DE CAPTURA ELIMINADA');
+            $_SESSION['MensajePeriodos'] = 'Ventana eliminada. El periodo quedará bloqueado si el control está activo.';
+        } catch (Throwable $E) {
+            $_SESSION['MensajePeriodos'] = 'No se pudo eliminar la ventana: ' . $E->getMessage();
+        }
+        header('Location: PeriodosAdmin.php');
+        exit;
+    }
+
     if (isset($_POST['AltaCiclo'])) {
         $Nombre = trim((string)($_POST['Nombre'] ?? ''));
         $FechaInicio = trim((string)($_POST['FechaInicio'] ?? ''));
@@ -126,11 +183,17 @@ $TotalPeriodos = (int)$Pdo->query("SELECT COUNT(*) FROM PeriodosEvaluacion")->fe
 $StmtPeriodos = $Pdo->prepare("\n    SELECT P.*, C.Nombre AS CicloNombre, OE.Nombre AS OfertaNombre\n    FROM PeriodosEvaluacion P\n    JOIN CiclosEscolares C ON P.CicloId = C.Id\n    LEFT JOIN OfertasEducativas OE ON OE.Id = P.OfertaId\n    ORDER BY C.FechaInicio DESC, OE.Nombre ASC, P.Orden ASC, P.Id ASC\n    LIMIT $LimitPeriodos OFFSET $OffsetPeriodos\n");
 $StmtPeriodos->execute();
 $Periodos = $StmtPeriodos->fetchAll();
+
+$ConfiguracionCalendario = SgceObtenerConfiguracion($Pdo, true);
+$CalendarioCalificacionesActivo = (string)($ConfiguracionCalendario['CalendarioCalificacionesActivo'] ?? '0') === '1';
+$CalendarioVentanas = SgceCalificacionesCalendarioConfiguracion($Pdo, false)['Ventanas'];
+$StmtCalendarioPeriodos = $Pdo->query("SELECT P.Id,P.CicloId,P.OfertaId,P.Nombre,P.Orden,C.Nombre AS CicloNombre,C.FechaInicio AS CicloInicio,C.FechaFin AS CicloFin,O.Nombre AS OfertaNombre FROM PeriodosEvaluacion P INNER JOIN CiclosEscolares C ON C.Id=P.CicloId AND C.Activo=1 INNER JOIN OfertasEducativas O ON O.Id=P.OfertaId AND O.Activo=1 WHERE P.Activo=1 ORDER BY O.Nombre,P.Orden,P.Id");
+$PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css']) ?>
+<?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css']) ?>
 </head>
 <body>
 <div class="SgceModuleWrap SgcePeriodosWrap">
@@ -142,12 +205,49 @@ $Periodos = $StmtPeriodos->fetchAll();
                 <p>Administra ciclos activos y periodos para separar calificaciones por evaluación.</p>
             </div>
         </div>
-        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
     </div>
 
     <?php if ($Mensaje): ?>
-        <div class="SgceNoticeInfo"><i class="fa-solid fa-circle-info"></i><span><?= HPeriodo($Mensaje) ?></span></div>
+        <div class="SgceNoticeInfo"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><?= HPeriodo($Mensaje) ?></span></div>
     <?php endif; ?>
+
+    <section class="SgceAcademicCalendar" aria-labelledby="TituloCalendarioAcademico">
+        <div class="SgceAcademicCalendarHead">
+            <div>
+                <span class="SgceEyebrow">CONTROL ACADÉMICO</span>
+                <h2 id="TituloCalendarioAcademico">Calendario de calificaciones</h2>
+                <p>Define cuándo pueden capturar los docentes. El bloqueo se valida también en el servidor y no puede evadirse modificando la pantalla.</p>
+            </div>
+            <span class="SgceCalendarPill <?= $CalendarioCalificacionesActivo ? 'IsOn' : 'IsOff' ?>"><?= $CalendarioCalificacionesActivo ? 'BLOQUEO ACTIVO' : 'BLOQUEO INACTIVO' ?></span>
+        </div>
+
+        <form method="POST" class="SgceCalendarUnifiedForm">
+            <?= CampoCsrf() ?><input type="hidden" name="GuardarCalendarioCompleto" value="1">
+        <div class="SgceCalendarSettings">
+            <label class="SgceCalendarToggle"><input type="checkbox" name="CalendarioCalificacionesActivo" <?= $CalendarioCalificacionesActivo ? 'checked' : '' ?>><span><strong>Restringir captura por fechas</strong><small>Solo permite guardar durante una ventana abierta.</small></span></label>
+            <p class="SgceCalendarSaveHint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Deja ambas fechas en blanco si todavía no las conoces. Con el control activo, ese periodo permanecerá bloqueado.</p>
+        </div>
+
+        <div class="SgceCalendarWindows">
+            <?php foreach ($PeriodosCalendario as $PeriodoCalendario):
+                $ClaveCalendario = SgceCalificacionesVentanaClave((int)$PeriodoCalendario['CicloId'], (int)$PeriodoCalendario['OfertaId'], (int)$PeriodoCalendario['Id']);
+                $VentanaCalendario = $CalendarioVentanas[$ClaveCalendario] ?? null;
+                $EstadoCalendario = SgceCalificacionesEtiquetaVentana($VentanaCalendario);
+            ?>
+                <article class="SgceCalendarWindow">
+                    <div class="SgceCalendarWindowTitle"><div><strong><?= HPeriodo($PeriodoCalendario['Nombre']) ?></strong><small><?= HPeriodo($PeriodoCalendario['OfertaNombre'] . ' · ' . $PeriodoCalendario['CicloNombre']) ?></small></div><span class="SgceCalendarBadge <?= HPeriodo($EstadoCalendario['Clase']) ?>"><?= HPeriodo($EstadoCalendario['Etiqueta']) ?></span></div>
+                    <div class="SgceCalendarDateForm">
+                        <label>Apertura<input type="date" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaApertura]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaApertura'] ?? '') ?>"></label>
+                        <label>Cierre<input type="date" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaCierre]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaCierre'] ?? '') ?>"></label>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+            <?php if (!$PeriodosCalendario): ?><div class="SgceCalendarEmpty">Primero crea y activa el ciclo, la oferta y sus periodos de evaluación.</div><?php endif; ?>
+        </div>
+        <?php if ($PeriodosCalendario): ?><div class="SgceCalendarUnifiedActions"><button class="btn BtnPeriodoVerdeMetalico" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar calendario y controles</button></div><?php endif; ?>
+        </form>
+    </section>
 
     <section class="SgcePeriodosGrid">
         <article class="SgcePeriodCard SgcePeriodFormCard">

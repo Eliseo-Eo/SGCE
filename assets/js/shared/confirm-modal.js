@@ -107,9 +107,31 @@ document.addEventListener('DOMContentLoaded', function(){
         Formulario.appendChild(Campo);
     }
 
-    function FormularioConfirmacionValido(Formulario) {
+    function ConfirmacionOmiteValidacion(Formulario, Boton) {
         if (!Formulario) {
             return false;
+        }
+
+        if (Formulario.noValidate || Formulario.hasAttribute('novalidate')) {
+            return true;
+        }
+
+        if (Boton && (Boton.formNoValidate || Boton.hasAttribute('formnovalidate'))) {
+            return true;
+        }
+
+        var Tipo = TextoSeguro(Formulario.dataset.sgceConfirm, '').toLowerCase();
+        var TiposSinValidacion = ['danger', 'delete', 'remove', 'trash', 'eliminar', 'borrar', 'destroy'];
+        return TiposSinValidacion.indexOf(Tipo) !== -1;
+    }
+
+    function FormularioConfirmacionValido(Formulario, Boton) {
+        if (!Formulario) {
+            return false;
+        }
+
+        if (ConfirmacionOmiteValidacion(Formulario, Boton)) {
+            return true;
         }
 
         if (typeof Formulario.checkValidity === 'function' && !Formulario.checkValidity()) {
@@ -199,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function(){
             return;
         }
 
-        if (!FormularioConfirmacionValido(Formulario)) {
+        if (!FormularioConfirmacionValido(Formulario, SubmitterActual)) {
             Evento.preventDefault();
             return;
         }

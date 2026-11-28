@@ -83,15 +83,16 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                     <div class="card card-custom p-3 MaestrosTableCard GruposTableCard">
 
-                        <div class="d-flex justify-content-between align-items-center mb-3 MaestrosTableTop GruposTableTop">
-                            <h6 class="mb-0 text-muted SgceInlineTitle"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">👥</span><span>Docentes Registrados</span></h6>
-
-                            <div class="input-group input-group-sm search-container w-50">
-                                <span class="input-group-text">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
-                                </span>
-
-                                <input type="text" id="SearchMaestros" class="form-control" placeholder="Buscar docente o usuario...">
+                        <div class="SgceTableHeaderStack mb-3 MaestrosTableTop GruposTableTop">
+                            <div class="SgceTableHeaderTitle"><h6 class="mb-0 text-muted SgceInlineTitle"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">👥</span><span>Docentes Registrados</span></h6></div>
+                            <div class="SgceReportToolbarRow">
+                                <div class="input-group input-group-sm search-container SgceReportToolbarSearch">
+                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                                    <input type="text" id="SearchMaestros" class="form-control" placeholder="Buscar docente o usuario...">
+                                </div>
+                                <div class="SgceToolbarActions">
+                                    <?= SgceReporteBotones('docentes', [], 'TableMaestros') ?>
+                                </div>
                             </div>
                         </div>
 
@@ -111,20 +112,20 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                     <?php foreach($MaestrosTabla as $M): ?>
                                     <tr>
-                                        <td class="text-start searchable"><?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></td>
-                                        <td class="searchable"><?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td data-label="Nombre" class="text-start searchable"><?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td data-label="Usuario" class="searchable"><?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?></td>
 
-                                        <td class="text-center">
+                                        <td data-label="Acciones" class="text-center">
                                             <div class="AdminActions">
 <button class="ActionBtn ActionEdit BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#EM<?= (int)$M['Id'] ?>">
-                                                <i class="fa-solid fa-pen-to-square"></i><span>Editar</span>
+                                                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                             </button>
 
                                             <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE DOCENTE? SI TIENE ASIGNACIONES ACTIVAS EL SISTEMA LO BLOQUEARÁ HASTA HACER RELEVO/INTERINATO." data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
                     <?php echo CampoCsrf(); ?>
                                                 <input type="hidden" name="Tab" value="maestros">
                                                 <button type="submit" name="DelMaestro" value="<?= (int)$M['Id'] ?>" class="ActionBtn ActionDelete BtnTeacherDelete">
-                                                    <i class="fa-solid fa-trash-can"></i><span>Desactivar</span>
+                                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Desactivar</span>
                                                 </button>
                                             </form>
                                             </div>
@@ -180,14 +181,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                        required
                                        autocomplete="off">
 
-                                <label class="small text-muted">CONTRASEÑA</label>
-                                <input type="password"
-                                       name="Pass"
-                                       value="" placeholder="NUEVA CONTRASEÑA OPCIONAL"
-                                       class="form-control form-control-sm mb-3 TextoLibre"
-                                       autocomplete="off">
+                                <div class="alert alert-light border small fw-semibold mb-3">La contraseña ya no se modifica aquí. El docente puede cambiarla desde <strong>Mi cuenta</strong> mediante su correo verificado; el administrador conserva <strong>Reiniciar acceso</strong> en Usuarios y Roles.</div>
 
-                                <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                                <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
 
                             </div>
                         </form>

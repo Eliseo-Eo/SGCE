@@ -38,6 +38,7 @@ $Kardex = $StmtKardex->fetchAll();
 $FilasPdf = [];
 $Suma = 0.0;
 $Cuenta = 0;
+$PromediosHistoricos = [];
 $UsaKardex = !empty($Kardex);
 
 $FormatearJson = static function($Json) use (&$Suma, &$Cuenta): string {
@@ -64,6 +65,9 @@ if ($UsaKardex) {
             $Evaluaciones,
             $R['Promedio'] !== null ? number_format((float)$R['Promedio'], 2) : '-',
         ];
+    }
+    if ($Cuenta > 0) {
+        $PromediosHistoricos[] = round($Suma / $Cuenta, 2);
     }
 } else {
     $Stmt = $Pdo->prepare("SELECT Cc.Nombre AS CicloNombre, G.Grado, G.Grupo, G.Turno, AI.Estado AS EstadoInscripcion,

@@ -39,6 +39,7 @@ if (!flock($LockHandle, LOCK_EX | LOCK_NB)) {
     echo 'SGCE: ya hay mantenimiento diario en ejecución. | ' . date('Y-m-d H:i:s') . PHP_EOL;
     exit(0);
 }
+$CronEstado = SgceCronEstadoIniciar($Pdo, 'mantenimiento_diario');
 
 try {
     $Resultado = SgceMantenimientoDiario($Pdo, [
@@ -46,8 +47,10 @@ try {
         'DiasIntentos' => 30,
         'DiasRespaldosTemporales' => 7,
     ]);
+    SgceCronEstadoFinalizar($Pdo, 'mantenimiento_diario', $CronEstado, true, $Resultado, 'Mantenimiento diario completado.');
     echo 'SGCE mantenimiento diario completado: ' . json_encode($Resultado, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
 } catch (Throwable $E) {
+    SgceCronEstadoFinalizar($Pdo, 'mantenimiento_diario', $CronEstado, false, null, $E->getMessage());
     $Codigo = function_exists('SgceRegistrarErrorTecnico') ? SgceRegistrarErrorTecnico('CRON_MANTENIMIENTO_DIARIO', $E) : 'sin-log';
     fwrite(STDERR, 'SGCE: falló mantenimiento diario. Código: ' . $Codigo . PHP_EOL);
     exit(1);

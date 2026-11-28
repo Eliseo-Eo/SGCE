@@ -36,7 +36,7 @@ function EscribirSqlExport($Texto) { global $HandleSql; fwrite($HandleSql, (stri
 EscribirSqlExport("-- ============================================================\n");
 EscribirSqlExport("-- RESPALDO SGCE\n");
 EscribirSqlExport("-- GENERADO: " . date('Y-m-d H:i:s') . "\n");
-EscribirSqlExport("-- NOTA: NO SE RESPALDAN TOKENS DE SESIÓN ACTIVOS.\n");
+EscribirSqlExport("-- NOTA: NO SE RESPALDAN TOKENS DE SESIÓN NI ENLACES DE SEGURIDAD ACTIVOS.\n");
 EscribirSqlExport("-- ============================================================\n\n");
 EscribirSqlExport("-- NOTA: LAS CONTRASEÑAS SE RESPALDAN COMO HASH SEGURO, NO EN TEXTO PLANO.\n");
 EscribirSqlExport("SET FOREIGN_KEY_CHECKS=0;\n");
@@ -56,6 +56,10 @@ foreach ($Tablas as $TablaRow) {
     EscribirSqlExport($CreateSql . ";\n\n");
 
     $ColumnasInsertables = ColumnasInsertablesRespaldo($Pdo, $Tabla);
+    if ($Tabla === 'UsuariosTokensSeguridad') {
+        EscribirSqlExport("-- Datos omitidos por seguridad: los enlaces de activación/recuperación no se respaldan.\n\n");
+        continue;
+    }
     if (!$ColumnasInsertables) {
         EscribirSqlExport("\n");
         continue;

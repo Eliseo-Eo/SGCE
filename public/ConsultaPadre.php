@@ -140,7 +140,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
             </div>
         </div>
         <div class="ConsultaHeroActions">
-            <a href="<?= HCP($UrlInicioProyecto) ?>" class="SgceBtnVolverInicio" title="Regresar al inicio" aria-label="Regresar al inicio" id="SgceConsultaBack"><i class="fa-solid fa-house"></i><span>Regresar al inicio</span></a>
+            <a href="<?= HCP($UrlInicioProyecto) ?>" class="SgceBtnVolverInicio" title="Regresar al inicio" aria-label="Regresar al inicio" id="SgceConsultaBack"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Regresar al inicio</span></a>
         </div>
     </section>
 
@@ -148,7 +148,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
         <section class="ConsultaAvisosCard ConsultaPadresAvisosPanel mb-4">
             <div class="ConsultaPadresAvisosHeader">
                 <div class="ConsultaPadresAvisosTitleBlock">
-                    <div class="ConsultaPadresAvisosIcon"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="ConsultaPadresAvisosIcon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></div>
                     <div>
                         <span class="ConsultaPadresAvisosEyebrow">Comunicación escolar</span>
                         <h5>Avisos para padres</h5>
@@ -159,10 +159,10 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
             <div class="ConsultaPadresAvisosGrid">
                 <?php foreach($AvisosPadres as $Aviso): ?>
                     <article class="ConsultaPadresAvisoItem">
-                        <div class="ConsultaPadresAvisoItemIcon"><i class="fa-solid fa-bell"></i></div>
+                        <div class="ConsultaPadresAvisoItemIcon"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
                         <div class="ConsultaPadresAvisoItemBody">
                             <h6><?= HCP($Aviso['Titulo']) ?></h6>
-                            <div class="ConsultaPadresAvisoFecha"><i class="fa-regular fa-clock"></i><?= HCP(date('d/m/Y H:i', strtotime($Aviso['FechaCreacion']))) ?></div>
+                            <div class="ConsultaPadresAvisoFecha"><i class="fa-regular fa-clock" aria-hidden="true"></i><?= HCP(date('d/m/Y H:i', strtotime($Aviso['FechaCreacion']))) ?></div>
                             <p><?= nl2br(HCP($Aviso['Mensaje'])) ?></p>
                         </div>
                     </article>
@@ -178,7 +178,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                 <p class="text-muted mb-4">Escribe el nombre completo y selecciona etapa académica, grupo, turno y rango de fechas.</p>
 
                 <?php if($Error): ?>
-                    <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2"></i><?= HCP($Error) ?></div>
+                    <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i><?= HCP($Error) ?></div>
                 <?php endif; ?>
 
                 <form method="POST" autocomplete="off">
@@ -250,7 +250,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <button type="submit" id="BtnConsultaPublicaAsistenciaVerdeMetalico" class="BtnPrincipal BtnConsultaPublicaVerdeMetalico mt-4"><span class="SgceColorIcon" aria-hidden="true">📅</span>CONSULTAR ASISTENCIA Y CONDUCTA</button>
                 </form>
 
-                <div class="AvisoPrivacidad mt-4"><i class="fa-solid fa-shield-halved me-2"></i>Por seguridad, la consulta requiere coincidencia exacta y no muestra listas completas.</div>
+                <div class="AvisoPrivacidad mt-4"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Por seguridad, la consulta requiere coincidencia exacta y no muestra listas completas.</div>
             </div>
         </div>
 
@@ -264,7 +264,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     </div>
 
                     <div class="mb-4">
-                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2"></i><?= HCP($Resultado['Alumno']) ?></h5>
+                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2" aria-hidden="true"></i><?= HCP($Resultado['Alumno']) ?></h5>
                         <div class="text-muted fw-semibold"><?= !empty($Resultado['Programa']) ? HCP($Resultado['Programa']) . ' · ' : '' ?><?= HCP($Resultado['Grado']) ?> "<?= HCP($Resultado['Grupo']) ?>" · <?= HCP($Resultado['Turno']) ?> · <?= HCP(FechaHumanaCP($Resultado['FechaInicio']) . ' al ' . FechaHumanaCP($Resultado['FechaFin'])) ?></div>
                     </div>
 
@@ -284,18 +284,18 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <?php endif; ?>
 
                     <?php if(!empty($Resultado['RegistrosTruncados'])): ?>
-                        <div class="alert alert-warning mt-4 mb-0 fw-semibold rounded-4 border-0"><i class="fa-solid fa-triangle-exclamation me-2"></i>El resumen usa todos los registros encontrados, pero el detalle solo muestra los <?= (int)$Resultado['LimiteDetalle'] ?> registros más recientes para mantener rápida la consulta.</div>
+                        <div class="alert alert-warning mt-4 mb-0 fw-semibold rounded-4 border-0"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>El resumen usa todos los registros encontrados, pero el detalle solo muestra los <?= (int)$Resultado['LimiteDetalle'] ?> registros más recientes para mantener rápida la consulta.</div>
                     <?php endif; ?>
 
                     <div class="ConsultaPublicActions mt-4">
                         <form method="GET" action="ExportarConsultaAsistencia.php" target="_blank" rel="noopener noreferrer">
                             <input type="hidden" name="ConsultaToken" value="<?= HCP($ConsultaToken) ?>">
-                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf"></i>DESCARGAR ASISTENCIA PDF</button>
+                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>DESCARGAR ASISTENCIA PDF</button>
                         </form>
                     </div>
 
                     <div class="ConsultaDetalleTable mt-4">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check"></i>Detalle de asistencias</h4><span><?= count($Resultado['Detalle']) ?><?= !empty($Resultado['RegistrosTruncados']) ? ' de ' . (int)$Resultado['RegistrosCapturados'] : '' ?> registros</span></div>
+                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i>Detalle de asistencias</h4><span><?= count($Resultado['Detalle']) ?><?= !empty($Resultado['RegistrosTruncados']) ? ' de ' . (int)$Resultado['RegistrosCapturados'] : '' ?> registros</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0">
                                 <thead><tr><th>Fecha</th><th>Materia</th><th>Docente</th><th>Estado</th></tr></thead>
@@ -309,7 +309,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                                         </tr>
                                     <?php endforeach; ?>
                                     <?php if(empty($Resultado['Detalle'])): ?>
-                                        <tr><td colspan="4"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info"></i><span>Sin registros capturados en el rango seleccionado.</span></div></td></tr>
+                                        <tr><td colspan="4"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin registros capturados en el rango seleccionado.</span></div></td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
@@ -317,7 +317,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     </div>
 
                     <div class="ConsultaDetalleTable mt-4">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-compass"></i>Conducta y disciplina</h4><span><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?> reportes visibles</span></div>
+                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-compass" aria-hidden="true"></i>Conducta y disciplina</h4><span><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?> reportes visibles</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0">
                                 <thead><tr><th>Fecha</th><th>Materia/Área</th><th>Tipo</th><th>Motivo</th><th>Estado</th></tr></thead>
@@ -332,7 +332,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                                         </tr>
                                     <?php endforeach; ?>
                                     <?php if(empty($Resultado['Conducta']['Detalle'])): ?>
-                                        <tr><td colspan="5"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info"></i><span>Sin reportes de conducta visibles en el rango seleccionado.</span></div></td></tr>
+                                        <tr><td colspan="5"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin reportes de conducta visibles en el rango seleccionado.</span></div></td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>

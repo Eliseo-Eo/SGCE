@@ -58,7 +58,7 @@ function RedirectRestaurar($Mensaje, $Tipo = 'success') {
 function QTablaRest($Tabla) { return '`' . str_replace('`','``',$Tabla) . '`'; }
 
 function TablasSistemaRest($Pdo) {
-    $Preferidas = ['IntentosSeguridad','MigracionesCiclo','BitacoraMovimientosArchivo','BitacoraMovimientos','Planeaciones','Avisos','AsistenciasArchivo','Asistencias','Calificaciones','ConductaRegistros','KardexDetalle','KardexAlumno','AsignacionDocenteHistorial','PeriodosEvaluacion','Asignaciones','MateriasGrupo','AlumnoInscripciones','Alumnos','Grupos','EtapasAcademicas','ProgramasEducativos','ConfiguracionesAcademicas','OfertasEducativas','MateriasCatalogo','CiclosEscolares','Usuarios','ConfiguracionSistema'];
+    $Preferidas = ['UsuariosTokensSeguridad','IntentosSeguridad','MetricasSistema','UsuariosActividadDiaria','UsuariosSesionesActividad','CumplimientoCalificaciones','MigracionesCiclo','BitacoraMovimientosArchivo','BitacoraMovimientos','PlaneacionesProrrogas','PlaneacionesVersiones','PlaneacionesVentanas','Planeaciones','Avisos','AsistenciasArchivo','Asistencias','Calificaciones','ConductaRegistros','KardexDetalle','KardexAlumno','AsignacionDocenteHistorial','PeriodosEvaluacion','Asignaciones','MateriasGrupo','AlumnoInscripciones','Alumnos','Grupos','EtapasAcademicas','ProgramasEducativos','ConfiguracionesAcademicas','OfertasEducativas','MateriasCatalogo','CiclosEscolares','Usuarios','ConfiguracionSistema'];
     $Existentes = array_map(function($R){ return $R[0]; }, $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_NUM));
     $Tablas = [];
     foreach ($Preferidas as $Tabla) {
@@ -87,17 +87,32 @@ function VaciarTablasRest($Pdo, $IncluirUsuarios = false, $ConservarCicloPeriodo
 function GarantizarSesionDespuesRestaurar($Pdo, $UserSession) {
     $Token = SgceNormalizarTokenSesion($_COOKIE['AuthToken'] ?? '');
     $TokenHash = SgceHashTokenSesion($Token);
-    if ($TokenHash !== '') {
-        $Username = (string)($UserSession['Username'] ?? '');
-        if ($Username !== '') {
-            $Stmt = $Pdo->prepare('UPDATE Usuarios SET SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE Username = ? AND Activo = 1 LIMIT 1');
-            $Stmt->execute([$TokenHash, $Username]);
-        }
+    $Username = (string)($UserSession['Username'] ?? '');
+    if ($TokenHash !== '' && $Username !== '') {
+        $Stmt = $Pdo->prepare('UPDATE Usuarios SET SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE Username = ? AND Activo = 1 LIMIT 1');
+        $Stmt->execute([$TokenHash, $Username]);
     }
 
     $TotalUsuarios = (int)$Pdo->query('SELECT COUNT(*) FROM Usuarios')->fetchColumn();
     if ($TotalUsuarios <= 0) {
         throw new Exception('El respaldo no contiene usuarios. Por seguridad no se permite dejar el sistema sin cuentas de acceso.');
+    }
+
+    // Los enlaces de activación/recuperación nunca sobreviven a una restauración.
+    if (SgceDbTablaExiste($Pdo, 'UsuariosTokensSeguridad')) {
+        $Pdo->exec('DELETE FROM UsuariosTokensSeguridad');
+    }
+    // Las sesiones de presencia restauradas no deben reaparecer como conectadas.
+    if (SgceDbTablaExiste($Pdo, 'UsuariosSesionesActividad')) {
+        $Pdo->exec("UPDATE UsuariosSesionesActividad SET Estado='EXPIRADA', Fin=COALESCE(Fin,UltimaActividad) WHERE Estado='ACTIVA'");
+    }
+
+    // Las columnas ausentes en respaldos compatibles toman sus valores por
+    // defecto. Se conserva únicamente el acceso del
+    // administrador que está ejecutando la restauración para no bloquearlo.
+    if ($Username !== '' && SgceDbColumnaExiste($Pdo, 'Usuarios', 'DebeCompletarCuenta')) {
+        $StmtAdmin = $Pdo->prepare("UPDATE Usuarios SET DebeCompletarCuenta = 0 WHERE Username = ? AND Rol = 'admin' AND Activo = 1 LIMIT 1");
+        $StmtAdmin->execute([$Username]);
     }
 }
 
@@ -120,7 +135,7 @@ function SentenciaPermitidaRest($Sql) {
     $Limpia = ltrim($Sql);
     if (preg_match('/^SET\s+/i', $Limpia)) { return SentenciaSetPermitidaRest($Limpia); }
     if (preg_match('/^(INSERT|REPLACE)\s+INTO\s+`?([A-Za-z0-9_]+)`?/i', $Limpia, $M)) {
-        $TablasPermitidas = ['ConfiguracionSistema','Usuarios','CiclosEscolares','OfertasEducativas','ConfiguracionesAcademicas','ProgramasEducativos','EtapasAcademicas','Grupos','Alumnos','AlumnoInscripciones','MateriasCatalogo','MateriasGrupo','Asignaciones','AsignacionDocenteHistorial','PeriodosEvaluacion','MigracionesCiclo','Calificaciones','Asistencias','AsistenciasArchivo','ConductaRegistros','KardexAlumno','KardexDetalle','Avisos','Planeaciones','BitacoraMovimientos','BitacoraMovimientosArchivo','IntentosSeguridad'];
+        $TablasPermitidas = ['ConfiguracionSistema','Usuarios','UsuariosSesionesActividad','UsuariosActividadDiaria','MetricasSistema','CiclosEscolares','OfertasEducativas','ConfiguracionesAcademicas','ProgramasEducativos','EtapasAcademicas','Grupos','Alumnos','AlumnoInscripciones','MateriasCatalogo','MateriasGrupo','Asignaciones','AsignacionDocenteHistorial','PeriodosEvaluacion','MigracionesCiclo','Calificaciones','CumplimientoCalificaciones','Asistencias','AsistenciasArchivo','ConductaRegistros','KardexAlumno','KardexDetalle','Avisos','Planeaciones','PlaneacionesVentanas','PlaneacionesVersiones','PlaneacionesProrrogas','BitacoraMovimientos','BitacoraMovimientosArchivo','IntentosSeguridad'];
         return in_array($M[2], $TablasPermitidas, true);
     }
     return false;
@@ -282,8 +297,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             RedirectRestaurar('No se pudo validar el archivo temporal. Selecciona nuevamente el respaldo SQL e intenta otra vez.', 'danger');
         }
 
-        if ((int)$ArchivoSql['size'] <= 0 || (int)$ArchivoSql['size'] > 80 * 1024 * 1024) {
-            RedirectRestaurar('El archivo está vacío o supera el máximo permitido de 80 MB.', 'danger');
+        if ((int)$ArchivoSql['size'] <= 0 || (int)$ArchivoSql['size'] > 512 * 1024 * 1024) {
+            RedirectRestaurar('El archivo está vacío o supera el máximo permitido de 512 MB.', 'danger');
         }
         $Nombre = (string)($ArchivoSql['name'] ?? '');
         if (strtolower(pathinfo($Nombre, PATHINFO_EXTENSION)) !== 'sql') {
@@ -348,7 +363,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h1 class="fw-black mb-1"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">🗄️</span> RESPALDOS E IMPORTACIÓN</h1>
             <p class="mb-0 opacity-75">Respalda, restaura o limpia los datos del sistema desde un solo lugar.</p>
         </div>
-        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house"></i><span>Volver al inicio</span></a>
+        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
     </div>
 
     <?php if ($Mensaje !== ''): ?>
@@ -359,10 +374,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="col-lg-6">
             <div class="Card SgceRestoreCard p-4 h-100">
                 <div class="SgceRestoreCardHead"><div class="IconBox"><span class="SgceColorIcon" aria-hidden="true">📤</span></div><div><h4>Exportar respaldos</h4><p>Usa este respaldo para restaurar desde esta misma pantalla. No toca la estructura de la base de datos.</p></div></div>
-                <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info"></i><span><strong>Recomendado:</strong> Este es el respaldo correcto para volver a importar desde el sistema.</span></div>
+                <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><strong>Recomendado:</strong> “Solo datos” es el respaldo correcto para volver a importar desde esta pantalla.</span></div>
                 <div class="d-grid gap-3">
-                    <a id="BtnExportarSoloDatosVerdeMetalico" href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico"><span class="SgceColorIcon" aria-hidden="true">📤</span> EXPORTAR SOLO DATOS</a>
+                    <a id="BtnExportarSoloDatosVerdeMetalico" href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><span class="SgceColorIcon" aria-hidden="true">📤</span> EXPORTAR SOLO DATOS</a>
+                    <a href="RespaldoCompleto.php" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> RESPALDO COMPLETO ZIP</a>
                 </div>
+                <div class="SgceRestoreInfo mt-3 mb-0"><i class="fa-solid fa-hard-drive" aria-hidden="true"></i><span>El ZIP completo añade la base de datos y los archivos físicos históricos de <strong>storage/planeaciones</strong>. Es un respaldo de contingencia; conserva también tus copias de seguridad de VM/Hestia.</span></div>
             </div>
         </div>
 
@@ -383,7 +400,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <option value="reemplazar_todo">Borrar TODO y luego importar, incluyendo usuarios</option>
                         </select>
                     </div>
-                    <button id="BtnImportarRespaldoAzulMetalico" class="ActionBtn BtnRespaldosImportarAzulMetalico w-100 border-0" name="ImportarRespaldo" value="1" type="submit"><span class="SgceColorIcon" aria-hidden="true">📥</span> IMPORTAR RESPALDO</button>
+                    <button id="BtnImportarRespaldoAzulMetalico" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility w-100 border-0" name="ImportarRespaldo" value="1" type="submit"><span class="SgceColorIcon" aria-hidden="true">📥</span> IMPORTAR RESPALDO</button>
                 </form>
             </div>
         </div>

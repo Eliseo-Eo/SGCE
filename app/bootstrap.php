@@ -2,8 +2,7 @@
 /**
  * SGCE - Bootstrap mínimo de aplicación.
  *
- * No reemplaza los require_once legacy. Solo prepara rutas base y autoload
- * progresivo para clases nuevas con namespace Sgce\.
+ * Prepara las rutas base y el cargador de clases con namespace Sgce\.
  */
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli' && !defined('SGCE_INSTALLER')) {
     http_response_code(403);

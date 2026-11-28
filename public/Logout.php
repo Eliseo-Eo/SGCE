@@ -6,7 +6,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 require_once dirname(__DIR__) . '/config/Conexion.php';
 
 
-$UsuarioActivoLogout = VerificarSesionCookie($Pdo);
+$UsuarioActivoLogout = VerificarSesionCookie($Pdo, true);
 
 
 
@@ -18,6 +18,7 @@ if (isset($_COOKIE['AuthToken'])) {
     if ($Token !== '') {
 
         $TokenHash = SgceHashTokenSesion($Token);
+        if (function_exists('SgceActividadCerrarSesion')) { SgceActividadCerrarSesion($Pdo, $TokenHash); }
         $Stmt = $Pdo->prepare("
             UPDATE Usuarios
             SET SessionToken = NULL, SessionTokenExpira = NULL

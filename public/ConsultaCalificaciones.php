@@ -118,7 +118,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
             </div>
         </div>
         <div class="ConsultaHeroActions">
-            <a href="<?= HCC($UrlInicioProyecto) ?>" class="SgceBtnVolverInicio" title="Regresar al inicio" aria-label="Regresar al inicio" id="SgceConsultaBack"><i class="fa-solid fa-house"></i><span>Regresar al inicio</span></a>
+            <a href="<?= HCC($UrlInicioProyecto) ?>" class="SgceBtnVolverInicio" title="Regresar al inicio" aria-label="Regresar al inicio" id="SgceConsultaBack"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Regresar al inicio</span></a>
         </div>
     </section>
 
@@ -126,7 +126,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
         <section class="ConsultaAvisosCard ConsultaPadresAvisosPanel mb-4">
             <div class="ConsultaPadresAvisosHeader">
                 <div class="ConsultaPadresAvisosTitleBlock">
-                    <div class="ConsultaPadresAvisosIcon"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="ConsultaPadresAvisosIcon"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></div>
                     <div><span class="ConsultaPadresAvisosEyebrow">Comunicación escolar</span><h5>Avisos para padres</h5></div>
                 </div>
                 <span class="ConsultaPadresAvisosBadge"><?= count($AvisosPadres) === 1 ? '1 aviso' : count($AvisosPadres) . ' avisos' ?></span>
@@ -134,10 +134,10 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
             <div class="ConsultaPadresAvisosGrid">
                 <?php foreach($AvisosPadres as $Aviso): ?>
                     <article class="ConsultaPadresAvisoItem">
-                        <div class="ConsultaPadresAvisoItemIcon"><i class="fa-solid fa-bell"></i></div>
+                        <div class="ConsultaPadresAvisoItemIcon"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
                         <div class="ConsultaPadresAvisoItemBody">
                             <h6><?= HCC($Aviso['Titulo']) ?></h6>
-                            <div class="ConsultaPadresAvisoFecha"><i class="fa-regular fa-clock"></i><?= HCC(date('d/m/Y H:i', strtotime($Aviso['FechaCreacion']))) ?></div>
+                            <div class="ConsultaPadresAvisoFecha"><i class="fa-regular fa-clock" aria-hidden="true"></i><?= HCC(date('d/m/Y H:i', strtotime($Aviso['FechaCreacion']))) ?></div>
                             <p><?= nl2br(HCC($Aviso['Mensaje'])) ?></p>
                         </div>
                     </article>
@@ -153,7 +153,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                 <p class="text-muted mb-4">Escribe el nombre completo y selecciona etapa académica, grupo y turno. No se muestran listas completas por privacidad.</p>
 
                 <?php if($Error): ?>
-                    <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2"></i><?= HCC($Error) ?></div>
+                    <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i><?= HCC($Error) ?></div>
                 <?php endif; ?>
 
                 <form method="POST" autocomplete="off">
@@ -205,7 +205,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <button type="submit" id="BtnConsultaPublicaCalificacionesVerdeMetalico" class="BtnPrincipal BtnConsultaPublicaVerdeMetalico mt-4"><span class="SgceColorIcon" aria-hidden="true">⭐</span>CONSULTAR CALIFICACIONES</button>
                 </form>
 
-                <div class="AvisoPrivacidad mt-4"><i class="fa-solid fa-shield-halved me-2"></i>Por seguridad, la consulta requiere coincidencia exacta; no muestra listas completas ni permite navegar alumnos.</div>
+                <div class="AvisoPrivacidad mt-4"><i class="fa-solid fa-shield-halved me-2" aria-hidden="true"></i>Por seguridad, la consulta requiere coincidencia exacta; no muestra listas completas ni permite navegar alumnos.</div>
             </div>
         </div>
 
@@ -220,7 +220,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     </div>
 
                     <div class="mb-4">
-                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2"></i><?= HCC($Resultado['Alumno']) ?></h5>
+                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2" aria-hidden="true"></i><?= HCC($Resultado['Alumno']) ?></h5>
                         <div class="text-muted fw-semibold"><?= !empty($Resultado['Programa']) ? HCC($Resultado['Programa']) . ' · ' : '' ?><?= HCC($Resultado['Grado']) ?> "<?= HCC($Resultado['Grupo']) ?>" · <?= HCC($Resultado['Turno']) ?> · <?= HCC($Resultado['Ciclo']['Nombre'] ?? 'SIN CICLO ACTIVO') ?></div>
                     </div>
 
@@ -233,12 +233,12 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <div class="ConsultaPublicActions mt-4">
                         <form method="GET" action="ExportarBoletaPublica.php" target="_blank" rel="noopener noreferrer">
                             <input type="hidden" name="ConsultaToken" value="<?= HCC($ConsultaToken) ?>">
-                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf"></i>DESCARGAR BOLETA PDF</button>
+                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>DESCARGAR BOLETA PDF</button>
                         </form>
                     </div>
 
                     <div class="ConsultaDetalleTable mt-4">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-table-list"></i>Calificaciones por materia</h4><span><?= count($Resultado['Filas']) ?> materias</span></div>
+                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-table-list" aria-hidden="true"></i>Calificaciones por materia</h4><span><?= count($Resultado['Filas']) ?> materias</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0 ConsultaCalificacionesTable">
                                 <thead>
@@ -259,7 +259,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                                         </tr>
                                     <?php endforeach; ?>
                                     <?php if(empty($Resultado['Filas'])): ?>
-                                        <tr><td colspan="<?= 2 + count($Resultado['Periodos']) ?>"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info"></i><span>Sin materias o calificaciones capturadas en el ciclo activo.</span></div></td></tr>
+                                        <tr><td colspan="<?= 2 + count($Resultado['Periodos']) ?>"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin materias o calificaciones capturadas en el ciclo activo.</span></div></td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>

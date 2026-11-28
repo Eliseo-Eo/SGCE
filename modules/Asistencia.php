@@ -15,6 +15,7 @@ $PuedeHistorico = SgcePuedeCorregirAsistenciaHistorica($UserSession);
 $FechaConsulta = trim((string)($_GET['Fecha'] ?? ($_POST['Fecha'] ?? $Hoy)));
 if (!SgceFechaYmdValida($FechaConsulta)) { $FechaConsulta = $Hoy; }
 if (!$PuedeHistorico && $FechaConsulta !== $Hoy) { $FechaConsulta = $Hoy; }
+if ($FechaConsulta > $Hoy) { $FechaConsulta = $Hoy; }
 
 $AsignacionId = (int)($_GET['id'] ?? ($_GET['AsignacionId'] ?? ($_POST['asignacion_id'] ?? 0)));
 if ($AsignacionId <= 0) { SgceSalirConError('Asignación inválida.', 400); }
@@ -33,7 +34,18 @@ if (!$InfoClase) {
 
 $CicloClaseId = (int)$InfoClase['CicloId'];
 if (!empty($InfoClase['FechaInicio']) && !empty($InfoClase['FechaFin']) && ($FechaConsulta < $InfoClase['FechaInicio'] || $FechaConsulta > $InfoClase['FechaFin'])) {
-    SgceSalirConError('La fecha seleccionada no pertenece al ciclo escolar de esta asignación. Revisa el ciclo activo, la fecha inicial y la fecha final del ciclo.', 400);
+    $FechaInicioFormato = !empty($InfoClase['FechaInicio'])
+        ? date('d/m/Y', strtotime($InfoClase['FechaInicio'])) : 'sin definir';
+    $FechaFinFormato = !empty($InfoClase['FechaFin'])
+        ? date('d/m/Y', strtotime($InfoClase['FechaFin'])) : 'sin definir';
+    SgceSalirConError(
+        'La fecha ' . date('d/m/Y', strtotime($FechaConsulta)) .
+        ' está fuera del ciclo escolar activo (' .
+        $FechaInicioFormato . ' al ' . $FechaFinFormato . '). ' .
+        'Si necesitas registrar fuera de esas fechas, pide al administrador ' .
+        'que ajuste las fechas del ciclo en Configuración.',
+        400
+    );
 }
 
 if (SgceTieneRol($UserSession, ['maestro']) && (int)$UserSession['Id'] !== (int)$InfoClase['MaestroId']) { SgceSalirConError('Acceso denegado.', 403); }

@@ -42,10 +42,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                 <section class="DashboardAccessPanel">
                     <div class="DashboardSectionHeader">
                         <div>
-                            <span class="DashboardSectionKicker"><i class="fa-solid fa-grip"></i> Accesos rápidos</span>
+                            <span class="DashboardSectionKicker"><i class="fa-solid fa-grip" aria-hidden="true"></i> Accesos rápidos</span>
                             <h2>Panel principal</h2>
                         </div>
-                        <span class="DashboardMiniBadge"><?= $EsAdmin ? '16 módulos' : '10 módulos' ?></span>
+                        <span class="DashboardMiniBadge"><?= $EsAdmin ? '17 módulos' : '10 módulos' ?></span>
                     </div>
 
                     <div class="DashboardModuleGridPro ModulosRecomendados">
@@ -102,6 +102,13 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <span>Reportes</span>
                             <small>Centro</small>
                         </a>
+                        <?php if (SgcePuedeVerActividad($UserSession)): ?>
+                        <a href="ActividadAdmin.php" class="DashboardModuleCard DashboardModuleReportes">
+                            <span class="SgceColorIcon" aria-hidden="true">📡</span>
+                            <span>Actividad</span>
+                            <small>Uso y cumplimiento</small>
+                        </a>
+                        <?php endif; ?>
                         <a href="PlaneacionesAdmin.php" class="DashboardModuleCard DashboardModulePlaneaciones">
                             <span class="SgceColorIcon" aria-hidden="true">☁️</span>
                             <span>Planeaciones</span>
@@ -148,7 +155,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                 <section class="DashboardSummaryPanel">
                     <div class="DashboardSectionHeader">
                         <div>
-                            <span class="DashboardSectionKicker"><i class="fa-solid fa-chart-simple"></i> Monitoreo escolar</span>
+                            <span class="DashboardSectionKicker"><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Monitoreo escolar</span>
                             <h2>Resumen general</h2>
                         </div>
                         <span class="DashboardMiniBadge DashboardCycleBadge"><?= htmlspecialchars($DashboardCicloNombre, ENT_QUOTES, 'UTF-8') ?></span>
@@ -185,7 +192,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     <section class="card card-custom DashboardRiskPro">
                         <div class="DashboardRiskHeader">
                             <div>
-                                <span class="DashboardSectionKicker DashboardRiskKicker"><i class="fa-solid fa-triangle-exclamation"></i> Seguimiento preventivo</span>
+                                <span class="DashboardSectionKicker DashboardRiskKicker"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Seguimiento preventivo</span>
                                 <h2>Alumnos con mayor riesgo académico y de asistencia</h2>
                                 <p>
                                     El riesgo se calcula con faltas, retardos y promedio menor a 7 dentro del ciclo activo.

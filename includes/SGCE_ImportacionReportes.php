@@ -36,6 +36,6 @@ function SgceImportacionReporteBoton(): string {
     $Ruta = $_SESSION['SgceUltimoReporteImportacion'] ?? '';
     $Token = $_SESSION['SgceUltimoReporteImportacionToken'] ?? '';
     if ($Ruta === '' || $Token === '' || !is_file($Ruta)) { return ''; }
-    return '<a class="SgceImportReportLink" href="ExportarErroresImportacion.php?t=' . HGlobal($Token) . '"><i class="fa-solid fa-file-excel"></i> Descargar reporte de importación</a>';
+    return '<a class="SgceImportReportLink" href="ExportarErroresImportacion.php?t=' . HGlobal($Token) . '"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Descargar reporte de importación</a>';
 }
 

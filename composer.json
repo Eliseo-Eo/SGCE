@@ -1,13 +1,18 @@
 {
   "name": "cheosoft/sgce",
-  "description": "SGCE - Sistema Gestor de Control Escolar. Hardening de producción, respaldos firmados y consistencia operativa.",
+  "description": "SGCE - Sistema Gestor de Control Escolar. Edición de producción con preflight endurecido, respaldos firmados y validación operativa.",
   "type": "project",
   "license": "proprietary",
   "require": {
     "php": ">=8.1",
     "ext-pdo": "*",
     "ext-json": "*",
-    "ext-pdo_mysql": "*"
+    "ext-pdo_mysql": "*",
+    "ext-mbstring": "*",
+    "ext-zip": "*",
+    "ext-simplexml": "*",
+    "ext-fileinfo": "*",
+    "ext-iconv": "*"
   },
   "autoload": {
     "psr-4": {
@@ -26,9 +31,6 @@
   "minimum-stability": "stable",
   "prefer-stable": true,
   "suggest": {
-    "ext-zip": "Necesario para validar y leer archivos OOXML como XLSX, DOCX y PPTX.",
-    "ext-fileinfo": "Recomendado para validación MIME de archivos subidos.",
-    "ext-mbstring": "Recomendado para manejo robusto de texto UTF-8.",
     "ext-openssl": "Recomendado para seguridad y generación de tokens."
   }
 }

@@ -41,9 +41,29 @@ function SgceRegistrarErrorTecnico(string $Contexto, $Error = null, array $Datos
     return $Id;
 }
 
+function SgceDescartarSalidaParcial(): void {
+    // Si PHP mantiene buffers activos, un fatal durante el render no debe dejar
+    // etiquetas/atributos abiertos antes de la página de error. Se descartan
+    // únicamente buffers pendientes; nunca se intenta reescribir bytes ya enviados.
+    while (ob_get_level() > 0) {
+        if (!@ob_end_clean()) { break; }
+    }
+}
+
 function SgceMostrarErrorCliente(string $Codigo = ''): void {
-    if (!headers_sent()) { http_response_code(500); header('Content-Type: text/html; charset=utf-8'); }
+    $HeadersYaEnviados = headers_sent();
+    SgceDescartarSalidaParcial();
     $CodigoHtml = htmlspecialchars($Codigo, ENT_QUOTES, 'UTF-8');
+
+    if ($HeadersYaEnviados || headers_sent()) {
+        // Cuando la respuesta ya salió (por ejemplo una descarga), insertar otro
+        // documento HTML completo solo la corrompería más. Dejamos un marcador breve.
+        echo "\nSGCE: ocurrió un error interno" . ($Codigo !== '' ? ' [' . $Codigo . ']' : '') . ".\n";
+        return;
+    }
+
+    http_response_code(500);
+    header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGCE - Error</title><style nonce="' . (function_exists('SgceCspNonce') ? SgceCspNonce() : '') . '">body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f7fb;font-family:Segoe UI,Arial,sans-serif;color:#1f2937}.card{max-width:560px;background:#fff;padding:34px;border-radius:24px;box-shadow:0 22px 55px rgba(15,23,42,.12);border-top:5px solid #97051E}.icon{width:58px;height:58px;border-radius:18px;background:#fff1f2;color:#97051E;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900}.btn{display:inline-block;margin-top:18px;padding:12px 18px;border-radius:999px;background:#97051E;color:#fff;text-decoration:none;font-weight:800}.code{margin-top:14px;color:#64748b;font-size:13px}</style></head><body><main class="card"><div class="icon">!</div><h1>Algo no salió como se esperaba</h1><p>El sistema registró el detalle técnico para revisión. Intenta nuevamente o contacta al administrador del sistema.</p>' . ($CodigoHtml ? '<div class="code">Código de seguimiento: ' . $CodigoHtml . '</div>' : '') . '<a class="btn" href="index.php">Volver al inicio</a></main></body></html>';
 }
 
@@ -66,7 +86,7 @@ register_shutdown_function(function() {
     $Fatales = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR];
     if (!in_array($Error['type'], $Fatales, true)) { return; }
     $Id = SgceRegistrarErrorTecnico('ERROR_FATAL', $Error['message'] ?? 'Error fatal', ['archivo' => $Error['file'] ?? '', 'linea' => $Error['line'] ?? 0]);
-    if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    if (PHP_SAPI !== 'cli') {
         SgceMostrarErrorCliente($Id);
     }
 });

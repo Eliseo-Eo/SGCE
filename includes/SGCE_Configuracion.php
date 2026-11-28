@@ -9,10 +9,27 @@ function SgceConfiguracionDefault() {
         'MunicipioEstado' => '',
         'TelefonoEscuela' => '',
         'CorreoEscuela' => '',
+        'CorreoSistema' => 'relay@cheosoft.com',
+        'CorreoPruebaExitosaEn' => '',
         'LemaInstitucional' => '',
         'ColorInstitucional' => '#97051E',
         'SistemaNombre' => 'SGCE',
+        'VersionSistema' => defined('SGCE_VERSION') ? (string)SGCE_VERSION : '1.0.250',
         'UrlBaseSistema' => defined('SGCE_BASE_URL') ? SGCE_BASE_URL : '',
+        'CalendarioCalificacionesActivo' => '0',
+        'CalendarioCalificacionesJson' => '{}',
+        'RecordatoriosAcademicosActivos' => '0',
+        'RecordatoriosAcademicosDias' => '7,5,3,0',
+        'RecordatoriosUltimaEjecucionEn' => '',
+        'RecordatoriosUltimoResultadoJson' => '{}',
+        'CronRecordatoriosEstadoJson' => '{}',
+        'CronBackupDiarioEstadoJson' => '{}',
+        'CronMantenimientoEstadoJson' => '{}',
+        'CronBackupSemanalEstadoJson' => '{}',
+        'CronMetricasEstadoJson' => '{}',
+        'ActividadEnLineaMinutos' => '3',
+        'ActividadInactivaMinutos' => '10',
+        'MetricasRetencionDias' => '90',
         'ConsultaPublicaAsistenciaLimiteDetalle' => '600',
         'NombreOfertaAcademica' => '',
         'NivelEducativo' => 'SECUNDARIA',
@@ -317,4 +334,3 @@ function SgceSincronizarPeriodosCicloOferta(PDO $Pdo, int $CicloId, int $OfertaI
     }
     $Pdo->prepare('UPDATE PeriodosEvaluacion SET Activo = 0 WHERE CicloId = ? AND OfertaId = ? AND Orden > ?')->execute([$CicloId, $OfertaId, count($NombresPeriodos)]);
 }
-

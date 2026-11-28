@@ -118,7 +118,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                             <div class="SgceFilterBar SgceFilterBarGrupos">
                                 <div class="input-group input-group-sm search-container SgceFilterSearch">
-                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                     <input type="text" id="SearchGrupos" class="form-control" placeholder="Buscar grupo o turno...">
                                 </div>
 
@@ -143,9 +143,12 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <?php endforeach; ?>
                                 </select>
 
-                                <button type="button" class="SgceClearFiltersBtn" data-sgce-clear-filters="TableGrupos" title="Limpiar filtros">
-                                    <i class="fa-solid fa-eraser"></i><span>Limpiar</span>
-                                </button>
+                                <div class="SgceToolbarActions">
+                                    <button type="button" class="SgceClearFiltersBtn" data-sgce-clear-filters="TableGrupos" title="Limpiar filtros">
+                                        <i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span>
+                                    </button>
+                                    <?= SgceReporteBotones('grupos', [], 'TableGrupos') ?>
+                                </div>
                             </div>
                         </div>
 
@@ -180,10 +183,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td class="text-center">
                                             <div class="ExportIcons">
                                                 <a class="ExportIcon ExportExcel" target="_blank" rel="noopener noreferrer" title="Calificaciones del grupo en Excel" href="ExportarCalificaciones.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Excel">
-                                                    <i class="fa-solid fa-file-excel"></i><span class="ExportText">Excel</span>
+                                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
                                                 </a>
                                                 <a class="ExportIcon ExportPdf" target="_blank" rel="noopener noreferrer" title="Calificaciones del grupo en PDF" href="ExportarCalificaciones.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Pdf">
-                                                    <i class="fa-solid fa-file-pdf"></i><span class="ExportText">PDF</span>
+                                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
                                                 </a>
                                             </div>
                                         </td>
@@ -191,10 +194,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td class="text-center">
                                             <div class="ExportIcons">
                                                 <a class="ExportIcon ExportExcel ExportHoy" target="_blank" rel="noopener noreferrer" title="Asistencias de hoy del grupo en Excel" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Excel&Rango=Hoy">
-                                                    <i class="fa-solid fa-file-excel"></i><span class="ExportText">Excel</span>
+                                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
                                                 </a>
                                                 <a class="ExportIcon ExportPdf ExportHoy" target="_blank" rel="noopener noreferrer" title="Asistencias de hoy del grupo en PDF" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Pdf&Rango=Hoy">
-                                                    <i class="fa-solid fa-file-pdf"></i><span class="ExportText">PDF</span>
+                                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
                                                 </a>
                                             </div>
                                         </td>
@@ -202,10 +205,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td class="text-center">
                                             <div class="ExportIcons">
                                                 <a class="ExportIcon ExportExcel ExportTodas" target="_blank" rel="noopener noreferrer" title="Todas las asistencias del grupo en Excel" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Excel&Rango=Todas<?= $QueryCicloActivoAsistencia ?>">
-                                                    <i class="fa-solid fa-file-excel"></i><span class="ExportText">Excel</span>
+                                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
                                                 </a>
                                                 <a class="ExportIcon ExportPdf ExportTodas" target="_blank" rel="noopener noreferrer" title="Todas las asistencias del grupo en PDF" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Pdf&Rango=Todas<?= $QueryCicloActivoAsistencia ?>">
-                                                    <i class="fa-solid fa-file-pdf"></i><span class="ExportText">PDF</span>
+                                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
                                                 </a>
                                             </div>
                                         </td>
@@ -213,14 +216,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td class="text-center">
                                             <div class="AdminActions">
                                                 <button class="ActionBtn ActionEdit BtnGroupEdit" data-bs-toggle="modal" data-bs-target="#EG<?= (int)$G['Id'] ?>">
-                                                    <i class="fa-solid fa-pen-to-square"></i><span>Editar</span>
+                                                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
 
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="ELIMINAR GRUPO" data-sgce-confirm-subtitle="CATÁLOGO DE GRUPOS" data-sgce-confirm-message="¿DESEAS ELIMINAR ESTE GRUPO? SI TIENE DATOS RELACIONADOS, EL SISTEMA PUEDE IMPEDIRLO." data-sgce-confirm-detail="Si tiene datos relacionados, el sistema puede impedir la eliminación para proteger la información escolar." data-sgce-confirm-button="SÍ, ELIMINAR" data-sgce-confirm-loading="ELIMINANDO..." data-sgce-confirm-icon="fa-people-group">
                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="grupos">
                                                     <button type="submit" name="DelGrupo" value="<?= (int)$G['Id'] ?>" class="ActionBtn ActionDelete BtnGroupDelete">
-                                                        <i class="fa-solid fa-trash-can"></i><span>Eliminar</span>
+                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                                     </button>
                                                 </form>
                                             </div>
@@ -288,7 +291,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <?php endforeach; ?>
                                     </select>
 
-                                    <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
+                                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
 
                                 </div>
                             </form>

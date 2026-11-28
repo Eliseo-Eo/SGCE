@@ -7,6 +7,8 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $CicloActivoUsuariosId = (int)($CicloActivoUsuarios['Id'] ?? 0);
     $Mensaje = trim((string)($_GET['M'] ?? ''));
     $Error = '';
+    $AccesoTemporal = $_SESSION['SgceAccesoTemporal'] ?? null;
+    unset($_SESSION['SgceAccesoTemporal']);
 
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -52,7 +54,9 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
 
                     $Stmt = $Pdo->prepare("
                         UPDATE Usuarios
-                        SET Password = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ?, Activo = 1, SessionToken = NULL, SessionTokenExpira = NULL
+                        SET Password = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ?, Activo = 1,
+                            Correo = NULL, CorreoPendiente = NULL, CorreoVerificadoEn = NULL,
+                            DebeCompletarCuenta = 1, PasswordCambiadaEn = NOW(), SessionToken = NULL, SessionTokenExpira = NULL
                         WHERE Id = ?
                     " );
                     $Stmt->execute([SgcePasswordHash($Password), $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol, $UsuarioExistenteId]);
@@ -61,7 +65,7 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                     exit;
                 }
 
-                $Stmt = $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol, Activo, SessionToken) VALUES (?, ?, ?, ?, ?, 1, NULL)");
+                $Stmt = $Pdo->prepare("INSERT INTO Usuarios (Username, Password, NombreCompleto, NombreBusqueda, Rol, Activo, DebeCompletarCuenta, PasswordCambiadaEn, SessionToken) VALUES (?, ?, ?, ?, ?, 1, 1, NOW(), NULL)");
                 $Stmt->execute([$Username, SgcePasswordHash($Password), $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol]);
                 RegistrarBitacora($Pdo, $UserSession, 'CREAR_USUARIO', 'Usuarios', (int)$Pdo->lastInsertId(), 'ALTA DE USUARIO CON ROL: ' . strtoupper($Rol));
                 header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario creado correctamente'));
@@ -72,17 +76,11 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $Id = (int)($_POST['Id'] ?? 0);
                 $NombreCompleto = SgceNormalizarTextoUsuarios($_POST['NombreCompleto'] ?? '');
                 $Username = trim((string)($_POST['Username'] ?? ''));
-                $Password = (string)($_POST['Password'] ?? '');
                 $Rol = SgceNormalizarRolSistema($_POST['Rol'] ?? '');
                 $Activo = isset($_POST['Activo']) ? 1 : 0;
 
                 if ($Id <= 0 || $NombreCompleto === '' || SgceLongitudTexto($NombreCompleto) > 140 || $Username === '' || !SgceValidarRolUsuario($Rol, $Roles)) {
                     throw new Exception('Datos incompletos o rol inválido. El nombre no debe superar 140 caracteres.');
-                }
-
-                if ($Password !== '') {
-                    $ValidacionPassword = SgceValidarPasswordFuerte($Password);
-                    if ($ValidacionPassword !== true) { throw new Exception($ValidacionPassword); }
                 }
 
                 if (!preg_match('/^[a-zA-Z0-9._@-]{3,80}$/', $Username)) {
@@ -116,19 +114,29 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                     throw new Exception('Ya existe otro usuario con ese nombre de acceso.');
                 }
 
-                $DebeCerrarSesiones = ($Password !== '')
-                    || ((string)$Actual['Username'] !== $Username)
+                $DebeCerrarSesiones = ((string)$Actual['Username'] !== $Username)
                     || ((string)$Actual['Rol'] !== $Rol)
                     || ($Activo === 0);
                 $SessionSql = $DebeCerrarSesiones ? ', SessionToken = NULL, SessionTokenExpira = NULL' : '';
-                $PasswordSql = $Password !== '' ? ', Password = ?' : '';
-                $Params = [$Username, $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol, $Activo];
-                if ($Password !== '') { $Params[] = SgcePasswordHash($Password); }
-                $Params[] = $Id;
-                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Username = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ?, Activo = ? $PasswordSql $SessionSql WHERE Id = ?");
+                $Params = [$Username, $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol, $Activo, $Id];
+                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Username = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ?, Activo = ? $SessionSql WHERE Id = ?");
                 $Stmt->execute($Params);
+                if ($DebeCerrarSesiones && SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
                 RegistrarBitacora($Pdo, $UserSession, 'EDITAR_USUARIO', 'Usuarios', $Id, 'EDICIÓN DE USUARIO. ROL: ' . strtoupper($Rol));
                 header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario actualizado correctamente'));
+                exit;
+            }
+
+            if ($Accion === 'ReiniciarAcceso') {
+                $Id = (int)($_POST['Id'] ?? 0);
+                if (!SgceCuentaSeguridadEsquemaDisponible($Pdo)) { throw new Exception('Primero aplica la actualización de seguridad de cuentas.'); }
+                $ResultadoReset = SgceCuentaReiniciarAccesoAdmin($Pdo, $UserSession, $Id);
+                $_SESSION['SgceAccesoTemporal'] = [
+                    'Username' => (string)$ResultadoReset['Usuario']['Username'],
+                    'NombreCompleto' => (string)$ResultadoReset['Usuario']['NombreCompleto'],
+                    'PasswordTemporal' => (string)$ResultadoReset['PasswordTemporal'],
+                ];
+                header('Location: UsuariosAdmin.php?M=' . urlencode('Acceso reiniciado. Entrega la contraseña temporal al usuario; se mostrará una sola vez.'));
                 exit;
             }
 
@@ -147,7 +155,8 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
 
                 $Stmt = $Pdo->prepare("UPDATE Usuarios SET Activo = 0, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ?");
                 $Stmt->execute([$Id]);
-                RegistrarBitacora($Pdo, $UserSession, 'DESACTIVAR_USUARIO', 'Usuarios', $Id, 'USUARIO DESACTIVADO DESDE MÓDULO DE USUARIOS');
+                if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
+                RegistrarBitacora($Pdo, $UserSession, 'DESACTIVAR_USUARIO', 'Usuarios', $Id, 'USUARIO DESACTIVADO; SESIÓN Y ENLACES DE SEGURIDAD INVALIDADOS');
                 header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario desactivado correctamente'));
                 exit;
             }
@@ -179,7 +188,8 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     if ($FiltroEstado === 'activos') { $Where[] = 'Activo = 1'; }
     elseif ($FiltroEstado === 'inactivos') { $Where[] = 'Activo = 0'; }
     if ($Buscar !== '') {
-        $Where[] = '(NombreCompleto LIKE ? OR Username LIKE ?)';
+        $Where[] = '(NombreCompleto LIKE ? OR Username LIKE ? OR Correo LIKE ?)';
+        $Params[] = '%' . $Buscar . '%';
         $Params[] = '%' . $Buscar . '%';
         $Params[] = '%' . $Buscar . '%';
     }
@@ -189,16 +199,22 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $StmtTotal->execute($Params);
     $TotalUsuarios = (int)$StmtTotal->fetchColumn();
 
-    $Stmt = $Pdo->prepare("SELECT Id, Username, NombreCompleto, Rol, Activo FROM Usuarios $WhereSql ORDER BY Activo DESC, FIELD(Rol,'admin','administrativo','maestro'), NombreCompleto ASC LIMIT $Limit OFFSET $Offset");
+    $Stmt = $Pdo->prepare("SELECT Id, Username, NombreCompleto, Rol, Activo, Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta FROM Usuarios $WhereSql ORDER BY Activo DESC, FIELD(Rol,'admin','administrativo','maestro'), NombreCompleto ASC LIMIT $Limit OFFSET $Offset");
     $Stmt->execute($Params);
     $Usuarios = $Stmt->fetchAll();
 
     $Stats = [];
-    foreach ($Roles as $Key => $Label) {
-        $St = $Pdo->prepare("SELECT COUNT(*) FROM Usuarios WHERE Rol = ? AND Activo = 1");
-        $St->execute([$Key]);
-        $Stats[$Key] = (int)$St->fetchColumn();
+    $StmtStats = $Pdo->prepare("
+        SELECT Rol, COUNT(*) AS Total
+        FROM Usuarios
+        WHERE Activo = 1 AND Rol IN ('admin','administrativo','maestro')
+        GROUP BY Rol
+    ");
+    $StmtStats->execute();
+    $StatsRaw = $StmtStats->fetchAll(PDO::FETCH_KEY_PAIR);
+    foreach (array_keys($Roles) as $Key) {
+        $Stats[$Key] = (int)($StatsRaw[$Key] ?? 0);
     }
 
-    return compact('Roles', 'CicloActivoUsuarios', 'CicloActivoUsuariosId', 'Mensaje', 'Error', 'FiltroRol', 'FiltroEstado', 'Buscar', 'Pagina', 'PorPagina', 'Offset', 'Limit', 'TotalUsuarios', 'Usuarios', 'Stats');
+    return compact('Roles', 'CicloActivoUsuarios', 'CicloActivoUsuariosId', 'Mensaje', 'Error', 'AccesoTemporal', 'FiltroRol', 'FiltroEstado', 'Buscar', 'Pagina', 'PorPagina', 'Offset', 'Limit', 'TotalUsuarios', 'Usuarios', 'Stats');
 }

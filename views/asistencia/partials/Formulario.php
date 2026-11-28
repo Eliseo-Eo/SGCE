@@ -93,7 +93,7 @@
                     <div class="modal-content SgceConductaModalContent">
                         <div class="modal-header SgceConductaModalHeader">
                             <div class="SgceConductaModalTitleWrap">
-                                <div class="SgceConductaModalIcon" aria-hidden="true"><i class="fa-solid fa-user-shield"></i></div>
+                                <div class="SgceConductaModalIcon" aria-hidden="true"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></div>
                                 <div class="SgceConductaModalTitleText">
                                     <h5 class="modal-title" id="ModalConductaPaseListaTitulo">Reporte de conducta</h5>
                                     <div class="SgceConductaModalSubtitulo">Control de conducta y disciplina</div>
@@ -111,7 +111,7 @@
                             </div>
                             <label class="SgceConductaPadreBox mb-3" for="ModalConductaVisiblePadre">
                                 <input type="checkbox" id="ModalConductaVisiblePadre" value="1">
-                                <span class="SgceConductaPadreIcon" aria-hidden="true"><i class="fa-solid fa-eye-slash"></i></span>
+                                <span class="SgceConductaPadreIcon" aria-hidden="true"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></span>
                                 <span class="SgceConductaPadreText">
                                     <strong>Visible para padres al validarse</strong>
                                     <small>El padre/tutor lo verá solo cuando administración lo valide o cierre el seguimiento.</small>

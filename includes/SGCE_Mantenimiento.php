@@ -77,6 +77,15 @@ function SgceMantenimientoLimpiarIntentosSeguridad(PDO $Pdo, int $Dias = 30): in
     return (int)$Stmt->rowCount();
 }
 
+function SgceMantenimientoLimpiarTokensCuenta(PDO $Pdo, int $DiasUsados = 7): int {
+    if (!SgceDbTablaExiste($Pdo, 'UsuariosTokensSeguridad')) { return 0; }
+    $DiasUsados = max(1, min(90, $DiasUsados));
+    $Stmt = $Pdo->prepare("DELETE FROM UsuariosTokensSeguridad WHERE ExpiraEn < NOW() OR (UsadoEn IS NOT NULL AND UsadoEn < DATE_SUB(NOW(), INTERVAL ? DAY))");
+    $Stmt->bindValue(1, $DiasUsados, PDO::PARAM_INT);
+    $Stmt->execute();
+    return (int)$Stmt->rowCount();
+}
+
 function SgceMantenimientoLimpiarBloqueosExpirados(PDO $Pdo): int {
     $Stmt = $Pdo->prepare("DELETE FROM IntentosSeguridad WHERE BloqueadoHasta IS NOT NULL AND BloqueadoHasta < NOW()");
     $Stmt->execute();
@@ -103,6 +112,28 @@ function SgceMantenimientoLimpiarRespaldosTemporales(int $Dias = 7): int {
     return $Eliminados;
 }
 
+
+
+function SgceMantenimientoCerrarProrrogasPlaneaciones(PDO $Pdo): int {
+    if (!SgceDbTablaExiste($Pdo, 'PlaneacionesProrrogas')) { return 0; }
+    $Stmt = $Pdo->prepare("UPDATE PlaneacionesProrrogas SET Activo = 0 WHERE Activo = 1 AND FechaLimite < NOW()");
+    $Stmt->execute();
+    return (int)$Stmt->rowCount();
+}
+
+
+function SgceMantenimientoLimpiarPreviasAsignaciones(int $Horas = 2): int {
+    $Horas = max(1, min(72, $Horas));
+    $Dir = dirname(__DIR__) . '/storage/tmp_uploads/import_assignments';
+    if (!is_dir($Dir)) { return 0; }
+    $Limite = time() - ($Horas * 3600);
+    $Eliminados = 0;
+    foreach (glob(rtrim($Dir, '/\\') . DIRECTORY_SEPARATOR . 'previa_*.json') ?: [] as $Archivo) {
+        if (is_file($Archivo) && (int)@filemtime($Archivo) < $Limite && @unlink($Archivo)) { $Eliminados++; }
+    }
+    return $Eliminados;
+}
+
 function SgceMantenimientoDiario(PDO $Pdo, array $Opciones = []): array {
     $DiasBitacora = (int)($Opciones['DiasBitacora'] ?? 365);
     $DiasIntentos = (int)($Opciones['DiasIntentos'] ?? 30);
@@ -111,9 +142,13 @@ function SgceMantenimientoDiario(PDO $Pdo, array $Opciones = []): array {
         'BitacoraArchivada' => SgceBitacoraArchivarAntigua($Pdo, $DiasBitacora),
         'AsistenciasArchivadas' => SgceAsistenciasArchivarCiclosCerrados($Pdo),
         'SesionesExpiradasLimpiadas' => SgceMantenimientoLimpiarSesionesExpiradas($Pdo),
+        'SesionesActividadExpiradas' => function_exists('SgceActividadCerrarExpiradas') ? SgceActividadCerrarExpiradas($Pdo, 10) : 0,
         'IntentosSeguridadLimpiados' => SgceMantenimientoLimpiarIntentosSeguridad($Pdo, $DiasIntentos),
         'BloqueosExpiradosLimpiados' => SgceMantenimientoLimpiarBloqueosExpirados($Pdo),
+        'TokensCuentaEliminados' => SgceMantenimientoLimpiarTokensCuenta($Pdo, 7),
+        'ProrrogasPlaneacionesCerradas' => SgceMantenimientoCerrarProrrogasPlaneaciones($Pdo),
         'RespaldosTemporalesEliminados' => SgceMantenimientoLimpiarRespaldosTemporales($DiasRespaldosTemporales),
+        'PreviasAsignacionesEliminadas' => SgceMantenimientoLimpiarPreviasAsignaciones(2),
         'Fecha' => date('Y-m-d H:i:s'),
     ];
 }

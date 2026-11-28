@@ -7,6 +7,28 @@ function SgceLayoutFaviconTags(): string {
            "    <link rel=\"apple-touch-icon\" href=\"assets/media/img/favicon.png\">";
 }
 
+
+function SgceLayoutPreloadTags(): string {
+    $Recursos = [
+        ['assets/vendor/poppins/5.0.8/files/poppins-latin-400-normal.woff2', 'font', 'font/woff2'],
+        ['assets/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2', 'font', 'font/woff2'],
+    ];
+    $Tags = [];
+    foreach ($Recursos as $Recurso) {
+        [$Ruta, $As, $Tipo] = $Recurso;
+        $Url = htmlspecialchars(SgceAssetUrl($Ruta), ENT_QUOTES, 'UTF-8');
+        $Tags[] = '<link rel="preload" href="' . $Url . '" as="' . $As . '" type="' . $Tipo . '" crossorigin>';
+    }
+    return implode("\n", $Tags);
+}
+
+function SgceLayoutMetaDescription(string $Descripcion = ''): string {
+    $Texto = trim($Descripcion) !== ''
+        ? trim($Descripcion)
+        : 'Sistema Gestor de Control Escolar para administración escolar, asistencia, calificaciones, reportes y seguimiento académico.';
+    return '<meta name="description" content="' . htmlspecialchars($Texto, ENT_QUOTES, 'UTF-8') . '">';
+}
+
 function SgceLayoutCdnCssTags(bool $ConBootstrap = true, bool $ConFontAwesome = true, bool $ConPoppins = true): string {
     $Tags = [];
     if ($ConBootstrap) { $Tags[] = SgceCss('assets/vendor/bootstrap/5.3.3/css/bootstrap.min.css'); }
@@ -83,6 +105,10 @@ function SgceLayoutCssConsolidationMap(): array {
         'assets/css/sgce-buttons.css' => 'assets/css/sgce-bundle.min.css',
         'assets/css/sgce-soft-motion.css' => 'assets/css/sgce-bundle.min.css',
         'assets/css/usuarios-botones-metalicos.css' => 'assets/css/sgce-admin-bundle.min.css',
+        // Capas visuales históricas consolidadas en el Design System canónico.
+        'assets/css/sgce-admin-v227.css' => 'assets/css/sgce-design-system.css',
+        'assets/css/sgce-admin-v228.css' => 'assets/css/sgce-design-system.css',
+        'assets/css/sgce-ux-v229.css' => 'assets/css/sgce-design-system.css',
     ];
 }
 
@@ -133,6 +159,7 @@ function SgceLayoutResponsiveCssList(): array {
 function SgceLayoutAdminCssList(): array {
     return [
         'assets/css/sgce-admin-bundle.min.css',
+        'assets/css/sgce-reporting-ui.css',
     ];
 }
 
@@ -150,12 +177,17 @@ function SgceLayoutHeadBase(string $Titulo, PDO $Pdo, array $CssExtra = []): str
     $Html = [];
     $Html[] = '<meta charset="UTF-8">';
     $Html[] = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+    $Html[] = SgceLayoutMetaDescription();
     $Html[] = SgceLayoutFaviconTags();
+    $Html[] = SgceLayoutPreloadTags();
     $Html[] = '<title>' . $TituloSeguro . '</title>';
     $Html[] = SgceLayoutCdnCssTags();
     $Html[] = SgceLayoutBaseCss($Pdo);
     $Html[] = SgceLayoutCssTags($CssExtraNormalizado);
     $Html[] = SgceLayoutResponsiveCss();
+    // Sistema de diseño canónico y ajustes consolidados de producción.
+    $Html[] = SgceLayoutCssTags(['assets/css/sgce-design-system.css']);
+    $Html[] = SgceLayoutCssTags(['assets/css/sgce-release.css']);
     return implode("\n", array_filter($Html, static fn($Linea) => trim((string)$Linea) !== ''));
 }
 
@@ -172,7 +204,9 @@ function SgceLayoutSharedJsList(): array {
         'assets/js/shared/responsive-tables.js',
         'assets/js/shared/maestro-empty-state.js',
         'assets/js/shared/csrf.js',
+        'assets/js/shared/actividad.js',
         'assets/js/shared/autosubmit.js',
+        'assets/js/shared/file-picker.js',
     ];
 }
 
@@ -180,6 +214,7 @@ function SgceLayoutSharedJs(array $JsModulo = [], bool $ConBootstrap = true, boo
     $Html = [];
     if ($ConBootstrap) { $Html[] = SgceLayoutCdnJsTags(true); }
     if ($ConCsrf) { $Html[] = SgceLayoutCsrfScript(); }
+    if (function_exists('SgceActividadMarcadorHtml')) { $Html[] = SgceActividadMarcadorHtml(); }
     $Html[] = SgceLayoutJsTags(array_merge(SgceLayoutSharedJsList(), $JsModulo));
     return implode("\n", array_filter($Html, static fn($Linea) => trim((string)$Linea) !== ''));
 }
@@ -194,6 +229,7 @@ function SgceLayoutAdminApplicationList(): array {
         'assets/js/admin/AdminSearchableSelects.js',
         'assets/js/admin/AdminClientPagination.js',
         'assets/js/admin/AdminServerFilters.js',
+        'assets/js/admin/AdminReportExports.js',
     ];
 }
 

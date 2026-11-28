@@ -50,3 +50,14 @@ function SgceValidarImportacionAlumnosPrevia(array $Filas, bool $TieneGrupoDesti
     if (SgceImportacionColumnasConDato($Data) < $Minimo) { return 'Selecciona un grupo destino o usa un archivo de alumnos con formato: ' . $Formato . '. Revisa la fila ' . $Fila . '.'; }
     return '';
 }
+
+
+function SgceValidarImportacionAsignacionesPrevia(array $Filas): string {
+    [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoAsignacion');
+    if (!$Data) { return 'El archivo de asignaciones no contiene registros para importar. Usa el formato requerido: USUARIO, DOCENTE, MATERIA, GRADO, GRUPO, TURNO.'; }
+    $FilaVisual = $Fila + 1;
+    if (SgceImportacionColumnasConDato($Data) < 6) { return 'El archivo de asignaciones debe tener 6 columnas: USUARIO, DOCENTE, MATERIA, GRADO, GRUPO, TURNO. Revisa la fila ' . $FilaVisual . '.'; }
+    $Extra = array_slice($Data, 6);
+    if (count(array_filter($Extra, static fn($V) => trim((string)$V) !== '')) > 0) { return 'El archivo de asignaciones contiene columnas adicionales. Usa exactamente: USUARIO, DOCENTE, MATERIA, GRADO, GRUPO, TURNO. Revisa la fila ' . $FilaVisual . '.'; }
+    return '';
+}

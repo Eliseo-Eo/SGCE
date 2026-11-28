@@ -1,0 +1,25 @@
+# Configuración y claves de cada instalación
+database.local.php
+backup_signing.local.php
+backup_signing.key
+.env
+.env.*
+!.env.example
+
+# Datos de trabajo. Conserva los directorios y sus archivos de protección.
+/storage/**/*
+!/storage/**/
+!/storage/**/.htaccess
+!/storage/**/index.html
+/storage/keys/
+
+# Respaldos, instaladores empaquetados y temporales
+*.bak
+*.backup
+*.log
+*.token
+*.tmp
+*.zip
+*.sql
+!/install/SGCE.sql
+!/install/migrations/**/*.sql

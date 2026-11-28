@@ -57,6 +57,9 @@ function SgcePrepararDirectoriosSeguros() {
             defined('SGCE_BACKUP_DIR') ? SGCE_BACKUP_DIR : $Raiz . '/storage/backups',
             defined('SGCE_LOG_DIR') ? SGCE_LOG_DIR : $Raiz . '/storage/logs',
             defined('SGCE_PLANEACIONES_DIR') ? SGCE_PLANEACIONES_DIR : $Raiz . '/storage/planeaciones',
+            $Raiz . '/storage/tmp_uploads',
+            $Raiz . '/storage/tmp_uploads/import_reports',
+            $Raiz . '/storage/tmp_uploads/import_assignments',
             $Raiz . '/config',
             $Raiz . '/includes',
             $Raiz . '/modules',
@@ -196,7 +199,9 @@ function SgceValidarArchivoPlaneacion($Archivo) {
     $Max = 25 * 1024 * 1024;
     if ((int)($Archivo['size'] ?? 0) <= 0 || (int)$Archivo['size'] > $Max) { return 'El archivo no debe superar 25 MB.'; }
 
-    $Nombre = (string)($Archivo['name'] ?? '');
+    $Nombre = trim((string)($Archivo['name'] ?? ''));
+    $LongitudNombre = function_exists('mb_strlen') ? mb_strlen($Nombre, 'UTF-8') : strlen($Nombre);
+    if ($Nombre === '' || $LongitudNombre > 255) { return 'El nombre del archivo es inválido o demasiado largo.'; }
     $Ext = strtolower(pathinfo($Nombre, PATHINFO_EXTENSION));
     if (!in_array($Ext, SgceExtensionesPlaneacionPermitidas(), true)) { return 'Formato no permitido. Usa PDF, Word, Excel o PowerPoint.'; }
 
@@ -267,6 +272,10 @@ function SgceCrearRespaldoSql($Pdo, $RutaArchivo, $SoloDatos = false) {
             $Create = $Pdo->query('SHOW CREATE TABLE ' . $TablaSql)->fetch(PDO::FETCH_ASSOC);
             $CreateSql = $Create['Create Table'] ?? array_values($Create)[1];
             fwrite($Handle, "DROP TABLE IF EXISTS {$TablaSql};\n" . $CreateSql . ";\n\n");
+        }
+        if ($Tabla === 'UsuariosTokensSeguridad') {
+            fwrite($Handle, "-- Datos omitidos por seguridad: los enlaces de activación/recuperación no se respaldan.\n\n");
+            continue;
         }
         $Columnas = SgceColumnasInsertablesBackup($Pdo, $Tabla);
         if (!$Columnas) { continue; }
@@ -495,3 +504,32 @@ function SgceFirmaArchivoRespaldoValida(string $RutaArchivo): bool {
     }
 }
 
+
+/** Convierte rutas de documentos de planeaciones a una representación portable. */
+function SgceRutaPlaneacionRelativa(string $Ruta): string {
+    $Ruta = trim($Ruta);
+    if ($Ruta === '') { return ''; }
+    $Base = realpath(SgceCarpetaPlaneaciones());
+    $Real = realpath($Ruta);
+    if ($Base && $Real) {
+        $BaseSeguro = rtrim($Base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        if (strpos($Real, $BaseSeguro) === 0) {
+            return str_replace(DIRECTORY_SEPARATOR, '/', substr($Real, strlen($BaseSeguro)));
+        }
+    }
+    return $Ruta;
+}
+
+function SgceResolverRutaPlaneacion(string $RutaGuardada): ?string {
+    $RutaGuardada = trim($RutaGuardada);
+    if ($RutaGuardada === '' || strpos($RutaGuardada, "\0") !== false) { return null; }
+    $Base = realpath(SgceCarpetaPlaneaciones());
+    if (!$Base) { return null; }
+    $BaseSeguro = rtrim($Base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+    $EsAbsoluta = str_starts_with($RutaGuardada, DIRECTORY_SEPARATOR) || preg_match('/^[A-Za-z]:[\\\\\/]/', $RutaGuardada) === 1;
+    $Candidato = $EsAbsoluta ? $RutaGuardada : $BaseSeguro . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ltrim($RutaGuardada, '/\\'));
+    $Real = realpath($Candidato);
+    if (!$Real || strpos($Real, $BaseSeguro) !== 0 || !is_file($Real)) { return null; }
+    return $Real;
+}

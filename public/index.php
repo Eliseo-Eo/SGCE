@@ -2,9 +2,13 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once dirname(__DIR__) . '/config/Conexion.php';
 
-$UsuarioActivo = VerificarSesionCookie($Pdo);
+$UsuarioActivo = VerificarSesionCookie($Pdo, true);
 
 if ($UsuarioActivo) {
+    if (function_exists('SgceCuentaRequiereActivacion') && SgceCuentaRequiereActivacion($UsuarioActivo)) {
+        header('Location: ActivarCuenta.php');
+        exit;
+    }
     if (SgceTieneRol($UsuarioActivo, ['maestro'])) {
         header('Location: Maestro.php');
         exit;
@@ -25,15 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     RequerirCsrfPost();
 
     $Username = trim((string)($_POST['Username'] ?? ''));
+    $Ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     $Password = (string)($_POST['Password'] ?? '');
 
     if (!empty($Username) && !empty($Password)) {
 
-        if (!RateLimitDisponible($Pdo, 'login', $Username)) {
+        if (!RateLimitDisponible($Pdo, 'login', $Username) ||
+            !RateLimitDisponible($Pdo, 'login_ip', $Ip, 20, 15)) {
             $Error = 'Demasiados intentos. Espera 15 minutos e intenta nuevamente.';
         } else {
 
-        $Stmt = $Pdo->prepare('SELECT Id, Username, Password, NombreCompleto, Rol FROM Usuarios WHERE Username = ? AND Activo = 1 LIMIT 1');
+        $TieneSeguridadCuentaLogin = function_exists('SgceCuentaSeguridadEsquemaDisponible') && SgceCuentaSeguridadEsquemaDisponible($Pdo);
+        $CamposCuentaLogin = $TieneSeguridadCuentaLogin ? ', Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta, PasswordCambiadaEn' : '';
+        $Stmt = $Pdo->prepare('SELECT Id, Username, Password, NombreCompleto, Rol' . $CamposCuentaLogin . ' FROM Usuarios WHERE Username = ? AND Activo = 1 LIMIT 1');
         $Stmt->execute([$Username]);
 
         $User = $Stmt->fetch();
@@ -64,6 +72,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             $Stmt->execute([$TokenHash, $User['Id']]);
 
+            if (function_exists('SgceActividadIniciarSesion')) {
+                SgceActividadIniciarSesion($Pdo, (int)$User['Id'], $TokenHash, 'index.php');
+            }
+
             setcookie('AuthToken', $Token, [
                 'expires' => time() + 86400,
                 'path' => SgceCookiePath(),
@@ -76,7 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             RegistrarBitacora($Pdo, $User, 'INICIO_SESION', 'Usuarios', $User['Id'], 'USUARIO INICIÓ SESIÓN');
 
             $RolDestino = SgceNormalizarRolSistema($User['Rol'] ?? '');
-            if ($RolDestino === 'maestro') {
+            if ($TieneSeguridadCuentaLogin && (int)($User['DebeCompletarCuenta'] ?? 0) === 1) {
+                header('Location: ActivarCuenta.php');
+            } elseif ($RolDestino === 'maestro') {
                 header('Location: Maestro.php');
             } elseif (in_array($RolDestino, ['admin', 'administrativo'], true)) {
                 header('Location: Admin.php?Tab=inicio');
@@ -89,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         } else {
 
             RateLimitRegistrarFallo($Pdo, 'login', $Username, 5, 15);
+            RateLimitRegistrarFallo($Pdo, 'login_ip', $Ip, 20, 15);
             $Error = 'Usuario o contraseña incorrectos';
 
         }
@@ -101,14 +116,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <html lang="es">
 
 <head>
-<?= SgceLayoutHeadBase($NombreEscuelaLogin . ' | Sistema escolar', $Pdo) ?>
+<?= SgceLayoutHeadBase($NombreEscuelaLogin . ' | Sistema escolar', $Pdo, ['assets/css/cuenta-seguridad.css']) ?>
 </head>
 
 <body class="LoginPage">
 
 <div class="Overlay"></div>
 
-<div class="ContainerPrincipal">
+<main id="contenido-principal" class="ContainerPrincipal">
 
     <div class="GridLogin">
 
@@ -230,7 +245,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 <div class="AlertError">
 
-                    <i class="fa-solid fa-circle-exclamation me-2"></i>
+                    <i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i>
 
                     <?= HGlobal($Error) ?>
 
@@ -293,7 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                             title="MOSTRAR U OCULTAR CONTRASEÑA"
                             aria-label="MOSTRAR U OCULTAR CONTRASEÑA"
                         >
-                            <i class="fa-solid fa-eye"></i>
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>
 
                     </div>
@@ -307,6 +322,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     ACCEDER AL SISTEMA
 
                 </button>
+
+                <div class="text-center mt-3">
+                    <a href="RecuperarPassword.php" class="SgceLoginRecoveryLink"><i class="fa-solid fa-key me-1" aria-hidden="true"></i> ¿Olvidaste tu contraseña?</a>
+                </div>
 
             </form>
 
@@ -333,7 +352,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     </div>
 
-</div>
+</main>
 
 
 

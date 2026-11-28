@@ -20,7 +20,7 @@ function EsFilaTituloImportacion($Data) {
     $PrimerValor = $Claves[0] ?? '';
 
     if (count($Claves) === 1 && in_array($PrimerValor, [
-        'DOCENTES', 'MAESTROS', 'GRUPOS', 'GRADO Y GRUPO', 'MATERIAS', 'ASIGNATURAS', 'ALUMNOS', 'PADRON DE ALUMNOS', 'RESUMEN', 'HORAS POR GRUPO'
+        'DOCENTES', 'MAESTROS', 'GRUPOS', 'GRADO Y GRUPO', 'MATERIAS', 'ASIGNATURAS', 'ALUMNOS', 'PADRON DE ALUMNOS', 'ASIGNACIONES', 'CARGA ACADEMICA', 'CARGAS ACADEMICAS', 'RESUMEN', 'HORAS POR GRUPO'
     ], true)) {
         return true;
     }
@@ -58,6 +58,24 @@ function EsEncabezadoDocente($Data) {
     $Segundo = SgceNormalizarMayusculas($Data[1] ?? '');
     return in_array($Primero, ['NOMBRE', 'NOMBRE COMPLETO', 'DOCENTE', 'MAESTRO'], true)
         || in_array($Segundo, ['USUARIO', 'USERNAME'], true);
+}
+
+
+
+function EsEncabezadoAsignacion($Data) {
+    if (EsFilaTituloImportacion($Data)) { return true; }
+    $Primero = SgceNormalizarMayusculas($Data[0] ?? '');
+    $Segundo = SgceNormalizarMayusculas($Data[1] ?? '');
+    $Tercero = SgceNormalizarMayusculas($Data[2] ?? '');
+    $Cuarto = SgceNormalizarMayusculas($Data[3] ?? '');
+    $Quinto = SgceNormalizarMayusculas($Data[4] ?? '');
+    $Sexto = SgceNormalizarMayusculas($Data[5] ?? '');
+    return in_array($Primero, ['USUARIO', 'USERNAME'], true)
+        || in_array($Segundo, ['DOCENTE', 'MAESTRO', 'NOMBRE', 'NOMBRE COMPLETO'], true)
+        || in_array($Tercero, ['MATERIA', 'ASIGNATURA'], true)
+        || in_array($Cuarto, ['GRADO', 'AÑO', 'ETAPA', 'SEMESTRE', 'CUATRIMESTRE'], true)
+        || in_array($Quinto, ['GRUPO', 'GRUPOS'], true)
+        || in_array($Sexto, ['TURNO', 'TURNOS'], true);
 }
 
 function EsEncabezadoGrupo($Data) {
