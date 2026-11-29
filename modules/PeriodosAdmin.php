@@ -26,78 +26,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: PeriodosAdmin.php'); exit;
     }
 
-    if (isset($_POST['GuardarAjustesCalendario'])) {
-        try {
-            $CalendarioActivo = isset($_POST['CalendarioCalificacionesActivo']) ? '1' : '0';
-            SgceGuardarConfiguracion($Pdo, [
-                'CalendarioCalificacionesActivo'=>$CalendarioActivo,
-            ]);
-            RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_CALENDARIO_ACADEMICO', 'ConfiguracionSistema', null, 'CALIFICACIONES=' . $CalendarioActivo);
-            $_SESSION['MensajePeriodos'] = 'Configuración del calendario académico guardada correctamente.';
-        } catch (Throwable $E) {
-            $_SESSION['MensajePeriodos'] = 'No se pudo activar la configuración: ' . $E->getMessage();
-        }
-        header('Location: PeriodosAdmin.php');
-        exit;
-    }
-
-    if (isset($_POST['GuardarVentanaCalificaciones'])) {
-        $PeriodoVentanaId = (int)($_POST['PeriodoId'] ?? 0);
-        $CicloVentanaId = (int)($_POST['CicloId'] ?? 0);
-        $OfertaVentanaId = (int)($_POST['OfertaId'] ?? 0);
-        try {
-            SgceCalificacionesVentanaGuardar(
-                $Pdo, $CicloVentanaId, $OfertaVentanaId, $PeriodoVentanaId,
-                trim((string)($_POST['FechaApertura'] ?? '')),
-                trim((string)($_POST['FechaCierre'] ?? '')),
-                (int)$UserSession['Id']
-            );
-            RegistrarBitacora($Pdo, $UserSession, 'GUARDAR_VENTANA_CALIFICACIONES', 'PeriodosEvaluacion', $PeriodoVentanaId, 'VENTANA DE CAPTURA ACTUALIZADA');
-            $_SESSION['MensajePeriodos'] = 'Ventana de calificaciones guardada correctamente.';
-        } catch (Throwable $E) {
-            $_SESSION['MensajePeriodos'] = 'No se pudo guardar la ventana: ' . $E->getMessage();
-        }
-        header('Location: PeriodosAdmin.php');
-        exit;
-    }
-
-    if (isset($_POST['EliminarVentanaCalificaciones'])) {
-        $PeriodoVentanaId = (int)($_POST['PeriodoId'] ?? 0);
-        try {
-            SgceCalificacionesVentanaEliminar($Pdo, (int)($_POST['CicloId'] ?? 0), (int)($_POST['OfertaId'] ?? 0), $PeriodoVentanaId);
-            RegistrarBitacora($Pdo, $UserSession, 'ELIMINAR_VENTANA_CALIFICACIONES', 'PeriodosEvaluacion', $PeriodoVentanaId, 'VENTANA DE CAPTURA ELIMINADA');
-            $_SESSION['MensajePeriodos'] = 'Ventana eliminada. El periodo quedará bloqueado si el control está activo.';
-        } catch (Throwable $E) {
-            $_SESSION['MensajePeriodos'] = 'No se pudo eliminar la ventana: ' . $E->getMessage();
-        }
-        header('Location: PeriodosAdmin.php');
-        exit;
-    }
-
     if (isset($_POST['AltaCiclo'])) {
         $Nombre = trim((string)($_POST['Nombre'] ?? ''));
         $FechaInicio = trim((string)($_POST['FechaInicio'] ?? ''));
         $FechaFin = trim((string)($_POST['FechaFin'] ?? ''));
         $Activo = isset($_POST['Activo']) ? 1 : 0;
 
-        if ($Nombre !== '' && SgceFechaYmdValida($FechaInicio) && SgceFechaYmdValida($FechaFin)) {
+        if ($Nombre !== '' && SgceFechaYmdValida($FechaInicio) && SgceFechaYmdValida($FechaFin) && $FechaFin >= $FechaInicio) {
             try {
                 $CicloActivoAnterior = SgceCicloActivo($Pdo);
                 $CicloActivoAnteriorId = (int)($CicloActivoAnterior['Id'] ?? 0);
                 $Pdo->beginTransaction();
-                $Stmt = $Pdo->prepare("
-                INSERT INTO CiclosEscolares (Nombre, FechaInicio, FechaFin, Activo)
-                VALUES (?, ?, ?, 0)
-                ON DUPLICATE KEY UPDATE
-                    FechaInicio = VALUES(FechaInicio),
-                    FechaFin = VALUES(FechaFin)
-            ");
-            $Stmt->execute([$Nombre, $FechaInicio, $FechaFin]);
-                $NuevoCicloId = (int)$Pdo->lastInsertId();
-                if ($NuevoCicloId <= 0) {
-                    $StmtCicloBuscar = $Pdo->prepare('SELECT Id FROM CiclosEscolares WHERE Nombre = ? LIMIT 1');
-                    $StmtCicloBuscar->execute([$Nombre]);
-                    $NuevoCicloId = (int)$StmtCicloBuscar->fetchColumn();
+                $NuevoCicloId = (int)($_POST['EditarCiclo'] ?? 0);
+                if ($NuevoCicloId) {
+                    $Buscar = $Pdo->prepare('SELECT Activo FROM CiclosEscolares WHERE Id = ? FOR UPDATE');
+                    $Buscar->execute([$NuevoCicloId]);
+                    $Estado = $Buscar->fetchColumn();
+                    if ($Estado === false) { throw new RuntimeException('El ciclo ya no existe.'); }
+                    if ($Estado) { $Activo = 1; }
+                    $Stmt = $Pdo->prepare('UPDATE CiclosEscolares SET Nombre=?, FechaInicio=?, FechaFin=? WHERE Id=?');
+                    $Stmt->execute([$Nombre, $FechaInicio, $FechaFin, $NuevoCicloId]);
+                } else {
+                    $Stmt = $Pdo->prepare('INSERT INTO CiclosEscolares (Nombre, FechaInicio, FechaFin, Activo) VALUES (?, ?, ?, 0)');
+                    $Stmt->execute([$Nombre, $FechaInicio, $FechaFin]);
+                    $NuevoCicloId = (int)$Pdo->lastInsertId();
                 }
                 $PeriodosCopiadosTexto = '';
                 if ($Activo === 1 && $NuevoCicloId > 0) {
@@ -120,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['MensajePeriodos'] = 'No se pudo guardar el ciclo escolar: ' . $E->getMessage();
             }
         } else {
-            $_SESSION['MensajePeriodos'] = 'Datos de ciclo inválidos.';
+            $_SESSION['MensajePeriodos'] = 'Revisa el nombre y las fechas. El fin del ciclo debe ser igual o posterior al inicio.';
         }
 
         header('Location: PeriodosAdmin.php');
@@ -130,33 +82,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['AltaPeriodo'])) {
         $CicloId = (int)($_POST['CicloId'] ?? 0);
         $OfertaId = (int)($_POST['OfertaId'] ?? 0);
-        if ($OfertaId <= 0) { $Oferta = SgceOfertaActiva($Pdo); $OfertaId = (int)($Oferta['Id'] ?? 0); }
+        if ($OfertaId <= 0 && empty($_POST['EditarPeriodo'])) { $Oferta = SgceOfertaActiva($Pdo); $OfertaId = (int)($Oferta['Id'] ?? 0); }
         $NombrePeriodo = function_exists('mb_strtoupper') ? mb_strtoupper(trim((string)($_POST['NombrePeriodo'] ?? '')), 'UTF-8') : strtoupper(trim((string)($_POST['NombrePeriodo'] ?? '')));
         $OrdenRaw = trim((string)($_POST['OrdenPeriodo'] ?? ''));
-        if ($OrdenRaw === '') {
-            $StmtOrdenAutomatico = $Pdo->prepare('SELECT COALESCE(MAX(Orden), 0) + 1 FROM PeriodosEvaluacion WHERE CicloId = ? AND OfertaId = ?');
-            $StmtOrdenAutomatico->execute([$CicloId, $OfertaId]);
-            $Orden = (int)$StmtOrdenAutomatico->fetchColumn();
-        } else {
-            $Orden = (int)$OrdenRaw;
-        }
-        $Orden = max(1, min(12, $Orden));
-        $Activo = isset($_POST['ActivoPeriodo']) ? 1 : 0;
-
-        if ($CicloId > 0 && $OfertaId > 0 && $NombrePeriodo !== '' && mb_strlen($NombrePeriodo, 'UTF-8') <= 80 && SgceValidarParcial($Orden)) {
-            if (SgceCicloOfertaTieneCalificaciones($Pdo, $CicloId, $OfertaId)) {
-                $_SESSION['MensajePeriodos'] = 'No se puede modificar la estructura de periodos porque ya existen calificaciones en ese ciclo y oferta educativa.';
-                header('Location: PeriodosAdmin.php');
-                exit;
+        $PeriodoId = (int)($_POST['EditarPeriodo'] ?? 0);
+        try {
+            $Pdo->beginTransaction();
+            if ($PeriodoId) {
+                $Buscar = $Pdo->prepare('SELECT CicloId, OfertaId FROM PeriodosEvaluacion WHERE Id=? FOR UPDATE');
+                $Buscar->execute([$PeriodoId]);
+                $Origen = $Buscar->fetch();
+                if (!$Origen) { throw new RuntimeException('El periodo ya no existe.'); }
+                $CicloId = (int)$Origen['CicloId'];
+                $OfertaId = (int)$Origen['OfertaId'];
             }
-            $Stmt = $Pdo->prepare("INSERT INTO PeriodosEvaluacion (CicloId, OfertaId, Nombre, Orden, Activo)
-                VALUES (?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE Nombre = VALUES(Nombre), Activo = VALUES(Activo)");
-            $Stmt->execute([$CicloId, $OfertaId, $NombrePeriodo, $Orden, $Activo]);
-            RegistrarBitacora($Pdo, $UserSession, 'GUARDAR_PERIODO_EVALUACION', 'PeriodosEvaluacion', null, $NombrePeriodo);
+            if (!$CicloId || !$OfertaId || $NombrePeriodo === '' || mb_strlen($NombrePeriodo, 'UTF-8') > 80) {
+                throw new RuntimeException('Revisa el ciclo, la oferta y el nombre del periodo.');
+            }
+            if (SgceCicloOfertaTieneCalificaciones($Pdo, $CicloId, $OfertaId)) {
+                throw new RuntimeException('La estructura está protegida porque este ciclo y oferta ya tienen calificaciones.');
+            }
+            $Buscar = $Pdo->prepare('SELECT Orden FROM PeriodosEvaluacion WHERE CicloId=? AND OfertaId=? AND Id<>? ORDER BY Orden FOR UPDATE');
+            $Buscar->execute([$CicloId, $OfertaId, $PeriodoId]);
+            $Disponibles = array_diff(range(1, 12), $Buscar->fetchAll(PDO::FETCH_COLUMN));
+            if (!$Disponibles) { throw new RuntimeException('Ya hay 12 periodos registrados.'); }
+            $Orden = $OrdenRaw === '' ? min($Disponibles) : filter_var($OrdenRaw, FILTER_VALIDATE_INT);
+            if (!in_array($Orden, $Disponibles, true)) { throw new RuntimeException('Elige un orden disponible del 1 al 12.'); }
+            $Activo = isset($_POST['ActivoPeriodo']) ? 1 : 0;
+            if ($PeriodoId) {
+                $Stmt = $Pdo->prepare('UPDATE PeriodosEvaluacion SET Nombre=?, Orden=?, Activo=? WHERE Id=?');
+                $Stmt->execute([$NombrePeriodo, $Orden, $Activo, $PeriodoId]);
+            } else {
+                $Stmt = $Pdo->prepare('INSERT INTO PeriodosEvaluacion (CicloId, OfertaId, Nombre, Orden, Activo) VALUES (?, ?, ?, ?, ?)');
+                $Stmt->execute([$CicloId, $OfertaId, $NombrePeriodo, $Orden, $Activo]);
+                $PeriodoId = (int)$Pdo->lastInsertId();
+            }
+            RegistrarBitacora($Pdo, $UserSession, 'GUARDAR_PERIODO_EVALUACION', 'PeriodosEvaluacion', $PeriodoId, $NombrePeriodo);
+            $Pdo->commit();
             $_SESSION['MensajePeriodos'] = 'Periodo guardado correctamente.';
-        } else {
-            $_SESSION['MensajePeriodos'] = 'Datos de periodo inválidos.';
+        } catch (Throwable $E) {
+            if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+            $_SESSION['MensajePeriodos'] = $E instanceof PDOException ? 'No se pudo guardar. Comprueba que el nombre y el orden estén disponibles.' : $E->getMessage();
         }
 
         header('Location: PeriodosAdmin.php');
@@ -165,8 +131,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $CiclosTodos = $Pdo->query("SELECT Id, Nombre, FechaInicio, FechaFin, Activo, FechaCreacion FROM CiclosEscolares ORDER BY FechaInicio DESC, Id DESC")->fetchAll();
-$OfertaActivaPeriodos = SgceOfertaActiva($Pdo);
-$OfertasPeriodos = $Pdo->query("SELECT Id, Nombre FROM OfertasEducativas WHERE Activo = 1 ORDER BY Nombre ASC")->fetchAll();
+$CicloEdit = null;
+$PeriodoEdit = null;
+$Vigente = SgceCicloActivo($Pdo);
+foreach ($CiclosTodos as $Ciclo) {
+    if ((int)$Ciclo['Id'] === (int)($_GET['EditarCiclo'] ?? 0)) { $CicloEdit = $Ciclo; }
+}
+if (!empty($_GET['EditarPeriodo'])) {
+    $Buscar = $Pdo->prepare('SELECT * FROM PeriodosEvaluacion WHERE Id=?');
+    $Buscar->execute([(int)$_GET['EditarPeriodo']]);
+    $PeriodoEdit = $Buscar->fetch() ?: null;
+}
+$OfertasPeriodos = $Pdo->prepare("SELECT Id, Nombre FROM OfertasEducativas WHERE Activo = 1 OR Id = ? ORDER BY Nombre ASC");
+$OfertasPeriodos->execute([(int)($PeriodoEdit['OfertaId'] ?? 0)]);
+$OfertasPeriodos = $OfertasPeriodos->fetchAll();
 
 $PaginaCiclos = SgcePaginaActual('PagCiclos', 1);
 $PorPaginaCiclos = 4;
@@ -193,10 +171,10 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css']) ?>
+<?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css', 'assets/css/periodos-acciones.css']) ?>
 </head>
 <body>
-<div class="SgceModuleWrap SgcePeriodosWrap">
+<div id="PanelPeriodos" class="SgceModuleWrap SgcePeriodosWrap">
     <div class="Top SgcePeriodosHero">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>
@@ -219,7 +197,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                 <h2 id="TituloCalendarioAcademico">Calendario de calificaciones</h2>
                 <p>Define cuándo pueden capturar los docentes. El bloqueo se valida también en el servidor y no puede evadirse modificando la pantalla.</p>
             </div>
-            <span class="SgceCalendarPill <?= $CalendarioCalificacionesActivo ? 'IsOn' : 'IsOff' ?>"><?= $CalendarioCalificacionesActivo ? 'BLOQUEO ACTIVO' : 'BLOQUEO INACTIVO' ?></span>
+            <span class="SgceCalendarPill <?= $CalendarioCalificacionesActivo ? 'IsOn' : 'IsOff' ?>"><?= $CalendarioCalificacionesActivo ? 'Captura restringida por fechas' : 'Captura sin restricción de fechas' ?></span>
         </div>
 
         <form method="POST" class="SgceCalendarUnifiedForm">
@@ -245,7 +223,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
             <?php endforeach; ?>
             <?php if (!$PeriodosCalendario): ?><div class="SgceCalendarEmpty">Primero crea y activa el ciclo, la oferta y sus periodos de evaluación.</div><?php endif; ?>
         </div>
-        <?php if ($PeriodosCalendario): ?><div class="SgceCalendarUnifiedActions"><button class="btn BtnPeriodoVerdeMetalico" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar calendario y controles</button></div><?php endif; ?>
+        <?php if ($PeriodosCalendario): ?><div class="SgceCalendarUnifiedActions"><button class="SgceSemanticBtn PeriodoAccion Guardar" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar calendario y controles</button></div><?php endif; ?>
         </form>
     </section>
 
@@ -254,35 +232,40 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
             <div class="SgcePeriodCardTitle">
                 <span><span class="SgceColorIcon" aria-hidden="true">🗓️</span></span>
                 <div>
-                    <h2>Nuevo / editar ciclo</h2>
+                    <h2 id="formCiclo"><?= $CicloEdit ? 'Editar ciclo' : 'Nuevo ciclo' ?></h2>
                     <p>Registra el rango de fechas del ciclo escolar.</p>
                 </div>
             </div>
             <form method="POST" class="SgcePeriodForm">
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="AltaCiclo">
+                <?php if ($CicloEdit): ?><input type="hidden" name="EditarCiclo" value="<?= (int)$CicloEdit['Id'] ?>"><?php endif; ?>
 
                 <label class="SgceFieldLabel">Nombre del ciclo</label>
-                <input name="Nombre" class="form-control" placeholder="2026-2027" required>
+                <input name="Nombre" value="<?= HPeriodo($CicloEdit['Nombre'] ?? '') ?>" class="form-control" placeholder="2026-2027" required>
 
                 <div class="SgceTwoCols">
                     <div>
                         <label class="SgceFieldLabel">Inicio</label>
-                        <input type="date" name="FechaInicio" class="form-control" required>
+                        <input type="date" name="FechaInicio" value="<?= HPeriodo($CicloEdit['FechaInicio'] ?? '') ?>" class="form-control" required>
                     </div>
                     <div>
                         <label class="SgceFieldLabel">Fin</label>
-                        <input type="date" name="FechaFin" class="form-control" required>
+                        <input type="date" name="FechaFin" value="<?= HPeriodo($CicloEdit['FechaFin'] ?? '') ?>" class="form-control" required>
                     </div>
                 </div>
 
                 <label class="SgceSwitch">
-                    <input type="checkbox" name="Activo" checked>
+                    <input type="checkbox" name="Activo" <?= (!$CicloEdit || $CicloEdit['Activo']) ? 'checked' : '' ?> <?= !empty($CicloEdit['Activo']) ? 'disabled' : '' ?>>
                     <span></span>
                     <strong>Activo</strong>
                 </label>
 
-                <button id="BtnGuardarCicloVerdeMetalico" class="BtnPeriodoVerdeMetalico BtnVerdeMetalicoForzado w-100" type="submit"><span class="SgceColorIcon" aria-hidden="true">💾</span> Guardar ciclo</button>
+                <?php if ($Vigente): ?><small>El ciclo vigente es <?= HPeriodo($Vigente['Nombre']) ?>. Activar otro ciclo lo sustituye.</small><?php endif; ?>
+                <div class="AccionesFormularioPeriodo">
+                    <?php if ($CicloEdit): ?><a class="PeriodoAccion Cancelar" href="PeriodosAdmin.php#formCiclo"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar edición</a><?php endif; ?>
+                    <button class="SgceSemanticBtn PeriodoAccion Guardar" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar ciclo</button>
+                </div>
             </form>
         </article>
 
@@ -290,28 +273,29 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
             <div class="SgcePeriodCardTitle">
                 <span><span class="SgceColorIcon" aria-hidden="true">📚</span></span>
                 <div>
-                    <h2>Nuevo / editar periodo</h2>
+                    <h2 id="formPeriodo"><?= $PeriodoEdit ? 'Editar periodo' : 'Nuevo periodo' ?></h2>
                     <p>Define los periodos oficiales del ciclo escolar. Pueden ser 1 a 12 según la oferta educativa.</p>
                 </div>
             </div>
             <form method="POST" class="SgcePeriodForm">
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="AltaPeriodo">
+                <?php if ($PeriodoEdit): ?><input type="hidden" name="EditarPeriodo" value="<?= (int)$PeriodoEdit['Id'] ?>"><?php endif; ?>
 
                 <div class="SgcePeriodTopGrid">
                     <div>
                         <label class="SgceFieldLabel">Ciclo</label>
-                        <select name="CicloId" class="form-select" required>
+                        <select name="CicloId" <?= $PeriodoEdit ? 'disabled' : '' ?> class="form-select" required>
                             <?php foreach ($CiclosTodos as $C): ?>
-                                <option value="<?= (int)$C['Id'] ?>"><?= HPeriodo($C['Nombre']) ?></option>
+                                <option value="<?= (int)$C['Id'] ?>" <?= (int)($PeriodoEdit['CicloId'] ?? 0) === (int)$C['Id'] ? 'selected' : '' ?>><?= HPeriodo($C['Nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div>
                         <label class="SgceFieldLabel">Oferta</label>
-                        <select name="OfertaId" class="form-select" required>
+                        <select name="OfertaId" <?= $PeriodoEdit ? 'disabled' : '' ?> class="form-select" required>
                             <?php foreach ($OfertasPeriodos as $O): ?>
-                                <option value="<?= (int)$O['Id'] ?>"><?= HPeriodo($O['Nombre']) ?></option>
+                                <option value="<?= (int)$O['Id'] ?>" <?= (int)($PeriodoEdit['OfertaId'] ?? 0) === (int)$O['Id'] ? 'selected' : '' ?>><?= HPeriodo($O['Nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -320,22 +304,25 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                 <div class="SgcePeriodNameOrderGrid">
                     <div>
                         <label class="SgceFieldLabel">Nombre del periodo</label>
-                        <input name="NombrePeriodo" class="form-control InputUpper" placeholder="PARCIAL 1 / ORDINARIO" required maxlength="80">
+                        <input name="NombrePeriodo" value="<?= HPeriodo($PeriodoEdit['Nombre'] ?? '') ?>" class="form-control InputUpper" placeholder="PARCIAL 1 / ORDINARIO" required maxlength="80">
                     </div>
                     <div>
                         <label class="SgceFieldLabel">Orden</label>
-                        <input name="OrdenPeriodo" class="form-control InputDigits" placeholder="Automático" min="1" max="12" maxlength="2" inputmode="numeric">
+                        <input name="OrdenPeriodo" value="<?= HPeriodo($PeriodoEdit['Orden'] ?? '') ?>" class="form-control InputDigits" placeholder="Automático" min="1" max="12" maxlength="2" inputmode="numeric">
                         <small class="SgcePeriodAutoHint">Automático si lo dejas vacío.</small>
                     </div>
                 </div>
 
                 <label class="SgceSwitch">
-                    <input type="checkbox" name="ActivoPeriodo" checked>
+                    <input type="checkbox" name="ActivoPeriodo" <?= (!$PeriodoEdit || $PeriodoEdit['Activo']) ? 'checked' : '' ?>>
                     <span></span>
                     <strong>Activo</strong>
                 </label>
 
-                <button id="BtnGuardarPeriodoVerdeMetalico" class="BtnPeriodoVerdeMetalico BtnVerdeMetalicoForzado SgcePeriodSubmit" type="submit"><span class="SgceColorIcon" aria-hidden="true">➕</span> Guardar periodo</button>
+                <div class="AccionesFormularioPeriodo">
+                    <?php if ($PeriodoEdit): ?><a class="PeriodoAccion Cancelar" href="PeriodosAdmin.php#formPeriodo"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar edición</a><?php endif; ?>
+                    <button class="SgceSemanticBtn PeriodoAccion Guardar" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar periodo</button>
+                </div>
             </form>
         </article>
 
@@ -350,7 +337,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
             <div class="table-responsive SgcePeriodTableBox">
                 <table class="table align-middle SgcePeriodTable">
                     <thead>
-                        <tr><th>Ciclo</th><th>Fechas</th><th>Estado</th></tr>
+                        <tr><th>Ciclo</th><th>Fechas</th><th>Estado</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($Ciclos as $C): ?>
@@ -358,9 +345,10 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                                 <td><?= HPeriodo($C['Nombre']) ?></td>
                                 <td><?= HPeriodo($C['FechaInicio']) ?> a <?= HPeriodo($C['FechaFin']) ?></td>
                                 <td><span class="SgceStatusBadge <?= $C['Activo'] ? 'IsActive' : 'IsInactive' ?>"><?= $C['Activo'] ? 'ACTIVO' : 'INACTIVO' ?></span></td>
+                                <td><a class="PeriodoAccion Editar" href="?EditarCiclo=<?= (int)$C['Id'] ?>#formCiclo"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a></td>
                             </tr>
                         <?php endforeach; ?>
-                        <?php if (!$Ciclos): ?><tr><td colspan="3" class="text-center text-muted py-3">No hay ciclos registrados.</td></tr><?php endif; ?>
+                        <?php if (!$Ciclos): ?><tr><td colspan="4" class="text-center text-muted py-3">No hay ciclos registrados.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -378,7 +366,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
             <div class="table-responsive SgcePeriodTableBox">
                 <table class="table align-middle SgcePeriodTable">
                     <thead>
-                        <tr><th>Ciclo</th><th>Oferta</th><th>Periodo</th><th>Orden</th><th>Estado</th></tr>
+                        <tr><th>Ciclo</th><th>Oferta</th><th>Periodo</th><th>Orden</th><th>Estado</th><th>Acciones</th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($Periodos as $P): ?>
@@ -388,9 +376,10 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                                 <td><?= HPeriodo($P['Nombre']) ?></td>
                                 <td><?= (int)$P['Orden'] ?></td>
                                 <td><span class="SgceStatusBadge <?= $P['Activo'] ? 'IsActive' : 'IsInactive' ?>"><?= $P['Activo'] ? 'ACTIVO' : 'INACTIVO' ?></span></td>
+                                <td><?php if (SgceCicloOfertaTieneCalificaciones($Pdo, (int)$P['CicloId'], (int)$P['OfertaId'])): ?><small>Protegido por calificaciones</small><?php else: ?><a class="PeriodoAccion Editar" href="?EditarPeriodo=<?= (int)$P['Id'] ?>#formPeriodo"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a><?php endif; ?></td>
                             </tr>
                         <?php endforeach; ?>
-                        <?php if (!$Periodos): ?><tr><td colspan="5" class="text-center text-muted py-3">No hay periodos registrados.</td></tr><?php endif; ?>
+                        <?php if (!$Periodos): ?><tr><td colspan="6" class="text-center text-muted py-3">No hay periodos registrados.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
             </div>

@@ -69,8 +69,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     </select>
                                 </div>
 
-                                <button type="submit" id="BtnGuardarGrupoVerdeMetalico" class="BtnGrupoGuardarMetalico w-100">
-                                    <span class="SgceColorIcon" aria-hidden="true">✅</span> Guardar Grupo
+                                <button type="submit" id="BtnGuardarGrupoVerdeMetalico" class="SgceSemanticBtn SgceBtnSave w-100">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar Grupo</span>
                                 </button>
                             </form>
                         </div>
@@ -98,8 +98,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </div>
 
                                 <div class="SgceImportActions">
-<button type="submit" id="BtnImportarGrupoAzulMetalico" class="BtnGrupoImportarMetalico SgceImportMainBtn">
-                                        <span class="SgceColorIcon" aria-hidden="true">☁️</span> Cargar Archivo
+<button type="submit" id="BtnImportarGrupoAzulMetalico" class="SgceSemanticBtn SgceBtnUtility w-100">
+                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Cargar Archivo</span>
                                     </button>
                                 </div>
                             </form>
@@ -214,16 +214,16 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         </td>
 
                                         <td class="text-center">
-                                            <div class="AdminActions">
-                                                <button class="ActionBtn ActionEdit BtnGroupEdit" data-bs-toggle="modal" data-bs-target="#EG<?= (int)$G['Id'] ?>">
+                                            <div class="SgceAccionesFila">
+                                                <button type="button" class="SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EG<?= (int)$G['Id'] ?>">
                                                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
 
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="ELIMINAR GRUPO" data-sgce-confirm-subtitle="CATÁLOGO DE GRUPOS" data-sgce-confirm-message="¿DESEAS ELIMINAR ESTE GRUPO? SI TIENE DATOS RELACIONADOS, EL SISTEMA PUEDE IMPEDIRLO." data-sgce-confirm-detail="Si tiene datos relacionados, el sistema puede impedir la eliminación para proteger la información escolar." data-sgce-confirm-button="SÍ, ELIMINAR" data-sgce-confirm-loading="ELIMINANDO..." data-sgce-confirm-icon="fa-people-group">
                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="grupos">
-                                                    <button type="submit" name="DelGrupo" value="<?= (int)$G['Id'] ?>" class="ActionBtn ActionDelete BtnGroupDelete">
-                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
+                                                    <button type="submit" name="DelGrupo" value="<?= (int)$G['Id'] ?>" class="SgceAccionFila SgceAccionBaja">
+                                                        <i class="fa-solid fa-user-slash" aria-hidden="true"></i><span>Desactivar</span>
                                                     </button>
                                                 </form>
                                             </div>
@@ -240,15 +240,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                 </div>
 
                 <?php foreach($GruposTabla as $G): ?>
-                <div class="modal fade" id="EG<?= (int)$G['Id'] ?>" tabindex="-1">
-                    <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal fade MaestroEdicion" aria-label="Editar grupo" id="EG<?= (int)$G['Id'] ?>" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
+                            <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar grupo</h2></header>
 
                             <form method="POST">
                     <?php echo CampoCsrf(); ?>
                                 <div class="modal-body">
-
-                                    <h6 class="mb-3 border-bottom pb-2">Modificar Grupo</h6>
 
                                     <input type="hidden" name="EditGrupo">
                                     <input type="hidden" name="Tab" value="grupos">
@@ -285,14 +284,16 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                            pattern="^[A-Z]+$">
 
                                     <label class="small text-muted">Turno</label>
-                                    <select name="Turno" class="form-select form-select-sm mb-3" required>
+                                    <select name="Turno" class="form-select form-select-sm mb-2" required>
                                         <?php foreach($TurnosDisponiblesAdmin as $TurnoOpcion): ?>
                                             <option value="<?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?>" <?= strtoupper((string)$G['Turno']) === $TurnoOpcion ? 'selected' : '' ?>><?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?></option>
                                         <?php endforeach; ?>
                                     </select>
 
-                                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
-
+                                </div>
+                                <div class="MaestroPie">
+                                    <button type="button" class="SgceSemanticBtn SgceBtnCancel" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="SgceSemanticBtn SgceBtnEdit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Actualizar grupo</span></button>
                                 </div>
                             </form>
 

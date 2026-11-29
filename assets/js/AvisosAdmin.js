@@ -1,11 +1,18 @@
 document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.AlertAuto').forEach(function(Alerta) {
-        setTimeout(function() {
-            if (!Alerta) { return; }
-            Alerta.style.transition = 'opacity .4s ease, transform .4s ease';
-            Alerta.style.opacity = '0';
-            Alerta.style.transform = 'translateY(-10px)';
-            setTimeout(function() { Alerta.remove(); }, 450);
-        }, 4500);
-    });
+    const Publico = document.getElementById('CrearAvisoPublico');
+    const Destino = document.getElementById('AvisoDestinoPublicacion');
+    const Textos = {
+        TODOS: 'Se publicará para todos.',
+        MAESTROS: 'Se publicará para maestros.',
+        PADRES: 'Se publicará para padres.'
+    };
+
+    function MostrarDestino() {
+        Destino.textContent = Textos[Publico.value];
+        Destino.dataset.publico = Publico.value;
+    }
+
+    MostrarDestino();
+    Destino.hidden = false;
+    Publico.addEventListener('change', MostrarDestino);
 });

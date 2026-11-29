@@ -2,11 +2,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Avisos', $Pdo, [
-    'assets/css/admin-paginacion-busqueda.css',
-    'assets/css/avisos-botones-metalicos.css',
-    'assets/css/components/admin-table-layout.css',
-]) ?>
+<?= SgceLayoutHeadBase('SGCE | Avisos', $Pdo, ['assets/css/sgce-admin-bundle.min.css']) ?>
 </head>
 <body class="AvisosBody">
 
@@ -21,14 +17,14 @@
             </div>
         </div>
         <div class="SgceHeroActions">
-            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
+            <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </section>
 
     <?php if (isset($_SESSION['Mensaje'])): ?>
-        <div class="alert alert-<?= HAviso($_SESSION['MensajeTipo'] ?? 'success') ?> AlertAuto alert-dismissible fade show mb-4">
+        <div class="alert alert-<?= HGlobal($_SESSION['MensajeTipo'] ?? 'success') ?> alert-dismissible fade show mb-4">
             <i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>
-            <?= HAviso($_SESSION['Mensaje']) ?>
+            <?= HGlobal($_SESSION['Mensaje']) ?>
             <?php unset($_SESSION['Mensaje'], $_SESSION['MensajeTipo']); ?>
             <button class="btn-close" data-bs-dismiss="alert" type="button" aria-label="Cerrar"></button>
         </div>
@@ -48,19 +44,20 @@
                 <?php echo CampoCsrf(); ?>
                 <input type="hidden" name="CrearAviso" value="1">
 
-                <label>TÍTULO</label>
-                <input name="Titulo" class="form-control" required placeholder="TÍTULO DEL AVISO" autocomplete="off">
+                <label for="CrearAvisoTitulo">TÍTULO</label>
+                <input id="CrearAvisoTitulo" name="Titulo" maxlength="160" class="form-control" required placeholder="TÍTULO DEL AVISO" autocomplete="off">
 
-                <label>PÚBLICO</label>
-                <select name="Publico" class="form-select">
+                <label for="CrearAvisoPublico">PÚBLICO</label>
+                <select id="CrearAvisoPublico" name="Publico" class="form-select" data-sgce-searchable-select="1" data-sgce-select-mode="choice" data-sgce-searchable-fixed="1" data-sgce-select-palette="publico">
                     <option value="TODOS">TODOS</option>
                     <option value="MAESTROS">MAESTROS</option>
                     <option value="PADRES">PADRES</option>
                 </select>
 
-                <label>MENSAJE</label>
-                <textarea name="Mensaje" class="form-control" rows="6" required placeholder="ESCRIBE EL COMUNICADO"></textarea>
+                <label for="CrearAvisoMensaje">MENSAJE</label>
+                <textarea id="CrearAvisoMensaje" name="Mensaje" class="form-control" rows="6" required placeholder="ESCRIBE EL COMUNICADO"></textarea>
 
+                <p id="AvisoDestinoPublicacion" class="AvisoDestinoPublicacion" role="status" hidden></p>
                 <button type="submit" class="SgceSemanticBtn BtnAvisoPublicar">
                     <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
                     <span>PUBLICAR AVISO</span>
@@ -90,17 +87,17 @@
                         <?php foreach ($Avisos as $A): ?>
                             <?php $AvisoId = (int)$A['Id']; ?>
                             <tr>
-                                <td class="AvisoFecha"><?= HAviso(date('d/m/Y H:i', strtotime($A['FechaCreacion']))) ?></td>
-                                <td class="AvisoTituloTabla"><?= HAviso($A['Titulo']) ?></td>
+                                <td class="AvisoFecha"><?= HGlobal(date('d/m/Y H:i', strtotime($A['FechaCreacion']))) ?></td>
+                                <td class="AvisoTituloTabla"><?= HGlobal($A['Titulo']) ?></td>
                                 <td class="AvisoPublico">
-                                    <span class="BadgePublico" data-publico="<?= HAviso($A['Publico']) ?>"><?= HAviso($A['Publico']) ?></span>
+                                    <span class="BadgePublico" data-publico="<?= HGlobal($A['Publico']) ?>"><?= HGlobal($A['Publico']) ?></span>
                                 </td>
                                 <td>
-                                    <div class="AccionesAviso">
-                                        <button type="button" class="ActionBtn BtnAvisoEditar" data-bs-toggle="modal" data-bs-target="#ModalEditarAviso<?= $AvisoId ?>">
+                                    <div class="SgceAccionesFila">
+                                        <button type="button" class="SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#ModalEditarAviso<?= $AvisoId ?>">
                                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>EDITAR</span>
                                         </button>
-                                        <button type="button" class="ActionBtn BtnAvisoEliminar" data-bs-toggle="modal" data-bs-target="#ModalEliminarAviso<?= $AvisoId ?>">
+                                        <button type="button" class="SgceAccionFila SgceAccionBaja" data-bs-toggle="modal" data-bs-target="#ModalEliminarAviso<?= $AvisoId ?>">
                                             <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>ELIMINAR</span>
                                         </button>
                                     </div>
@@ -141,11 +138,11 @@
                 <div class="AvisoModalCampos">
                     <div class="AvisoModalCampo">
                         <label for="EditarAvisoTitulo<?= $AvisoId ?>">Título</label>
-                        <input id="EditarAvisoTitulo<?= $AvisoId ?>" name="Titulo" class="form-control" required value="<?= HAviso($A['Titulo']) ?>">
+                        <input id="EditarAvisoTitulo<?= $AvisoId ?>" name="Titulo" class="form-control" maxlength="160" required value="<?= HGlobal($A['Titulo']) ?>">
                     </div>
                     <div class="AvisoModalCampo">
                         <label for="EditarAvisoPublico<?= $AvisoId ?>">Público</label>
-                        <select id="EditarAvisoPublico<?= $AvisoId ?>" name="Publico" class="form-select">
+                        <select id="EditarAvisoPublico<?= $AvisoId ?>" name="Publico" class="form-select" data-sgce-searchable-select="1" data-sgce-select-mode="choice" data-sgce-searchable-fixed="1" data-sgce-select-palette="publico">
                             <option value="TODOS" <?= $A['Publico'] === 'TODOS' ? 'selected' : '' ?>>TODOS</option>
                             <option value="MAESTROS" <?= $A['Publico'] === 'MAESTROS' ? 'selected' : '' ?>>MAESTROS</option>
                             <option value="PADRES" <?= $A['Publico'] === 'PADRES' ? 'selected' : '' ?>>PADRES</option>
@@ -153,7 +150,7 @@
                     </div>
                     <div class="AvisoModalCampo">
                         <label for="EditarAvisoMensaje<?= $AvisoId ?>">Mensaje</label>
-                        <textarea id="EditarAvisoMensaje<?= $AvisoId ?>" name="Mensaje" class="form-control" rows="4" required><?= HAviso($A['Mensaje']) ?></textarea>
+                        <textarea id="EditarAvisoMensaje<?= $AvisoId ?>" name="Mensaje" class="form-control" rows="4" required><?= HGlobal($A['Mensaje']) ?></textarea>
                     </div>
                 </div>
             </div>
@@ -187,7 +184,7 @@
 
             <div class="modal-body AvisoModalBody">
                 <div id="DetalleEliminarAviso<?= $AvisoId ?>" class="AvisoModalDetalle">
-                    <strong class="AvisoModalNombre"><?= HAviso($A['Titulo']) ?></strong>
+                    <strong class="AvisoModalNombre"><?= HGlobal($A['Titulo']) ?></strong>
                     <p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p>
                 </div>
             </div>
@@ -208,6 +205,6 @@
     </div>
 </div>
 <?php endforeach; ?>
-<?= SgceLayoutSharedJs(['assets/js/AvisosAdmin.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/AvisosAdmin.js'], true, true) ?>
 </body>
 </html>

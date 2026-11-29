@@ -119,12 +119,11 @@ html body .SgceActivityPage .SgceHeroActions {
   align-items:center!important; justify-content:end!important; gap:10px!important; flex-wrap:nowrap!important;
 }
 html body .SgceActivityPage .SgceHeroActions > * { min-width:0; margin:0!important; }
-html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger,
-html body .SgceActivityPage .SgceHeroActions .SgceBtnVolverInicio {
+html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger {
   min-height:44px!important; padding:10px 16px!important; border-radius:999px!important;
   box-shadow:0 5px 12px rgba(15,23,42,.1)!important;
 }
-html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger { color:#fff!important; background:linear-gradient(135deg,#155e75,#0891b2)!important; border-color:#0e7490!important; }
+html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger { color:#4c1d95!important; background:#ede9fe!important; border-color:#c4b5fd!important; }
 html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh] { color:#fff!important; background:linear-gradient(135deg,#166534,#16a34a)!important; border-color:#15803d!important; }
 html body .SgceActivityPage .SgceActivityFilters { align-items:end!important; }
 html body .SgceActivityPage .SgceActivityFilters > .activity-actions {
@@ -749,6 +748,174 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear.SgceClearFiltersB
   }
 }
 
+/* Estándar visual compartido (basado en Avisos y Maestros):
+   - .SgceBtnVolverInicio: botón claro en el hero para regresar al inicio.
+   - .SgceSemanticBtn + variante plana: .SgceBtnSave (verde guardar/publicar), .SgceBtnEdit (azul actualizar), .SgceBtnUtility (azul importar), .SgceBtnCancel (rojo claro cancelar), .SgceBtnDanger (rojo claro eliminar/desactivar).
+   - .SgceAccionesFila > .SgceAccionFila + .SgceAccionEditar / .SgceAccionBaja: acciones planas de fila en tablas.
+   - #SgceConfirmModalGlobal: modal global de confirmación con botones planos. */
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 44px !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 10px 18px !important;
+  border: 1px solid #e5c8cd !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  background-image: none !important;
+  color: var(--SgceGuindaOscuro, #8f1d2c) !important;
+  box-shadow: none !important;
+  font-size: .8rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: normal !important;
+  text-transform: uppercase !important;
+  text-decoration: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_)::before,
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_)::after {
+  content: none !important;
+}
+
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_) i {
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: currentColor !important;
+  font-size: 1em !important;
+  box-shadow: none !important;
+}
+
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_):hover {
+  background: #fff5f6 !important;
+  background-image: none !important;
+  border-color: #d9a3ac !important;
+  color: var(--SgceGuindaOscuro, #8f1d2c) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_):focus-visible {
+  background: #fff !important;
+  background-image: none !important;
+  border-color: #e5c8cd !important;
+  color: var(--SgceGuindaOscuro, #8f1d2c) !important;
+  box-shadow: 0 0 0 3px rgba(143, 29, 44, .25) !important;
+  outline: none !important;
+  transform: none !important;
+}
+
+@media (max-width: 768px) {
+  html body :is(.SgceBtnVolverInicio, a.SgceBtnVolverInicio, button.SgceBtnVolverInicio):not(#_) {
+    padding: 10px 14px !important;
+    white-space: normal !important;
+  }
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnSave, .SgceSemanticBtn.SgceBtnEdit, .SgceSemanticBtn.SgceBtnUtility, .SgceSemanticBtn.SgceBtnCancel, .SgceSemanticBtn.SgceBtnDanger, .SgceModuleWrap button.SgceSemanticBtn:is(.SgceBtnSave, .SgceBtnEdit, .SgceBtnUtility, .SgceBtnCancel, .SgceBtnDanger)[type="submit"]) {
+  min-height: 44px !important;
+  padding: 7px 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--sgce-btn-borde) !important;
+  background: var(--sgce-btn-fondo) !important;
+  background-image: none !important;
+  color: var(--sgce-btn-texto) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-size: var(--sgce-text-sm) !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  text-transform: uppercase;
+  transform: none !important;
+}
+
+html body .SgceSemanticBtn:is(.SgceBtnSave, .SgceBtnEdit, .SgceBtnUtility, .SgceBtnCancel, .SgceBtnDanger) > :is(span, i) {
+  color: inherit !important;
+}
+
+html body .SgceSemanticBtn:is(.SgceBtnSave, .SgceBtnEdit, .SgceBtnUtility, .SgceBtnCancel, .SgceBtnDanger)::after {
+  content: none !important;
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnSave, .SgceModuleWrap button.SgceSemanticBtn.SgceBtnSave[type="submit"]) {
+  --sgce-btn-fondo: #dcfce7;
+  --sgce-btn-borde: #86efac;
+  --sgce-btn-texto: #166534;
+  --sgce-btn-hover: #bbf7d0;
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnEdit, .SgceSemanticBtn.SgceBtnUtility, .SgceModuleWrap button.SgceSemanticBtn:is(.SgceBtnEdit, .SgceBtnUtility)[type="submit"]) {
+  --sgce-btn-fondo: #eff6ff;
+  --sgce-btn-borde: #bfdbfe;
+  --sgce-btn-texto: #1e40af;
+  --sgce-btn-hover: #dbeafe;
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnCancel, .SgceSemanticBtn.SgceBtnDanger, .SgceModuleWrap button.SgceSemanticBtn:is(.SgceBtnCancel, .SgceBtnDanger)[type="submit"]) {
+  --sgce-btn-fondo: #fff1f2;
+  --sgce-btn-borde: #fecdd3;
+  --sgce-btn-texto: #9f1239;
+  --sgce-btn-hover: #ffe4e6;
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnSave, .SgceSemanticBtn.SgceBtnEdit, .SgceSemanticBtn.SgceBtnUtility, .SgceSemanticBtn.SgceBtnCancel, .SgceSemanticBtn.SgceBtnDanger, .SgceModuleWrap button.SgceSemanticBtn:is(.SgceBtnSave, .SgceBtnEdit, .SgceBtnUtility, .SgceBtnCancel, .SgceBtnDanger)[type="submit"]):hover {
+  background: var(--sgce-btn-hover) !important;
+  background-image: none !important;
+  color: var(--sgce-btn-texto) !important;
+  filter: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+html body :is(.SgceSemanticBtn.SgceBtnSave, .SgceSemanticBtn.SgceBtnEdit, .SgceSemanticBtn.SgceBtnUtility, .SgceSemanticBtn.SgceBtnCancel, .SgceSemanticBtn.SgceBtnDanger, .SgceModuleWrap button.SgceSemanticBtn:is(.SgceBtnSave, .SgceBtnEdit, .SgceBtnUtility, .SgceBtnCancel, .SgceBtnDanger)[type="submit"]):focus-visible {
+  background: var(--sgce-btn-fondo) !important;
+  background-image: none !important;
+  color: var(--sgce-btn-texto) !important;
+  transform: none !important;
+  box-shadow: none !important;
+  outline: 2px solid var(--sgce-btn-texto);
+  outline-offset: 2px;
+}
+
+html body.AvisosBody .AvisosForm {
+  display: flex;
+  flex-direction: column;
+}
+
+html body.AvisosBody .AvisosForm textarea.form-control {
+  flex: 1 0 auto;
+  min-height: 10rem;
+  resize: vertical;
+}
+
+html body.AvisosBody .AvisosForm .AvisoDestinoPublicacion {
+  margin: 0;
+  font-size: var(--sgce-text-sm);
+  font-weight: 650;
+  color: var(--aviso-publico-texto);
+}
+
+html body.AvisosBody .AvisosTable :is(.AvisoFecha, .AvisoTituloTabla) {
+  font-size: .875rem;
+  font-weight: 400 !important;
+}
+
+html body.AvisosBody .AvisosTable th {
+  font-weight: 600;
+}
+
 html body.AvisosBody .AvisosTable .AvisoPublico {
   text-align: center;
 }
@@ -761,21 +928,111 @@ html body.AvisosBody .AvisosTable .BadgePublico {
   padding: 0 8px;
   line-height: 1;
   white-space: nowrap;
+  background: var(--aviso-publico-fondo);
+  border-color: var(--aviso-publico-borde);
+  color: var(--aviso-publico-texto);
 }
 
-html body.AvisosBody .AvisosTable .BadgePublico[data-publico="TODOS"] {
-  background: #dcfce7;
-  border-color: #86efac;
-  color: #166534;
+html body.AvisosBody :is(.AvisosTable .BadgePublico, .AvisosForm .AvisoDestinoPublicacion, [data-sgce-select-palette="publico"] [data-sgce-option-value]) {
+  --aviso-publico-fondo: #eff6ff;
+  --aviso-publico-borde: #bfdbfe;
+  --aviso-publico-texto: #1d4ed8;
 }
 
-html body.AvisosBody .AvisosTable .BadgePublico[data-publico="PADRES"] {
-  background: #ffedd5;
-  border-color: #fdba74;
-  color: #9a3412;
+html body.AvisosBody .AvisosTable .BadgePublico[data-publico="TODOS"],
+html body.AvisosBody .AvisosForm .AvisoDestinoPublicacion[data-publico="TODOS"],
+html body.AvisosBody [data-sgce-select-palette="publico"] [data-sgce-option-value="TODOS"] {
+  --aviso-publico-fondo: #dcfce7;
+  --aviso-publico-borde: #86efac;
+  --aviso-publico-texto: #166534;
 }
 
-html body.AvisosBody .AvisosTable .AccionesAviso {
+html body.AvisosBody .AvisosTable .BadgePublico[data-publico="PADRES"],
+html body.AvisosBody .AvisosForm .AvisoDestinoPublicacion[data-publico="PADRES"],
+html body.AvisosBody [data-sgce-select-palette="publico"] [data-sgce-option-value="PADRES"] {
+  --aviso-publico-fondo: #ffedd5;
+  --aviso-publico-borde: #fdba74;
+  --aviso-publico-texto: #9a3412;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] :is(.SgceSearchableSelectButton, .SgceSearchableSelectOption) {
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectButton {
+  min-height: 44px;
+  border-color: #cbd5e1 !important;
+}
+
+html body.AvisosBody .AvisosForm [data-sgce-select-palette="publico"] .SgceSearchableSelectButton {
+  min-height: 54px;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectText {
+  padding: 5px 10px;
+  border: 1px solid var(--aviso-publico-borde);
+  border-radius: 999px;
+  background: var(--aviso-publico-fondo);
+  color: var(--aviso-publico-texto) !important;
+  font-weight: 800;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"].is-open .SgceSearchableSelectButton i {
+  transform: rotate(180deg);
+}
+
+html body.AvisosBody .SgceSearchableSelectPanel[data-sgce-select-palette="publico"] {
+  padding: 6px !important;
+  border: 1px solid #dce4ee !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, .12) !important;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectList {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 1px;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px !important;
+  padding: 7px 10px !important;
+  border-radius: 8px !important;
+  color: var(--aviso-publico-texto) !important;
+  font-weight: 800 !important;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectOption::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectOption:is(:hover, .is-selected) {
+  border-color: var(--aviso-publico-borde) !important;
+  background: var(--aviso-publico-fondo) !important;
+  color: var(--aviso-publico-texto) !important;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] .SgceSearchableSelectCheck {
+  margin-inline-start: auto;
+}
+
+html body.AvisosBody [data-sgce-select-palette="publico"] :is(.SgceSearchableSelectButton, .SgceSearchableSelectOption):focus-visible {
+  outline: 2px solid #1e40af;
+  outline-offset: -2px;
+}
+
+html body .SgceAccionesFila {
   display: flex !important;
   flex-wrap: nowrap !important;
   justify-content: center !important;
@@ -783,10 +1040,24 @@ html body.AvisosBody .AvisosTable .AccionesAviso {
   min-width: max-content;
 }
 
-html body.AvisosBody .AvisosTable .AccionesAviso .ActionBtn {
+html body .SgceAccionesFila .SgceAccionFila:not(#_) > :is(span,i) {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor;
+}
+html body .SgceAccionesFila .SgceAccionFila:not(#_) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  font-family: inherit;
+  font-size: .8rem;
+  text-transform: uppercase;
   width: auto !important;
   min-width: 6rem;
   min-height: 36px !important;
+}
+html body .SgceAccionesFila .SgceAccionFila:not(#_)::after {
+  content: none !important;
 }
 
 html body.AvisosBody .AvisoModal {
@@ -913,7 +1184,8 @@ html body.AvisosBody .AccionesModalAviso {
   margin: 0 auto;
 }
 
-html body.AvisosBody .AvisosForm .BtnAvisoPublicar {
+html body.AvisosBody .AvisosForm .BtnAvisoPublicar,
+#PanelPeriodos .PeriodoAccion.Guardar {
   width: 100%;
   --aviso-accion-borde: #86efac;
   --aviso-accion-fondo: #dcfce7;
@@ -921,6 +1193,7 @@ html body.AvisosBody .AvisosForm .BtnAvisoPublicar {
   --aviso-accion-hover: #bbf7d0;
 }
 
+#PanelPeriodos .PeriodoAccion:is(.Guardar, .Cancelar),
 html body.AvisosBody .AvisosForm .BtnAvisoPublicar,
 html body.AvisosBody .AccionesModalAviso .SgceSemanticBtn {
   min-height: 44px !important;
@@ -929,17 +1202,26 @@ html body.AvisosBody .AccionesModalAviso .SgceSemanticBtn {
   text-align: center;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar) {
+html body.AvisosBody :is(.AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar),
+html body .SgceAccionesFila .SgceAccionFila:not(#_),
+#PanelPeriodos .PeriodoAccion:is(.Guardar, .Cancelar) {
   padding: 7px 10px !important;
   border-radius: 8px !important;
   border: 1px solid var(--aviso-accion-borde) !important;
   background: var(--aviso-accion-fondo) !important;
+  background-image: none !important;
   color: var(--aviso-accion-texto) !important;
   font-weight: 800 !important;
   box-shadow: none !important;
 }
 
-html body.AvisosBody .AvisosTable .BtnAvisoEditar,
+#PanelPeriodos .PeriodoAccion.Guardar::after,
+html body.AvisosBody .AvisosForm .BtnAvisoPublicar::after,
+html body.AvisosBody [data-sgce-select-palette="publico"] :is(.SgceSearchableSelectButton, .SgceSearchableSelectOption)::after {
+  content: none !important;
+}
+
+.SgceAccionesFila .SgceAccionEditar,
 html body.AvisosBody .AccionesModalAviso .BtnAvisoGuardar {
   --aviso-accion-borde: #bfdbfe;
   --aviso-accion-fondo: #eff6ff;
@@ -947,7 +1229,8 @@ html body.AvisosBody .AccionesModalAviso .BtnAvisoGuardar {
   --aviso-accion-hover: #dbeafe;
 }
 
-html body.AvisosBody :is(.AvisosTable, .AccionesModalAviso) .BtnAvisoEliminar {
+.SgceAccionesFila .SgceAccionBaja,
+html body.AvisosBody .AccionesModalAviso .BtnAvisoEliminar {
   --aviso-accion-borde: #fecdd3;
   --aviso-accion-fondo: #fff1f2;
   --aviso-accion-texto: #9f1239;
@@ -960,20 +1243,26 @@ html body.AvisosBody .AccionesModalAviso .BtnAvisoEliminar {
   --aviso-accion-hover: #fecdd3;
 }
 
-html body.AvisosBody .AccionesModalAviso .BtnAvisoCancelar {
+html body.AvisosBody .AccionesModalAviso .BtnAvisoCancelar,
+#PanelPeriodos .PeriodoAccion.Cancelar {
   --aviso-accion-borde: #cbd5e1;
   --aviso-accion-fondo: #f8fafc;
   --aviso-accion-texto: #334155;
   --aviso-accion-hover: #f1f5f9;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):hover {
+html body.AvisosBody :is(.AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):hover,
+html body .SgceAccionesFila .SgceAccionFila:not(#_):hover,
+#PanelPeriodos .PeriodoAccion:is(.Guardar, .Cancelar):hover {
   background: var(--aviso-accion-hover) !important;
+  background-image: none !important;
   filter: none !important;
   transform: none !important;
 }
 
-html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):focus-visible {
+html body.AvisosBody :is(.AccionesModalAviso .SgceSemanticBtn, .AvisosForm .BtnAvisoPublicar):focus-visible,
+html body .SgceAccionesFila .SgceAccionFila:not(#_):focus-visible,
+#PanelPeriodos .PeriodoAccion:is(.Guardar, .Cancelar):focus-visible {
   transform: none !important;
   outline: 2px solid var(--aviso-accion-texto);
   outline-offset: 2px;
@@ -984,10 +1273,177 @@ html body.AvisosBody :is(.AvisosTable .AccionesAviso .ActionBtn, .AccionesModalA
     height: auto !important;
   }
 
-  html body.AvisosBody .AvisosTable .AccionesAviso .ActionBtn {
+  html body .SgceAccionesFila .SgceAccionFila {
     flex: 1 1 0;
     min-width: 0;
     min-height: 44px !important;
     margin: 0 !important;
   }
+}
+
+/* Panel de maestros */
+#maestros .MaestrosHelpText { text-transform: none; font-size: .875rem; line-height: 1.5; }
+#maestros #TableMaestros td.searchable { font-size: .875rem !important; font-weight: 400 !important; }
+#maestros .MaestrosTableCard .table-responsive { border: 1px solid #e2e8f0; border-radius: 14px; }
+.MaestroPie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+@media (min-width: 1200px) {
+  #maestros .MaestrosSideCol { width: 31%; }
+  #maestros .MaestrosTableCol { width: 69%; }
+}
+.MaestroCabecera, #SgceConfirmModalGlobal .SgceConfirmHeader {
+  background: linear-gradient(135deg,#112f68,#1d4ed8 58%,#2586d4) !important;
+  color: white; text-align: center; padding: 1.4rem;
+}
+.MaestroCabecera h2 { font-size: 1.35rem; margin: .45rem 0 0; color: white; }
+#SgceConfirmModalGlobal.SgceConfirmModalDanger .SgceConfirmHeader {
+  background: linear-gradient(135deg,#580c21,#991535 58%,#c42b4a) !important;
+}
+.MaestroEdicion .modal-content { border-radius: 18px; overflow: hidden; }
+.MaestroEdicion form { display: flex; flex-direction: column; min-height: 0; }
+.MaestroPie { padding: .85rem; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+#maestros :is(.MaestroBoton,.SgceReportExportTrigger), body .modal.MaestroEdicion:is(#maestros, [id]) .MaestroPie button.MaestroBoton,
+#SgceConfirmModalGlobal :is(.SgceConfirmCancel,.SgceConfirmAccept) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; padding: 7px 12px !important; border-radius: 8px !important;
+  background: var(--doc-fondo,#eff6ff) !important; color: var(--doc-texto,#1e40af) !important;
+  border: 1px solid var(--doc-borde,#bfdbfe) !important; box-shadow: none !important;
+  font-size: .8rem !important; font-weight: 700 !important; text-transform: uppercase;
+}
+
+#maestros .MaestroGuardar { --doc-fondo:#dcfce7; --doc-texto:#166534; --doc-borde:#86efac; }
+.MaestroEdicion .MaestroCancelar,
+#SgceConfirmModalGlobal.SgceConfirmModalDanger .SgceConfirmAccept {
+  --doc-fondo:#fff1f2; --doc-texto:#9f1239; --doc-borde:#fecdd3;
+}
+#SgceConfirmModalGlobal .SgceConfirmCancel {
+  --doc-fondo:#f8fafc; --doc-texto:#334155; --doc-borde:#cbd5e1;
+}
+#maestros :is(.MaestroBoton)::after, .MaestroEdicion .MaestroBoton::after,
+#SgceConfirmModalGlobal button::after { content: none !important; }
+#maestros :is(.MaestroBoton,.SgceReportExportTrigger):hover, .MaestroEdicion button:hover,
+#SgceConfirmModalGlobal button:hover { filter: brightness(.96); }
+#maestros :is(button,a):focus-visible, .MaestroEdicion button:focus-visible,
+#SgceConfirmModalGlobal button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Botón Exportar y menú desplegable plano (homologado con Maestros) */
+html body .SgceReportExportTrigger:not(#_) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: .45rem !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 7px 12px !important;
+  border: 1px solid #ddd6fe !important;
+  border-radius: 8px !important;
+  background: #f5f3ff !important;
+  background-image: none !important;
+  color: #5b21b6 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-size: .8rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-transform: uppercase !important;
+  transform: none !important;
+  filter: none !important;
+}
+html body .SgceReportExportTrigger:not(#_) > :is(span, i, svg),
+html body .SgceReportExportTrigger:not(#_) i {
+  color: currentColor !important;
+  -webkit-text-fill-color: currentColor;
+}
+html body .SgceReportExportTrigger:not(#_):hover,
+html body .SgceReportExportMenu.show .SgceReportExportTrigger:not(#_),
+html body .SgceReportExportTrigger:not(#_)[aria-expanded="true"] {
+  background: #ede9fe !important;
+  background-image: none !important;
+  border-color: #c4b5fd !important;
+  color: #4c1d95 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+html body .SgceReportExportTrigger:not(#_):focus-visible {
+  background: #ede9fe !important;
+  background-image: none !important;
+  border-color: #c4b5fd !important;
+  color: #4c1d95 !important;
+  box-shadow: 0 0 0 3px rgba(124,58,237,.30) !important;
+  outline: none !important;
+  transform: none !important;
+}
+
+html body .SgceReportExportDropdown:not(#_),
+html body > .SgceReportExportDropdownPortal:not(#_) {
+  background: #fff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  padding: 7px !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, .10) !important;
+}
+html body .SgceReportExportOption:not(#_) {
+  background: var(--export-opt-fondo) !important;
+  background-image: none !important;
+  border: 1px solid var(--export-opt-borde) !important;
+  border-radius: 9px !important;
+  color: var(--export-opt-texto) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+html body .SgceReportExportOption.SgceReportExportExcel:not(#_) {
+  --export-opt-fondo: #f0fdf4;
+  --export-opt-borde: #bbf7d0;
+  --export-opt-texto: #166534;
+  --export-opt-hover: #dcfce7;
+}
+html body .SgceReportExportOption.SgceReportExportPdf:not(#_) {
+  --export-opt-fondo: #fff1f2;
+  --export-opt-borde: #fecdd3;
+  --export-opt-texto: #9f1239;
+  --export-opt-hover: #ffe4e6;
+}
+html body .SgceReportExportOption.SgceReportExportImprimir:not(#_) {
+  --export-opt-fondo: #f8fafc;
+  --export-opt-borde: #cbd5e1;
+  --export-opt-texto: #334155;
+  --export-opt-hover: #f1f5f9;
+}
+html body .SgceReportExportOption:not(#_):hover,
+html body .SgceReportExportOption:not(#_):focus,
+html body .SgceReportExportOption:not(#_):focus-visible,
+html body .SgceReportExportOption:not(#_).active,
+html body .SgceReportExportOption:not(#_):active {
+  background: var(--export-opt-hover) !important;
+  background-image: none !important;
+  border-color: var(--export-opt-borde) !important;
+  color: var(--export-opt-texto) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+}
+html body .SgceReportExportOption:not(#_) .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:not(#_):hover .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:not(#_):focus .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:not(#_):focus-visible .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:not(#_).active .SgceReportExportOptionIcon,
+html body .SgceReportExportOption:not(#_):active .SgceReportExportOptionIcon {
+  background: #fff !important;
+  border: 1px solid var(--export-opt-borde) !important;
+  color: var(--export-opt-texto) !important;
+  box-shadow: none !important;
+}
+html body .SgceReportExportOption:not(#_) .SgceReportExportOptionIcon i {
+  color: var(--export-opt-texto) !important;
+}
+html body .SgceReportExportOption:not(#_) .SgceReportExportOptionText strong {
+  color: var(--export-opt-texto) !important;
+}
+html body .SgceReportExportOption:not(#_) .SgceReportExportOptionText small,
+html body .SgceReportExportOption:not(#_):hover .SgceReportExportOptionText small,
+html body .SgceReportExportOption:not(#_):focus .SgceReportExportOptionText small,
+html body .SgceReportExportOption:not(#_):focus-visible .SgceReportExportOptionText small,
+html body .SgceReportExportOption:not(#_):active .SgceReportExportOptionText small {
+  color: #64748b !important;
 }

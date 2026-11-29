@@ -7,6 +7,8 @@ window.SgceInicializarSearchableSelects = (function(){
             Select.dataset.sgceSearchableBound = '1';
             Select.classList.add('SgceNativeSelectHidden');
             const ModoChoice = Select.dataset.sgceSelectMode === 'choice';
+            const Paleta = Select.dataset.sgceSelectPalette;
+            const Modal = Select.closest('.modal');
 
             const Wrapper = document.createElement('div');
             Wrapper.className = 'SgceSearchableSelectWrap' + (ModoChoice ? ' SgceChoiceSelectWrap' : '');
@@ -36,6 +38,26 @@ window.SgceInicializarSearchableSelects = (function(){
             }
             const List = document.createElement('div');
             List.className = 'SgceSearchableSelectList';
+            if (Paleta) {
+                Wrapper.dataset.sgceSelectPalette = Paleta;
+                Panel.dataset.sgceSelectPalette = Paleta;
+            }
+            const Etiqueta = ModoChoice ? Select.labels[0] : null;
+            const NombreCampo = Etiqueta ? Etiqueta.textContent.trim() : '';
+            if (ModoChoice) {
+                List.id = (Select.id || 'SgceChoice' + window.SgceSearchableSelectInstances.length) + '-opciones';
+                List.setAttribute('role', 'listbox');
+                Button.setAttribute('aria-controls', List.id);
+                Select.tabIndex = -1;
+                Select.setAttribute('aria-hidden', 'true');
+                if (Etiqueta) {
+                    List.setAttribute('aria-label', NombreCampo);
+                    Etiqueta.addEventListener('click', function(Evento){
+                        Evento.preventDefault();
+                        Button.focus();
+                    });
+                }
+            }
             Panel.appendChild(List);
             Wrapper.appendChild(Button);
             Wrapper.appendChild(Panel);
@@ -64,12 +86,14 @@ window.SgceInicializarSearchableSelects = (function(){
             function ActualizarEtiqueta() {
                 const Texto = OpcionActualTexto() || (Select.options[0] ? Select.options[0].textContent.trim() : 'Seleccionar...');
                 ButtonText.textContent = Texto;
+                if (Paleta) ButtonText.dataset.sgceOptionValue = Select.value;
+                if (NombreCampo) Button.setAttribute('aria-label', NombreCampo + ': ' + Texto);
                 if (Select.value === '') Wrapper.classList.add('SgceSearchableSelectEmpty');
                 else Wrapper.classList.remove('SgceSearchableSelectEmpty');
             }
 
             function DebeUsarPanelFlotante() {
-                return Select.dataset.sgceSearchableFixed === '1' || !Select.closest('.modal');
+                return Select.dataset.sgceSearchableFixed === '1' || !Modal;
             }
 
             function ResetPanelFlotante() {
@@ -91,7 +115,8 @@ window.SgceInicializarSearchableSelects = (function(){
 
             function PosicionarPanelFlotante() {
                 if (!DebeUsarPanelFlotante() || !Wrapper.classList.contains('is-open')) return;
-                if (Panel.parentNode !== document.body) { document.body.appendChild(Panel); }
+                const Contenedor = Modal || document.body;
+                if (Panel.parentNode !== Contenedor) { Contenedor.appendChild(Panel); }
                 Panel.classList.add('SgceSearchableSelectPanelPortal');
                 Panel.style.setProperty('display', 'flex', 'important');
                 Panel.style.flexDirection = 'column';
@@ -169,8 +194,19 @@ window.SgceInicializarSearchableSelects = (function(){
                 Item.type = 'button';
                 Item.className = 'SgceSearchableSelectOption';
                 if (Opcion.selected) Item.classList.add('is-selected');
+                if (Paleta) Item.dataset.sgceOptionValue = Opcion.value;
+                if (ModoChoice) {
+                    Item.setAttribute('role', 'option');
+                    Item.setAttribute('aria-selected', String(Opcion.selected));
+                }
                 Item.disabled = Opcion.disabled || (Opcion.parentElement.tagName === 'OPTGROUP' && Opcion.parentElement.disabled);
                 Item.textContent = Opcion.label.trim() || 'Seleccionar...';
+                if (Paleta && Opcion.selected) {
+                    const Marca = document.createElement('i');
+                    Marca.className = 'fa-solid fa-check SgceSearchableSelectCheck';
+                    Marca.setAttribute('aria-hidden', 'true');
+                    Item.appendChild(Marca);
+                }
                 Item.addEventListener('click', function(){ Elegir(Opcion); });
                 return Item;
             }
@@ -226,7 +262,10 @@ window.SgceInicializarSearchableSelects = (function(){
                     PosicionarPanelFlotante();
                     if (!Wrapper.classList.contains('is-open')) return;
                     if (Search) Search.focus({preventScroll:true});
-                    else { const Primera = List.querySelector('.SgceSearchableSelectOption'); if (Primera) Primera.focus({preventScroll:true}); }
+                    else {
+                        const Opcion = List.querySelector('.is-selected:not(:disabled)') || List.querySelector('button:not(:disabled)');
+                        if (Opcion) Opcion.focus({preventScroll:true});
+                    }
                 }, 0);
             });
 
@@ -240,8 +279,41 @@ window.SgceInicializarSearchableSelects = (function(){
                 });
             }
             Button.addEventListener('keydown', function(Evento){
-                if (Evento.key === 'Escape' && Wrapper.classList.contains('is-open')) { Evento.preventDefault(); Cerrar(); }
+                if (Evento.key === 'Escape' && Wrapper.classList.contains('is-open')) {
+                    Evento.preventDefault();
+                    if (ModoChoice) Evento.stopPropagation();
+                    Cerrar();
+                }
+                if (ModoChoice && (Evento.key === 'ArrowDown' || Evento.key === 'ArrowUp')) {
+                    Evento.preventDefault();
+                    if (!Wrapper.classList.contains('is-open')) Button.click();
+                }
             });
+            if (ModoChoice) {
+                List.addEventListener('keydown', function(Evento){
+                    if (Evento.key === 'Escape' || Evento.key === 'Tab') {
+                        if (Evento.key === 'Escape') {
+                            Evento.preventDefault();
+                            Evento.stopPropagation();
+                        }
+                        Cerrar();
+                        Button.focus({preventScroll:true});
+                        return;
+                    }
+                    const Opciones = Array.from(List.querySelectorAll('button:not(:disabled)'));
+                    const Actual = Opciones.indexOf(Evento.target);
+                    let Nuevo;
+                    switch (Evento.key) {
+                        case 'ArrowDown': Nuevo = Math.min(Actual + 1, Opciones.length - 1); break;
+                        case 'ArrowUp': Nuevo = Math.max(Actual - 1, 0); break;
+                        case 'Home': Nuevo = 0; break;
+                        case 'End': Nuevo = Opciones.length - 1; break;
+                        default: return;
+                    }
+                    Evento.preventDefault();
+                    if (Opciones[Nuevo]) Opciones[Nuevo].focus();
+                });
+            }
             Select.addEventListener('change', ActualizarEtiqueta);
             document.addEventListener('click', function(Evento){
                 if (!Wrapper.contains(Evento.target) && !Panel.contains(Evento.target) && Evento.target !== Select) Cerrar();

@@ -19,9 +19,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <input type="hidden" name="Tab" value="maestros">
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label>Nombre completo</label>
+                                    <label for="AltaDocenteNombre">Nombre completo</label>
                                     <input type="text"
-                                           name="Nombre"
+                                           id="AltaDocenteNombre" name="Nombre"
                                            class="form-control form-control-sm SoloLetrasMayus MaestrosInput GruposInput"
                                            placeholder="NOMBRE COMPLETO"
                                            maxlength="140"
@@ -32,17 +32,17 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </div>
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label>Usuario</label>
-                                    <input type="text" name="User" class="form-control form-control-sm TextoLibre MaestrosInput GruposInput" placeholder="USUARIO" maxlength="80" required autocomplete="off">
+                                    <label for="AltaDocenteUsuario">Usuario</label>
+                                    <input type="text" id="AltaDocenteUsuario" name="User" class="form-control form-control-sm TextoLibre MaestrosInput GruposInput" placeholder="USUARIO" maxlength="80" required autocomplete="off">
                                 </div>
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label>Contraseña</label>
-                                    <input type="password" name="Pass" class="form-control form-control-sm TextoLibre MaestrosInput GruposInput" placeholder="CONTRASEÑA" required autocomplete="off">
+                                    <label for="AltaDocenteClave">Contraseña</label>
+                                    <input type="password" id="AltaDocenteClave" name="Pass" class="form-control form-control-sm TextoLibre MaestrosInput GruposInput" placeholder="CONTRASEÑA" required autocomplete="off">
                                 </div>
 
-                                <button type="submit" id="BtnGuardarMaestroVerdeMetalico" class="BtnMaestroGuardarMetalico w-100">
-                                    <span class="SgceColorIcon" aria-hidden="true">💾</span> Guardar Maestro
+                                <button type="submit" class="MaestroBoton MaestroGuardar w-100">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Maestro
                                 </button>
                             </form>
                         </div>
@@ -60,17 +60,17 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <input type="hidden" name="Tab" value="maestros">
 
                                 <p class="MaestrosHelpText GruposHelpText">
-                                    FORMATO CSV O EXCEL: <code>NOMBRE, USUARIO, CONTRASEÑA</code>
+                                    Columnas en orden: nombre, usuario y contraseña.
                                 </p>
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label>Archivo CSV o Excel</label>
-                                    <input type="file" name="CsvDocentes" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required>
+                                    <label for="AltaDocenteArchivo">Archivo CSV o Excel</label>
+                                    <input type="file" id="AltaDocenteArchivo" name="CsvDocentes" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required>
                                 </div>
 
                                 <div class="SgceImportActions">
-<button type="submit" id="BtnImportarMaestroAzulMetalico" class="BtnMaestroImportarMetalico SgceImportMainBtn">
-                                        <span class="SgceColorIcon" aria-hidden="true">☁️</span> Cargar Archivo
+<button type="submit" class="MaestroBoton MaestroImportar w-100">
+                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i> Importar archivo
                                     </button>
                                 </div>
                             </form>
@@ -88,7 +88,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <div class="SgceReportToolbarRow">
                                 <div class="input-group input-group-sm search-container SgceReportToolbarSearch">
                                     <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-                                    <input type="text" id="SearchMaestros" class="form-control" placeholder="Buscar docente o usuario...">
+                                    <input type="text" aria-label="Buscar docente o usuario" id="SearchMaestros" class="form-control" placeholder="Buscar docente o usuario...">
                                 </div>
                                 <div class="SgceToolbarActions">
                                     <?= SgceReporteBotones('docentes', [], 'TableMaestros') ?>
@@ -116,16 +116,16 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <td data-label="Usuario" class="searchable"><?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?></td>
 
                                         <td data-label="Acciones" class="text-center">
-                                            <div class="AdminActions">
-<button class="ActionBtn ActionEdit BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#EM<?= (int)$M['Id'] ?>">
+                                            <div class="SgceAccionesFila">
+<button type="button" class="SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EM<?= (int)$M['Id'] ?>">
                                                 <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                             </button>
 
-                                            <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE DOCENTE? SI TIENE ASIGNACIONES ACTIVAS EL SISTEMA LO BLOQUEARÁ HASTA HACER RELEVO/INTERINATO." data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
+                                            <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿Desactivar la cuenta de <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>?" data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
                     <?php echo CampoCsrf(); ?>
                                                 <input type="hidden" name="Tab" value="maestros">
-                                                <button type="submit" name="DelMaestro" value="<?= (int)$M['Id'] ?>" class="ActionBtn ActionDelete BtnTeacherDelete">
-                                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Desactivar</span>
+                                                <button type="submit" name="DelMaestro" value="<?= (int)$M['Id'] ?>" class="SgceAccionFila SgceAccionBaja">
+                                                    <i class="fa-solid fa-user-slash" aria-hidden="true"></i><span>Desactivar</span>
                                                 </button>
                                             </form>
                                             </div>
@@ -149,23 +149,24 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
             </div>
 
             <?php foreach($MaestrosTabla as $M): ?>
-            <div class="modal fade" id="EM<?= (int)$M['Id'] ?>" tabindex="-1">
-                <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal fade MaestroEdicion" aria-label="Editar docente" id="EM<?= (int)$M['Id'] ?>" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                     <div class="modal-content">
+                        <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar docente</h2></header>
 
                         <form method="POST">
                     <?php echo CampoCsrf(); ?>
                             <div class="modal-body">
 
-                                <h6 class="mb-3 border-bottom pb-2">Modificar Docente</h6>
+
 
                                 <input type="hidden" name="EditMaestro">
                                 <input type="hidden" name="Tab" value="maestros">
                                 <input type="hidden" name="Id" value="<?= (int)$M['Id'] ?>">
 
-                                <label class="small text-muted">Nombre</label>
+                                <label class="small text-muted" for="EditarNombre<?= (int)$M['Id'] ?>">Nombre</label>
                                 <input type="text"
-                                       name="Nombre"
+                                       id="EditarNombre<?= (int)$M['Id'] ?>" name="Nombre"
                                        value="<?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>"
                                        class="form-control form-control-sm mb-2 SoloLetrasMayus"
                                        required
@@ -173,17 +174,19 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                        title="Solo letras y espacios"
                                        autocomplete="off">
 
-                                <label class="small text-muted">USUARIO</label>
+                                <label class="small text-muted" for="EditarUser<?= (int)$M['Id'] ?>">Usuario</label>
                                 <input type="text"
-                                       name="User"
+                                       id="EditarUser<?= (int)$M['Id'] ?>" name="User"
                                        value="<?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?>"
                                        class="form-control form-control-sm mb-2 TextoLibre"
                                        required
                                        autocomplete="off">
 
-                                <div class="alert alert-light border small fw-semibold mb-3">La contraseña ya no se modifica aquí. El docente puede cambiarla desde <strong>Mi cuenta</strong> mediante su correo verificado; el administrador conserva <strong>Reiniciar acceso</strong> en Usuarios y Roles.</div>
+                                <p class="small text-body-secondary bg-light border rounded-3 p-3 mb-0">El docente puede cambiar su contraseña desde <strong>Mi cuenta</strong> con su correo verificado. Para ayudarle a recuperar el acceso, usa <strong>Reiniciar acceso</strong> en <strong>Usuarios y Roles</strong>.</p>
 
-                                <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
+                                </div>
+                            <div class="MaestroPie"><button type="button" class="MaestroBoton MaestroCancelar" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="MaestroBoton MaestroActualizar"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Actualizar docente</button>
 
                             </div>
                         </form>

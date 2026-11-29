@@ -2,63 +2,34 @@
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
-    function HAviso($Texto) {
-        return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8');
-    }
-
-
-    function MayusAviso($Valor) {
-        $Valor = trim((string)$Valor);
-        $Valor = preg_replace('/\s+/u', ' ', $Valor);
-
-        if ($Valor === '') {
-            return '';
-        }
-
-        if (function_exists('mb_strtoupper')) {
-            return mb_strtoupper($Valor, 'UTF-8');
-        }
-
-        return strtoupper($Valor);
-    }
-
-
-    function PublicoAvisoValido($Publico) {
-        $Publico = MayusAviso($Publico);
-        return in_array($Publico, ['TODOS', 'MAESTROS', 'PADRES'], true) ? $Publico : 'TODOS';
-    }
-
-
-    function RedirectAvisos() {
-        header('Location: AvisosAdmin.php');
+    $PaginaAvisos = SgcePaginaActual('PagAvisos');
+    $Redirigir = static function (int $Pagina = 1): void {
+        $Url = 'AvisosAdmin.php' . ($Pagina > 1 ? '?PagAvisos=' . $Pagina : '');
+        header('Location: ' . $Url, true, 303);
         exit;
-    }
-
-
-
-
+    };
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
         RequerirCsrfPost();
 
+        $Crear = isset($_POST['CrearAviso']);
+        $Editar = isset($_POST['EditarAviso']);
+        if ($Crear || $Editar) {
+            $Titulo = is_string($_POST['Titulo'] ?? null) ? trim($_POST['Titulo']) : '';
+            $Mensaje = is_string($_POST['Mensaje'] ?? null) ? str_replace(["\r\n", "\r"], "\n", $_POST['Mensaje']) : '';
+            $Publico = is_string($_POST['Publico'] ?? null) ? strtoupper(trim($_POST['Publico'])) : '';
+            $Publico = in_array($Publico, ['TODOS', 'MAESTROS', 'PADRES'], true) ? $Publico : 'TODOS';
 
-
-
-        if (isset($_POST['CrearAviso'])) {
-
-            $Titulo = MayusAviso($_POST['Titulo'] ?? '');
-            $Mensaje = MayusAviso($_POST['Mensaje'] ?? '');
-            $Publico = PublicoAvisoValido($_POST['Publico'] ?? 'TODOS');
-
-            if ($Titulo === '' || $Mensaje === '') {
-                $_SESSION['Mensaje'] = 'Completa título y mensaje para publicar el aviso.';
+            if (!preg_match('/\A.{1,160}\z/u', $Titulo) || trim($Mensaje) === '') {
+                $_SESSION['Mensaje'] = 'Escribe un título de hasta 160 caracteres y completa el mensaje.';
                 $_SESSION['MensajeTipo'] = 'danger';
-                RedirectAvisos();
+                $Redirigir($PaginaAvisos);
             }
+        }
 
+        if ($Crear) {
             try {
-                $Stmt = $Pdo->prepare("\n                INSERT INTO Avisos (Titulo, Mensaje, Publico, Activo)\n                VALUES (?, ?, ?, 1)\n            ");
+                $Stmt = $Pdo->prepare('INSERT INTO Avisos (Titulo, Mensaje, Publico, Activo) VALUES (?, ?, ?, 1)');
                 $Stmt->execute([$Titulo, $Mensaje, $Publico]);
 
                 RegistrarBitacora($Pdo, $UserSession, 'CREAR_AVISO', 'Avisos', $Pdo->lastInsertId(), 'AVISO PUBLICADO PARA ' . $Publico);
@@ -70,28 +41,30 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $_SESSION['MensajeTipo'] = 'danger';
             }
 
-            RedirectAvisos();
+            $Redirigir();
         }
 
-
-
-
-        if (isset($_POST['EditarAviso'])) {
-
-            $Id = intval($_POST['AvisoId'] ?? 0);
-            $Titulo = MayusAviso($_POST['Titulo'] ?? '');
-            $Mensaje = MayusAviso($_POST['Mensaje'] ?? '');
-            $Publico = PublicoAvisoValido($_POST['Publico'] ?? 'TODOS');
-
-            if ($Id <= 0 || $Titulo === '' || $Mensaje === '') {
+        if ($Editar) {
+            $Id = filter_var($_POST['AvisoId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($Id === false) {
                 $_SESSION['Mensaje'] = 'Datos inválidos para editar el aviso.';
                 $_SESSION['MensajeTipo'] = 'danger';
-                RedirectAvisos();
+                $Redirigir($PaginaAvisos);
             }
 
             try {
-                $Stmt = $Pdo->prepare("\n                UPDATE Avisos\n                SET Titulo = ?, Mensaje = ?, Publico = ?\n                WHERE Id = ?\n            ");
+                $Stmt = $Pdo->prepare('UPDATE Avisos SET Titulo = ?, Mensaje = ?, Publico = ? WHERE Id = ?');
                 $Stmt->execute([$Titulo, $Mensaje, $Publico, $Id]);
+
+                if ($Stmt->rowCount() === 0) {
+                    $Existe = $Pdo->prepare('SELECT 1 FROM Avisos WHERE Id = ?');
+                    $Existe->execute([$Id]);
+                    if (!$Existe->fetchColumn()) {
+                        $_SESSION['Mensaje'] = 'El aviso ya no existe.';
+                        $_SESSION['MensajeTipo'] = 'warning';
+                        $Redirigir($PaginaAvisos);
+                    }
+                }
 
                 RegistrarBitacora($Pdo, $UserSession, 'EDITAR_AVISO', 'Avisos', $Id, 'AVISO ACTUALIZADO');
 
@@ -102,7 +75,7 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $_SESSION['MensajeTipo'] = 'danger';
             }
 
-            RedirectAvisos();
+            $Redirigir($PaginaAvisos);
         }
 
         if (isset($_POST['EliminarAviso'])) {
@@ -110,7 +83,7 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
             if ($Id === false) {
                 $_SESSION['Mensaje'] = 'Datos inválidos para eliminar el aviso.';
                 $_SESSION['MensajeTipo'] = 'danger';
-                RedirectAvisos();
+                $Redirigir($PaginaAvisos);
             }
 
             try {
@@ -129,19 +102,17 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $_SESSION['MensajeTipo'] = 'danger';
             }
 
-            RedirectAvisos();
+            $Redirigir($PaginaAvisos);
         }
     }
 
-
-
-
-
-    $PaginaAvisos = SgcePaginaActual('PagAvisos', 1);
     $PorPaginaAvisos = 8;
+    $TotalAvisos = (int)$Pdo->query('SELECT COUNT(*) FROM Avisos')->fetchColumn();
+    $UltimaPagina = max(1, (int)ceil($TotalAvisos / $PorPaginaAvisos));
+    if ($PaginaAvisos > $UltimaPagina) {
+        $Redirigir($UltimaPagina);
+    }
     [$OffsetAvisos, $LimitAvisos] = SgceLimitOffset($PaginaAvisos, $PorPaginaAvisos);
-
-    $TotalAvisos = (int)$Pdo->query("SELECT COUNT(*) FROM Avisos")->fetchColumn();
 
     $StmtAvisos = $Pdo->prepare("
         SELECT Id, Titulo, Mensaje, Publico, FechaCreacion
@@ -154,5 +125,5 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $StmtAvisos->execute();
     $Avisos = $StmtAvisos->fetchAll();
 
-    return compact('PaginaAvisos', 'PorPaginaAvisos', 'OffsetAvisos', 'LimitAvisos', 'TotalAvisos', 'Avisos');
+    return compact('PaginaAvisos', 'PorPaginaAvisos', 'TotalAvisos', 'Avisos');
 }

@@ -33,8 +33,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
             </div>
         </div>
         <div class="SgceHeroActions">
-            <a href="MiCuenta.php" class="SgceHeroBtn SgceHeroAccountBtn" title="Mi cuenta"><span class="SgceHeroAccountIcon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span>Mi cuenta</span><i class="fa-solid fa-chevron-right SgceHeroAccountChevron" aria-hidden="true"></i></a>
             <?php if ($TabActual === 'inicio'): ?>
+                <a href="MiCuenta.php" class="SgceHeroBtn SgceHeroAccountBtn" title="Mi cuenta"><span class="SgceHeroAccountIcon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span>Mi cuenta</span><i class="fa-solid fa-chevron-right SgceHeroAccountChevron" aria-hidden="true"></i></a>
                 <a href="Logout.php" id="BtnCerrarSesionAdmin" class="SgceHeroBtn SgceHeroLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket">
                     <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                     <span>Cerrar sesión</span>
