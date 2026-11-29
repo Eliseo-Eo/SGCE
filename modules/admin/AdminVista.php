@@ -8,7 +8,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 </head>
 <body>
 
-<main id="contenido-principal" class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
+<main id="contenido-principal" class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4">
     <?php
         require_once dirname(__DIR__, 2) . '/includes/SGCE_AdminViewContext.php';
         $AdminTabMeta = [

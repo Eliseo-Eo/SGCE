@@ -3,6 +3,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
@@ -60,4 +61,10 @@ foreach ($Calificaciones as $C) {
 SgcePdfValidarBoletaIndividualLigera($FilasPdf);
 $GrupoTexto = trim(($Alumno['Grado'] ?? '') . ' ' . ($Alumno['Grupo'] ?? '') . ' ' . ($Alumno['Turno'] ?? ''));
 $SubtituloPdf = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Grupo: ' . $GrupoTexto . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'] . ' | Promedio: ' . ($Promedio !== null ? number_format($Promedio, 2) : '-') . ' | Asistencia: A ' . $Conteos['A'] . ' / F ' . $Conteos['F'] . ' / R ' . $Conteos['R'] . ' / J ' . $Conteos['J'];
+if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
+    $CabecerasExport = ['Materia','Docente','Calificación'];
+    $ColumnasExport = [];
+    foreach ($CabecerasExport as $Indice => $Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
+    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Boleta individual', $SubtituloPdf, $ColumnasExport, $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'P');
+}
 SgcePdfRespuestaTabla($Pdo, 'Boleta individual', $SubtituloPdf, ['Materia', 'Docente', 'Calificación'], $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'P', [245, 210, 85]);

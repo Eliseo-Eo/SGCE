@@ -20,7 +20,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup MateriasFieldGroup">
                                     <label>Grupo</label>
-                                    <select name="GrupoId" class="form-select form-select-sm MaestrosInput GruposInput MateriasInput" required>
+                                    <select data-sgce-select="neutral" name="GrupoId" class="form-select form-select-sm MaestrosInput GruposInput MateriasInput" required>
                                         <option value="">SELECCIONA GRUPO...</option>
                                         <?php foreach($Grupos as $G): ?>
                                             <option value="<?= (int)$G['Id'] ?>"><?= htmlspecialchars(SgceGrupoNombreVisual($G, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8') ?></option>
@@ -30,7 +30,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup MateriasFieldGroup">
                                     <label>Materia</label>
-                                    <input type="text" name="Materia" class="form-control form-control-sm MaestrosInput GruposInput MateriasInput InputUpper" placeholder="EJ: ESPAÑOL, INFORMÁTICA, MATEMÁTICAS" maxlength="140" required autocomplete="off">
+                                    <input type="text" name="Materia" class="form-control form-control-sm MaestrosInput GruposInput MateriasInput InputUpper" placeholder="Ej.: Español" maxlength="140" required autocomplete="off">
                                 </div>
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup MateriasFieldGroup">
@@ -39,7 +39,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </div>
 
                                 <button type="submit" id="BtnGuardarMateriaVerdeMetalico" class="BtnMateriaGuardarMetalico w-100">
-                                    <span class="SgceColorIcon" aria-hidden="true">✅</span> Guardar Materia
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar materia</span>
                                 </button>
                             </form>
                         </div>
@@ -68,7 +68,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="SgceImportActions">
 <button type="submit" id="BtnImportarMateriaAzulMetalico" class="BtnMateriaImportarMetalico SgceImportMainBtn">
-                                        <span class="SgceColorIcon" aria-hidden="true">☁️</span> Cargar Archivo
+                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Importar archivo</span>
                                     </button>
                                 </div>
                             </form>
@@ -92,34 +92,29 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                     <input type="text" id="SearchMaterias" name="BuscarMaterias" value="<?= htmlspecialchars((string)($FiltroMaterias['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Buscar materia...">
                                 </div>
-                                <select name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter SgceQuickFilterMateria" aria-label="Filtrar por materia">
+                                <select data-sgce-select="neutral" name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter SgceQuickFilterMateria" aria-label="Filtrar por materia">
                                     <option value="">Materia</option>
                                     <?php foreach($FiltroMateriasBase as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroMaterias['materia'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <select name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por etapa">
+                                <select data-sgce-select="neutral" name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por etapa">
                                     <option value="">Etapa</option>
                                     <?php foreach($FiltroMateriasEtapas as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroMaterias['etapa'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <select name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por grupo">
+                                <select data-sgce-select="neutral" name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por grupo">
                                     <option value="">Grupo</option>
                                     <?php foreach($FiltroMateriasLetras as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroMaterias['grupo'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <select name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por turno">
+                                <select data-sgce-select="neutral" name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por turno">
                                     <option value="">Turno</option>
                                     <?php foreach($FiltroMateriasTurnos as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroMaterias['turno'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
-                                </select>
-                                <select name="EstadoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar materias por estado">
-                                    <option value="">Estado</option>
-                                    <option value="DISPONIBLE"<?= $SgceSelected($FiltroMaterias['estado'] ?? '', 'DISPONIBLE') ?>>Disponible</option>
-                                    <option value="ASIGNADA"<?= $SgceSelected($FiltroMaterias['estado'] ?? '', 'ASIGNADA') ?>>Asignada</option>
                                 </select>
                                 <div class="SgceToolbarActions">
                                     <a class="SgceClearFiltersBtn" href="Admin.php?Tab=materias" title="Limpiar filtros"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span></a>
@@ -165,14 +160,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-center">
-                                            <div class="AdminActions">
-                                                <button class="ActionBtn ActionEdit BtnMateriaEdit" data-bs-toggle="modal" data-bs-target="#EMat<?= (int)$Mat['Id'] ?>">
+                                            <div class="AdminActions SgceAccionesFila">
+                                                <button class="ActionBtn ActionEdit BtnMateriaEdit SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EMat<?= (int)$Mat['Id'] ?>">
                                                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR MATERIA" data-sgce-confirm-subtitle="CATÁLOGO DE MATERIAS" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA MATERIA DEL GRUPO?" data-sgce-confirm-detail="La materia dejará de estar disponible para nuevas asignaciones del grupo seleccionado." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-book-skull">
                                                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="materias">
-                                                    <button type="submit" name="DelMateriaGrupo" value="<?= (int)$Mat['Id'] ?>" class="ActionBtn ActionDelete BtnMateriaDelete">
+                                                    <button type="submit" name="DelMateriaGrupo" value="<?= (int)$Mat['Id'] ?>" class="ActionBtn ActionDelete BtnMateriaDelete SgceAccionFila SgceAccionBaja">
                                                         <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                                     </button>
                                                 </form>
@@ -197,19 +192,20 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                 <div class="SgceAjaxModals" data-sgce-partial-modals="materias">
         <?php foreach($MateriasGrupo as $Mat): ?>
-                <div class="modal fade" id="EMat<?= (int)$Mat['Id'] ?>" tabindex="-1">
-                    <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal fade MaestroEdicion" aria-label="Editar materia" id="EMat<?= (int)$Mat['Id'] ?>" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content">
+                            <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar materia</h2></header>
                             <form method="POST">
                                 <?php echo CampoCsrf(); ?>
                                 <div class="modal-body">
-                                    <h6 class="mb-3 border-bottom pb-2">Modificar Materia</h6>
+
                                     <input type="hidden" name="EditMateriaGrupo">
                                     <input type="hidden" name="Tab" value="materias">
                                     <input type="hidden" name="Id" value="<?= (int)$Mat['Id'] ?>">
 
                                     <label class="small text-muted">Grupo</label>
-                                    <select name="GrupoId" class="form-select form-select-sm mb-2" required>
+                                    <select data-sgce-select="neutral" name="GrupoId" class="form-select form-select-sm mb-2" required>
                                         <?php foreach($Grupos as $G): ?>
                                             <option value="<?= (int)$G['Id'] ?>" <?= (int)$G['Id'] === (int)$Mat['GrupoId'] ? 'selected' : '' ?>><?= htmlspecialchars(SgceGrupoNombreVisual($G, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8') ?></option>
                                         <?php endforeach; ?>
@@ -221,7 +217,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <label class="small text-muted">Horas semanales</label>
                                     <input type="number" name="HorasSemana" value="<?= (int)$Mat['HorasSemana'] ?>" class="form-control form-control-sm mb-3" min="1" max="40" required>
 
-                                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
+                                    </div>
+                                <div class="MaestroPie">
+                                    <button type="button" class="SgceSemanticBtn SgceBtnCancel" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="SgceSemanticBtn SgceBtnEdit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Actualizar materia</span></button>
                                 </div>
                             </form>
                         </div>

@@ -78,7 +78,7 @@ function placePortal(dropdown,menu){
 }
 
 function prepareBitacoraPortal(dropdown){
-  if(!dropdown || dropdown.dataset.sgcePortalPrepared==='1' || !dropdown.closest('.SgceBitacoraExport')) return;
+  if(!dropdown || dropdown.dataset.sgcePortalPrepared==='1' || !dropdown.closest('.SgceBitacoraExport, .ExpedienteAlumnoBody, .ConductaAdminPage')) return;
   dropdown.dataset.sgcePortalPrepared='1';
   var menu=dropdown.querySelector('.SgceReportExportDropdown');
   if(!menu) return;

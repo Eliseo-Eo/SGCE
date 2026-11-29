@@ -43,11 +43,12 @@ function SgceConductaRepoResumenAlumno(PDO $Pdo, int $AlumnoId, int $CicloId): a
     return $Base;
 }
 
-function SgceConductaRepoHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false): array {
+function SgceConductaRepoHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0): array {
     if ($AlumnoId <= 0 || $CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return []; }
     $Limite = max(1, min(300, $Limite));
+    $Desplazamiento = max(0, $Desplazamiento);
     $WherePadre = $SoloPadre ? " AND CR.VisiblePadre = 1 AND CR.Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')" : '';
-    $Stmt = $Pdo->prepare("\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE CR.AlumnoId = ? AND CR.CicloId = ? AND CR.Estado <> 'CANCELADO' {$WherePadre}\n        ORDER BY CR.FechaIncidente DESC, CR.Id DESC\n        LIMIT {$Limite}\n    ");
+    $Stmt = $Pdo->prepare("\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE CR.AlumnoId = ? AND CR.CicloId = ? AND CR.Estado <> 'CANCELADO' {$WherePadre}\n        ORDER BY CR.FechaIncidente DESC, CR.Id DESC\n        LIMIT {$Limite} OFFSET {$Desplazamiento}\n    ");
     $Stmt->execute([$AlumnoId, $CicloId]);
     return $Stmt->fetchAll(PDO::FETCH_ASSOC);
 }

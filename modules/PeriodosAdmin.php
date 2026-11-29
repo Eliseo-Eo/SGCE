@@ -174,7 +174,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 <?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css', 'assets/css/periodos-acciones.css']) ?>
 </head>
 <body>
-<div id="PanelPeriodos" class="SgceModuleWrap SgcePeriodosWrap">
+<div id="PanelPeriodos" class="SgceModuleWrap SgceAdminShell SgcePeriodosWrap">
     <div class="Top SgcePeriodosHero">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>

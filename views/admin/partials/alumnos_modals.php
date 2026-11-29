@@ -2,13 +2,13 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 ?>
 <?php foreach($Alumnos as $Al): ?>
-<div class="modal fade" id="EAl<?= (int)$Al['Id'] ?>" tabindex="-1">
+<div class="modal fade MaestroEdicion" aria-label="Editar alumno" id="EAl<?= (int)$Al['Id'] ?>" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
+            <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar alumno</h2></header>
             <form method="POST">
                 <?php echo CampoCsrf(); ?>
                 <div class="modal-body">
-                    <h5 class="mb-4">Editar Alumno</h5>
                     <input type="hidden" name="EditAlumno">
                     <input type="hidden" name="Tab" value="alumnos">
                     <input type="hidden" name="Id" value="<?= (int)$Al['Id'] ?>">
@@ -18,7 +18,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     </div>
                     <div class="mb-3">
                         <label class="small">Grupo</label>
-                        <select name="GrupoId" class="form-select" required>
+                        <select data-sgce-select="neutral" name="GrupoId" class="form-select" required>
                             <?php foreach($Grupos as $G): ?>
                                 <option value="<?= (int)$G['Id'] ?>" <?= (int)$G['Id'] === (int)$Al['GrupoId'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars(SgceGrupoNombreVisual($G, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8') ?>
@@ -26,8 +26,11 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
-                </div>
+                    </div>
+                        <div class="MaestroPie">
+                            <button type="button" class="SgceSemanticBtn SgceBtnCancel" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="SgceSemanticBtn SgceBtnEdit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Guardar cambios</span></button>
+                        </div>
             </form>
         </div>
     </div>

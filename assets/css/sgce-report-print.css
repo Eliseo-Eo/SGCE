@@ -26,7 +26,7 @@ body.SgcePrintBody{
 .SgcePrintAction{
   min-width:128px;
   height:42px;
-  border-radius:13px;
+  border-radius:8px;
   border:1px solid transparent;
   display:inline-flex;
   align-items:center;
@@ -37,17 +37,19 @@ body.SgcePrintBody{
   cursor:pointer;
   transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
 }
-.SgcePrintAction:hover{transform:translateY(-1px)}
+.SgcePrintAction:hover{filter:brightness(.95)}
+.SgcePrintAction:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
 .SgcePrintActionPrimary{
   color:#fff;
-  background:linear-gradient(135deg,var(--SgcePrintColorDark),var(--SgcePrintColor));
-  box-shadow:0 10px 22px rgba(127,0,26,.20);
+  background:var(--SgcePrintColorDark);
+  border-color:var(--SgcePrintColorDark);
+  box-shadow:none;
 }
 .SgcePrintActionSecondary{
   color:#344054;
   background:#fff;
   border-color:#d8dee8;
-  box-shadow:0 6px 16px rgba(15,23,42,.06);
+  box-shadow:none;
 }
 .SgcePrintSheet{
   width:min(1180px,calc(100% - 36px));
@@ -78,10 +80,10 @@ body.SgcePrintBody{
   letter-spacing:-.02em;
 }
 .SgcePrintSchool{font-size:14px;font-weight:800;color:#27364b}
-.SgcePrintSubtitle{margin-top:5px;font-size:12px;font-weight:600;color:var(--SgcePrintMuted)}
-.SgcePrintMeta{margin-top:7px;font-size:10px;color:#98a2b3;font-weight:600}
+.SgcePrintSubtitle{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:4px;margin-top:7px;font-size:12px;font-weight:600;color:#475569}
+.SgcePrintMeta{margin-top:7px;font-size:11px;color:#667085;font-weight:600}
 .SgcePrintTableWrap{padding:22px 28px 8px;overflow-x:auto}
-.SgcePrintTable{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;line-height:1.3}
+.SgcePrintTable{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;line-height:1.4}
 .SgcePrintTable thead th{
   background:linear-gradient(180deg,var(--SgcePrintColor),var(--SgcePrintColorDark));
   color:#fff;
@@ -149,7 +151,7 @@ body.SgcePrintBody{
   .SgcePrintHeaderAccent{height:7px}
   .SgcePrintHeaderContent{padding:14px 0 12px}
   .SgcePrintTableWrap{padding:12px 0 0;overflow:visible}
-  .SgcePrintTable{font-size:9px}
+  .SgcePrintTable{font-size:10px}
   .SgcePrintTable thead{display:table-header-group}
   .SgcePrintTable tr{break-inside:avoid;page-break-inside:avoid}
   .SgcePrintTable thead th{padding:7px 6px}

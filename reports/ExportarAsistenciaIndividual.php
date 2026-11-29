@@ -2,6 +2,7 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { http_response_code(403); exit('Acceso denegado.'); }
@@ -46,6 +47,14 @@ $TituloArchivo = 'Asistencia_Individual_' . ArcAsInd($Alumno['NombreCompleto'] .
 $GrupoTexto = trim(($Alumno['Grado'] ?? '') . ' ' . ($Alumno['Grupo'] ?? '') . ' ' . ($Alumno['Turno'] ?? ''));
 $Subtitulo = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Grupo: ' . $GrupoTexto . ' | Ciclo: ' . $Alumno['CicloNombre'] . ' | Rango: ' . $FechaInicio . ' A ' . $FechaFin . ' | A ' . $Conteos['A'] . ' / F ' . $Conteos['F'] . ' / R ' . $Conteos['R'] . ' / J ' . $Conteos['J'];
 
+if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
+    $FilasExport = [];
+    foreach ($Rows as $R) { $FilasExport[] = [$R['FechaTexto'], $R['MateriaNombre'], $R['Maestro'], $Estados[$R['Estado']] ?? $R['Estado']]; }
+    $CabecerasExport = ['Fecha','Materia','Docente','Estado'];
+    $ColumnasExport = [];
+    foreach ($CabecerasExport as $Indice => $Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
+    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Asistencia individual', $Subtitulo, $ColumnasExport, $FilasExport, $TituloArchivo, 'L');
+}
 if ($Tipo === 'Pdf') {
     $Filas = [];
     foreach ($Rows as $R) { $Filas[] = [$R['FechaTexto'], $R['MateriaNombre'], $R['Maestro'], $Estados[$R['Estado']] ?? $R['Estado']]; }

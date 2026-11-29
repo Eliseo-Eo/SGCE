@@ -6,7 +6,7 @@
 </head>
 <body class="AvisosBody">
 
-<main class="SgcePageWrap SgceModuleWrap AvisosWrap">
+<main class="SgcePageWrap SgceModuleWrap SgceAdminShell AvisosWrap">
 
     <section class="SgceHero AvisosHero">
         <div class="SgceHeroInfo">
@@ -163,7 +163,7 @@
                     </button>
                     <button type="submit" class="SgceSemanticBtn BtnAvisoGuardar">
                         <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                        <span>GUARDAR CAMBIOS</span>
+                        <span>GUARDAR</span>
                     </button>
                 </div>
             </div>

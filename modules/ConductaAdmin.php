@@ -47,6 +47,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['MensajeConductaTipo'] = 'danger';
             }
         }
+        if ($Accion === 'CancelarReporte') {
+            $ConductaId = (int)($_POST['ConductaId'] ?? 0);
+            $Actual = SgceConductaObtener($Pdo, $ConductaId);
+            if (!$Actual || (int)$Actual['CicloId'] !== $CicloId || $Actual['Estado'] === 'CANCELADO') { throw new RuntimeException('Reporte no disponible.'); }
+            $Ok = SgceConductaActualizarRevision($Pdo, $ConductaId, ['Estado'=>'CANCELADO', 'VisiblePadre'=>0, 'Detalle'=>$Actual['Detalle'], 'AccionTomada'=>$Actual['AccionTomada']], $UserSession);
+            if ($Ok) { RegistrarBitacora($Pdo, $UserSession, 'CANCELAR_CONDUCTA', 'ConductaRegistros', $ConductaId, 'REPORTE CANCELADO DESDE ADMINISTRACIÓN'); }
+            $_SESSION['MensajeConducta'] = $Ok ? 'Reporte cancelado correctamente.' : 'No se pudo cancelar el reporte.';
+            $_SESSION['MensajeConductaTipo'] = $Ok ? 'success' : 'danger';
+        }
         if ($Accion === 'ActualizarRevision') {
             $ConductaId = (int)($_POST['ConductaId'] ?? 0);
             $ConductaActual = SgceConductaObtener($Pdo, $ConductaId);
@@ -54,6 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('El reporte no pertenece al ciclo activo.');
             }
             $Ok = SgceConductaActualizarRevision($Pdo, $ConductaId, [
+                'Tipo' => $_POST['Tipo'] ?? '',
+                'Categoria' => $_POST['Categoria'] ?? '',
+                'Severidad' => $_POST['Severidad'] ?? '',
+                'MotivoCorto' => $_POST['MotivoCorto'] ?? '',
                 'Estado' => $_POST['Estado'] ?? 'PENDIENTE',
                 'VisiblePadre' => !empty($_POST['VisiblePadre']) ? 1 : 0,
                 'Detalle' => $_POST['Detalle'] ?? '',
@@ -87,6 +100,13 @@ $RegistrosConducta = SgceConductaListar($Pdo, $CicloId, $Filtro, $Limite, $Offse
 $TotalConducta = SgceConductaContar($Pdo, $CicloId, $Filtro);
 $TotalPaginas = max(1, (int)ceil($TotalConducta / max(1, $PorPagina)));
 $ResumenHoy = SgceConductaResumenHoy($Pdo, $CicloId);
+$ResumenCiclo = ['Pendientes'=>0, 'Revisados'=>0];
+if ($CicloId > 0 && SgceDbTablaExiste($Pdo, 'ConductaRegistros')) {
+    $StmtResumenCiclo = $Pdo->prepare("SELECT SUM(Estado = 'PENDIENTE') AS Pendientes, SUM(Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')) AS Revisados FROM ConductaRegistros WHERE CicloId = ? AND Estado <> 'CANCELADO'");
+    $StmtResumenCiclo->execute([$CicloId]);
+    $ResumenCiclo = $StmtResumenCiclo->fetch(PDO::FETCH_ASSOC) ?: $ResumenCiclo;
+}
+
 
 $QueryExportar = http_build_query(array_filter([
     'FechaInicio' => $Filtro['FechaInicio'] ?? '',
@@ -128,8 +148,8 @@ $QueryExportar = http_build_query(array_filter([
 
     <section class="ConductaStatsGrid mb-4">
         <article class="ConductaStatCard"><span>📌</span><div><strong><?= (int)$ResumenHoy['Total'] ?></strong><small>Reportes hoy</small></div></article>
-        <article class="ConductaStatCard"><span>⏳</span><div><strong><?= (int)$ResumenHoy['Pendientes'] ?></strong><small>Pendientes hoy</small></div></article>
-        <article class="ConductaStatCard"><span>🚨</span><div><strong><?= (int)$ResumenHoy['Graves'] ?></strong><small>Graves hoy</small></div></article>
+        <article class="ConductaStatCard"><span>⏳</span><div><strong><?= (int)$ResumenCiclo['Pendientes'] ?></strong><small>Pendientes del ciclo</small></div></article>
+        <article class="ConductaStatCard"><span>🚨</span><div><strong><?= (int)$ResumenCiclo['Revisados'] ?></strong><small>Validados o revisados del ciclo</small></div></article>
         <article class="ConductaStatCard"><span>📚</span><div><strong><?= HConducta($CicloActivo['Nombre'] ?? '') ?></strong><small>Ciclo activo</small></div></article>
     </section>
 
@@ -140,7 +160,7 @@ $QueryExportar = http_build_query(array_filter([
             <input type="hidden" name="AccionConducta" value="GuardarManual">
             <div class="col-lg-4 col-md-12">
                 <label class="SgceFieldLabel">Alumno</label>
-                <select name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar alumno por nombre, grupo o turno..." required>
+                <select data-sgce-select="neutral" name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar alumno por nombre, grupo o turno..." required>
                     <option value="">SELECCIONA ALUMNO...</option>
                     <?php foreach($AlumnosActivos as $Al): ?>
                         <option value="<?= (int)$Al['Id'] ?>" data-grupo="<?= (int)$Al['GrupoId'] ?>"><?= HConducta($Al['NombreCompleto'] . ' · ' . $Al['Grado'] . ' ' . $Al['Grupo'] . ' ' . $Al['Turno']) ?></option>
@@ -148,15 +168,15 @@ $QueryExportar = http_build_query(array_filter([
                 </select>
             </div>
             <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Fecha</label><input type="date" name="FechaIncidente" class="form-control" max="<?= HConducta(date('Y-m-d')) ?>" value="<?= HConducta(date('Y-m-d')) ?>" required></div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Tipo</label><select name="Tipo" class="form-select"><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>"><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select name="Severidad" class="form-select"><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>"><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Estado</label><select name="Estado" class="form-select"><option value="VALIDADO">Validado</option><option value="PENDIENTE">Pendiente</option><option value="EN_SEGUIMIENTO">En seguimiento</option><option value="CERRADO">Cerrado</option></select></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Tipo</label><select data-sgce-select="neutral" name="Tipo" class="form-select"><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>"><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select data-sgce-select="neutral" name="Severidad" class="form-select"><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>"><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Estado</label><select data-sgce-select="neutral" name="Estado" class="form-select"><option value="VALIDADO">Validado</option><option value="PENDIENTE">Pendiente</option><option value="EN_SEGUIMIENTO">En seguimiento</option><option value="CERRADO">Cerrado</option></select></div>
             <div class="col-lg-4 col-md-12"><label class="SgceFieldLabel">Categoría</label><input name="Categoria" class="form-control ConductaMayuscula" maxlength="80" placeholder="DISCIPLINA"></div>
             <div class="col-lg-8 col-md-12"><label class="SgceFieldLabel">Motivo corto</label><input name="MotivoCorto" class="form-control ConductaMayuscula" maxlength="180" placeholder="EJ. FALTA DE RESPETO, PELEA, USO INADECUADO DE CELULAR" required></div>
             <div class="col-md-6"><label class="SgceFieldLabel">Detalle</label><textarea name="Detalle" class="form-control ConductaMayuscula" rows="3" placeholder="DESCRIBE LOS HECHOS DE FORMA INSTITUCIONAL"></textarea></div>
             <div class="col-md-6"><label class="SgceFieldLabel">Acción tomada</label><textarea name="AccionTomada" class="form-control ConductaMayuscula" rows="3" placeholder="DIÁLOGO, CANALIZACIÓN, CITATORIO, SEGUIMIENTO"></textarea></div>
             <div class="col-md-8"><label class="ConductaVisiblePadre"><input type="checkbox" name="VisiblePadre" value="1"> Visible para padre/tutor cuando el estado lo permita</label></div>
-            <div class="col-md-4 text-md-end"><button class="btn BtnGuardar BtnAsistenciaVerdeMetalico ConductaPrimarySave px-4" type="submit"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Guardar reporte</button></div>
+            <div class="col-md-4 text-md-end"><button class="btn BtnGuardar BtnAsistenciaVerdeMetalico ConductaPrimarySave SgceSemanticBtn SgceBtnSave px-4" type="submit"><i class="fa-solid fa-floppy-disk me-2" aria-hidden="true"></i>Guardar reporte</button></div>
         </form>
     </section>
 
@@ -165,14 +185,14 @@ $QueryExportar = http_build_query(array_filter([
         <form method="get" class="row g-3 align-items-end ConductaFilterForm">
             <div class="col-md-2"><label class="SgceFieldLabel">Desde</label><input type="date" name="FechaInicio" class="form-control" value="<?= HConducta($Filtro['FechaInicio'] ?? '') ?>"></div>
             <div class="col-md-2"><label class="SgceFieldLabel">Hasta</label><input type="date" name="FechaFin" class="form-control" value="<?= HConducta($Filtro['FechaFin'] ?? '') ?>"></div>
-            <div class="col-md-2"><label class="SgceFieldLabel">Grupo</label><select name="GrupoId" class="form-select"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= (int)$Filtro['GrupoId']===(int)$G['Id']?'selected':'' ?>><?= HConducta(SgceConductaGrupoTexto($G)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2"><label class="SgceFieldLabel">Tipo</label><select name="Tipo" class="form-select"><option value="">TODOS</option><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>" <?= ($Filtro['Tipo']??'')===$T?'selected':'' ?>><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select name="Severidad" class="form-select"><option value="">TODAS</option><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>" <?= ($Filtro['Severidad']??'')===$S?'selected':'' ?>><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Estado</label><select name="Estado" class="form-select"><option value="">TODOS</option><?php foreach(SgceConductaEstados() as $E): ?><option value="<?= HConducta($E) ?>" <?= ($Filtro['Estado']??'')===$E?'selected':'' ?>><?= HConducta(SgceConductaTextoEstado($E)) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-3"><label class="SgceFieldLabel">Alumno</label><select name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar alumno..."><option value="0">TODOS</option><?php foreach($AlumnosActivos as $Al): ?><option value="<?= (int)$Al['Id'] ?>" <?= (int)$Filtro['AlumnoId']===(int)$Al['Id']?'selected':'' ?>><?= HConducta($Al['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-3"><label class="SgceFieldLabel">Reportó</label><select name="DocenteId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente o usuario..."><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= (int)$Filtro['DocenteId']===(int)$M['Id']?'selected':'' ?>><?= HConducta($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-md-2"><label class="SgceFieldLabel">Visible padre</label><select name="VisiblePadre" class="form-select"><option value="">TODOS</option><option value="1" <?= (int)($Filtro['VisiblePadre']??-1)===1?'selected':'' ?>>SÍ</option><option value="0" <?= (int)($Filtro['VisiblePadre']??-1)===0?'selected':'' ?>>NO</option></select></div>
-            <div class="col-md-4 ConductaFilterActions"><button class="ConductaActionBtn ConductaActionPrimary SgceActionApply" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i><span>Filtrar</span></button><a class="ConductaActionBtn ConductaActionSecondary SgceClearFiltersBtn SgceActionClear" href="ConductaAdmin.php"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Limpiar</span></a><a class="ConductaActionBtn ConductaActionPdf SgceActionExport" target="_blank" rel="noopener noreferrer" href="ExportarConducta.php<?= $QueryExportar ? '?' . HConducta($QueryExportar) : '' ?>"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span>PDF</span></a></div>
+            <div class="col-md-2"><label class="SgceFieldLabel">Grupo</label><select data-sgce-select="neutral" name="GrupoId" class="form-select"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= (int)$Filtro['GrupoId']===(int)$G['Id']?'selected':'' ?>><?= HConducta(SgceConductaGrupoTexto($G)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-2"><label class="SgceFieldLabel">Tipo</label><select data-sgce-select="neutral" name="Tipo" class="form-select"><option value="">TODOS</option><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>" <?= ($Filtro['Tipo']??'')===$T?'selected':'' ?>><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select data-sgce-select="neutral" name="Severidad" class="form-select"><option value="">TODAS</option><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>" <?= ($Filtro['Severidad']??'')===$S?'selected':'' ?>><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Estado</label><select data-sgce-select="neutral" name="Estado" class="form-select"><option value="">TODOS</option><?php foreach(SgceConductaEstados() as $E): ?><option value="<?= HConducta($E) ?>" <?= ($Filtro['Estado']??'')===$E?'selected':'' ?>><?= HConducta(SgceConductaTextoEstado($E)) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-3"><label class="SgceFieldLabel">Alumno</label><select data-sgce-select="neutral" name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar alumno..."><option value="0">TODOS</option><?php foreach($AlumnosActivos as $Al): ?><option value="<?= (int)$Al['Id'] ?>" <?= (int)$Filtro['AlumnoId']===(int)$Al['Id']?'selected':'' ?>><?= HConducta($Al['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-3"><label class="SgceFieldLabel">Reportó</label><select data-sgce-select="neutral" name="DocenteId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente o usuario..."><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= (int)$Filtro['DocenteId']===(int)$M['Id']?'selected':'' ?>><?= HConducta($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-2"><label class="SgceFieldLabel">Visible padre</label><select data-sgce-select="neutral" name="VisiblePadre" class="form-select"><option value="">TODOS</option><option value="1" <?= (int)($Filtro['VisiblePadre']??-1)===1?'selected':'' ?>>SÍ</option><option value="0" <?= (int)($Filtro['VisiblePadre']??-1)===0?'selected':'' ?>>NO</option></select></div>
+            <div class="col-md-4 ConductaFilterActions"><button class="ConductaActionBtn ConductaActionPrimary SgceActionApply" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i><span>Filtrar</span></button><a class="ConductaActionBtn ConductaActionSecondary SgceClearFiltersBtn SgceActionClear" href="ConductaAdmin.php"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Limpiar</span></a><div class="dropdown SgceReportExportMenu"><button type="button" class="SgceReportExportTrigger" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Exportar</span></button><ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown"><?php foreach ([['Excel','fa-file-excel','Excel (.xlsx)'],['Pdf','fa-file-pdf','PDF'],['Imprimir','fa-print','Imprimir']] as $O): ?><li><a class="dropdown-item SgceReportExportOption SgceReportExport<?= HConducta($O[0]) ?>" target="_blank" rel="noopener noreferrer" href="ExportarConducta.php?<?= HConducta($QueryExportar . '&Formato=' . $O[0]) ?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?= HConducta($O[1]) ?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?= HConducta($O[2]) ?></strong></span></a></li><?php endforeach; ?></ul></div></div>
         </form>
     </section>
 
@@ -193,17 +213,15 @@ $QueryExportar = http_build_query(array_filter([
         </div>
         <div class="table-responsive ConductaTableWrap">
             <table class="table align-middle mb-0 SgceTable ConductaAdminTable">
-                <thead class="table-light"><tr><th>Fecha</th><th>Alumno</th><th>Grupo</th><th>Materia/Origen</th><th>Reporte</th><th>Estado</th><th>Revisión</th></tr></thead>
+                <thead class="table-light"><tr><th>Fecha</th><th>Alumno y grupo</th><th>Motivo</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody>
                 <?php foreach($RegistrosConducta as $R): ?>
                     <tr>
                         <td data-label="Fecha"><?= HConducta($R['FechaTexto'] ?? '') ?></td>
-                        <td data-label="Alumno" class="fw-bold"><?= HConducta($R['AlumnoNombre'] ?? '') ?><br><small class="text-muted">Reportó: <?= HConducta($R['ReportaNombre'] ?? 'Sistema') ?></small></td>
-                        <td data-label="Grupo"><?= HConducta(($R['Grado'] ?? '') . ' ' . ($R['Grupo'] ?? '') . ' ' . ($R['Turno'] ?? '')) ?></td>
-                        <td data-label="Materia / origen"><?= HConducta($R['MateriaNombre'] ?: SgceConductaTextoTipo((string)$R['Tipo'])) ?><br><small class="text-muted"><?= HConducta($R['Origen'] ?? '') ?></small></td>
-                        <td data-label="Reporte"><span class="badge bg-<?= HConducta(SgceConductaClaseSeveridad((string)$R['Severidad'])) ?> mb-2"><?= HConducta(SgceConductaTextoSeveridad((string)$R['Severidad'])) ?></span><br><strong><?= HConducta($R['MotivoCorto'] ?? '') ?></strong><div class="text-muted small mt-1"><?= HConducta($R['Detalle'] ?? '') ?></div></td>
+                        <td data-label="Alumno y grupo"><span class="ConductaAlumnoNombre"><?= HConducta($R['AlumnoNombre'] ?? '') ?></span><small class="ConductaTextoSecundario"><?= HConducta(trim(($R['Grado'] ?? '') . ' ' . ($R['Grupo'] ?? '') . ' ' . ($R['Turno'] ?? ''))) ?></small></td>
+                        <td data-label="Motivo"><span class="ConductaMotivoResumen"><?= HConducta($R['MotivoCorto'] ?? '') ?></span><small class="ConductaTextoSecundario"><?= HConducta(SgceConductaTextoSeveridad((string)$R['Severidad'])) ?> · <?= HConducta($R['MateriaNombre'] ?: SgceConductaTextoTipo((string)$R['Tipo'])) ?></small></td>
                         <td data-label="Estado"><span class="badge bg-<?= HConducta(SgceConductaClaseEstado((string)$R['Estado'])) ?>"><?= HConducta(SgceConductaTextoEstado((string)$R['Estado'])) ?></span><br><small class="text-muted">Padre: <?= !empty($R['VisiblePadre']) ? 'Visible' : 'Interno' ?></small></td>
-                        <td data-label="Revisión" class="text-center">
+                        <td data-label="Acciones" class="ConductaAccionesCelda">
                             <?php
                             $PayloadRevision = [
                                 'Id' => (int)$R['Id'],
@@ -212,6 +230,8 @@ $QueryExportar = http_build_query(array_filter([
                                 'Grupo' => trim((string)(($R['Grado'] ?? '') . ' ' . ($R['Grupo'] ?? '') . ' ' . ($R['Turno'] ?? ''))),
                                 'Materia' => (string)($R['MateriaNombre'] ?: SgceConductaTextoTipo((string)$R['Tipo'])),
                                 'Origen' => (string)($R['Origen'] ?? ''),
+                                'Tipo' => (string)($R['Tipo'] ?? 'REPORTE'),
+                                'Categoria' => (string)($R['Categoria'] ?? ''),
                                 'Severidad' => (string)($R['Severidad'] ?? 'LEVE'),
                                 'SeveridadTexto' => SgceConductaTextoSeveridad((string)($R['Severidad'] ?? 'LEVE')),
                                 'Estado' => (string)($R['Estado'] ?? 'PENDIENTE'),
@@ -225,10 +245,14 @@ $QueryExportar = http_build_query(array_filter([
                             <button type="button" class="btn ConductaReviewBtn" data-conducta-revision="<?= HConductaJson($PayloadRevision) ?>">
                                 <i class="fa-solid fa-clipboard-check me-2" aria-hidden="true"></i>Revisar
                             </button>
+                            <form method="post" class="ConductaCancelForm" data-sgce-confirm="delete" data-sgce-confirm-title="Cancelar reporte" data-sgce-confirm-subtitle="Conducta y disciplina" data-sgce-confirm-icon="fa-triangle-exclamation" data-sgce-confirm-message="¿Deseas cancelar este reporte?" data-sgce-confirm-detail="Se conservará el registro y dejará de mostrarse en el listado normal." data-sgce-confirm-button="Cancelar reporte">
+                                <?= CampoCsrf() ?><input type="hidden" name="AccionConducta" value="CancelarReporte"><input type="hidden" name="ConductaId" value="<?= (int)$R['Id'] ?>">
+                                <button type="submit" class="ConductaCancelBtn SgceSemanticBtn SgceBtnDanger"><i class="fa-solid fa-ban" aria-hidden="true"></i> Cancelar</button>
+                            </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if(empty($RegistrosConducta)): ?><tr><td colspan="7"><?= SgceComponenteTablaVacia('Sin reportes de conducta en el rango seleccionado') ?></td></tr><?php endif; ?>
+                <?php if(empty($RegistrosConducta)): ?><tr><td colspan="5"><?= SgceComponenteTablaVacia('Sin reportes de conducta en el rango seleccionado') ?></td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
@@ -267,10 +291,14 @@ $QueryExportar = http_build_query(array_filter([
                         <strong id="ConductaRevisionMotivo">Motivo</strong>
                     </div>
                     <div class="row g-3">
+                        <div class="col-md-6"><label class="SgceFieldLabel" for="ConductaRevisionTipo">Tipo</label><select data-sgce-select="neutral" name="Tipo" id="ConductaRevisionTipo" class="form-select"><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>"><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-6"><label class="SgceFieldLabel" for="ConductaRevisionSeveridadInput">Severidad</label><select data-sgce-select="neutral" name="Severidad" id="ConductaRevisionSeveridadInput" class="form-select"><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>"><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
+                        <div class="col-md-6"><label class="SgceFieldLabel" for="ConductaRevisionCategoria">Categoría</label><input id="ConductaRevisionCategoria" name="Categoria" class="form-control" maxlength="80"></div>
+                        <div class="col-md-6"><label class="SgceFieldLabel" for="ConductaRevisionMotivoInput">Motivo</label><input id="ConductaRevisionMotivoInput" name="MotivoCorto" class="form-control" maxlength="180" required></div>
                         <div class="col-md-6">
                             <label class="SgceFieldLabel">Estado</label>
-                            <select name="Estado" id="ConductaRevisionEstado" class="form-select">
-                                <?php foreach(SgceConductaEstados() as $E): ?><option value="<?= HConducta($E) ?>"><?= HConducta(SgceConductaTextoEstado($E)) ?></option><?php endforeach; ?>
+                            <select data-sgce-select="neutral" name="Estado" id="ConductaRevisionEstado" class="form-select">
+                                <?php foreach(SgceConductaEstados() as $E): if ($E === 'CANCELADO') continue; ?><option value="<?= HConducta($E) ?>"><?= HConducta(SgceConductaTextoEstado($E)) ?></option><?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-6 d-flex align-items-end">
@@ -298,6 +326,6 @@ $QueryExportar = http_build_query(array_filter([
 
     <?php endif; ?>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConductaAdmin.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConductaAdmin.js', 'assets/js/admin/AdminReportExports.js'], true, true) ?>
 </body>
 </html>

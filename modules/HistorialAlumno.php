@@ -61,6 +61,17 @@ function H($Texto) {
     return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8');
 }
 
+function MenuExportarExpediente(string $Ruta, array $Parametros, string $Etiqueta, string $Texto = 'Exportar'): string {
+    static $Contador = 0;
+    $Id = 'ExpedienteExportar' . ++$Contador;
+    $Html = '<div class="dropdown SgceReportExportMenu"><button type="button" class="SgceReportExportTrigger" id="' . $Id . '" data-bs-toggle="dropdown" aria-expanded="false" aria-label="' . H($Etiqueta) . '"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>' . H($Texto) . '</span></button><ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown" aria-labelledby="' . $Id . '">';
+    foreach ([['Excel','fa-file-excel','Excel (.xlsx)','Hoja de cálculo editable'], ['Pdf','fa-file-pdf','PDF','Documento para compartir'], ['Imprimir','fa-print','Imprimir','Vista para impresora']] as $Opcion) {
+        $Url = $Ruta . '?' . http_build_query(array_merge($Parametros, ['Formato'=>$Opcion[0]]));
+        $Html .= '<li><a class="dropdown-item SgceReportExportOption SgceReportExport' . H($Opcion[0]) . '" href="' . H($Url) . '" target="_blank" rel="noopener noreferrer"><span class="SgceReportExportOptionIcon"><i class="fa-solid ' . H($Opcion[1]) . '" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong>' . H($Opcion[2]) . '</strong><small>' . H($Opcion[3]) . '</small></span></a></li>';
+    }
+    return $Html . '</ul></div>';
+}
+
 $CicloConsultaId = (int)$PeriodoInfo['CicloId'];
 
 $StmtAlumno = $Pdo->prepare("\n    SELECT Al.Id, Al.NombreCompleto, AI.CicloId, AI.GrupoId, AI.Estado AS EstadoInscripcion,\n           G.Grado, G.Grupo, G.Turno, G.OfertaId, G.ProgramaId, C.Nombre AS CicloNombre\n    FROM AlumnoInscripciones AI\n    INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1\n    INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId\n    INNER JOIN CiclosEscolares C ON C.Id = AI.CicloId\n    WHERE AI.AlumnoId = ?\n      AND AI.CicloId = ?\n    LIMIT 1\n");
@@ -98,12 +109,25 @@ $StmtCalificaciones = $Pdo->prepare("\n    SELECT Asg.MateriaNombre, U.NombreCom
 $StmtCalificaciones->execute([(int)($Alumno['OfertaId'] ?? 0), $AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId']]);
 $Calificaciones = $StmtCalificaciones->fetchAll();
 
-$StmtAsistencias = $Pdo->prepare("\n    SELECT Asis.FechaDia, DATE_FORMAT(Asis.FechaDia, '%d/%m/%Y') AS FechaTexto, Asg.MateriaNombre, U.NombreCompleto AS Maestro, Asis.Estado\n    FROM {$TablaAsistenciaHistorial} Asis\n    JOIN Asignaciones Asg ON Asis.AsignacionId = Asg.Id AND Asg.CicloId = Asis.CicloId\n    JOIN Usuarios U ON Asg.MaestroId = U.Id\n    WHERE Asis.AlumnoId = ?\n      AND Asis.CicloId = ?\n      AND Asg.GrupoId = ?\n      AND Asis.FechaDia BETWEEN ? AND ?\n    ORDER BY Asis.FechaDia DESC, Asg.MateriaNombre ASC\n    LIMIT 300\n");
-$StmtAsistencias->execute([$AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId'], $FechaInicioCiclo, $FechaFinCiclo]);
+$AsistenciasPorPagina = 10;
+$StmtTotalAsistencias = $Pdo->prepare("SELECT COUNT(*) FROM {$TablaAsistenciaHistorial} Asis JOIN Asignaciones Asg ON Asis.AsignacionId = Asg.Id AND Asg.CicloId = Asis.CicloId JOIN Usuarios U ON Asg.MaestroId = U.Id WHERE Asis.AlumnoId = ? AND Asis.CicloId = ? AND Asg.GrupoId = ? AND Asis.FechaDia BETWEEN ? AND ?");
+$ParametrosAsistencias = [$AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId'], $FechaInicioCiclo, $FechaFinCiclo];
+$StmtTotalAsistencias->execute($ParametrosAsistencias);
+$TotalAsistencias = (int)$StmtTotalAsistencias->fetchColumn();
+$PaginasAsistencias = max(1, (int)ceil($TotalAsistencias / $AsistenciasPorPagina));
+$PaginaAsistencias = min($PaginasAsistencias, max(1, (int)($_GET['PagAsistencias'] ?? 1)));
+$DesplazamientoAsistencias = ($PaginaAsistencias - 1) * $AsistenciasPorPagina;
+$StmtAsistencias = $Pdo->prepare("\n    SELECT Asis.FechaDia, DATE_FORMAT(Asis.FechaDia, '%d/%m/%Y') AS FechaTexto, Asg.MateriaNombre, U.NombreCompleto AS Maestro, Asis.Estado\n    FROM {$TablaAsistenciaHistorial} Asis\n    JOIN Asignaciones Asg ON Asis.AsignacionId = Asg.Id AND Asg.CicloId = Asis.CicloId\n    JOIN Usuarios U ON Asg.MaestroId = U.Id\n    WHERE Asis.AlumnoId = ?\n      AND Asis.CicloId = ?\n      AND Asg.GrupoId = ?\n      AND Asis.FechaDia BETWEEN ? AND ?\n    ORDER BY Asis.FechaDia DESC, Asg.MateriaNombre ASC, Asis.AsignacionId ASC\n    LIMIT {$AsistenciasPorPagina} OFFSET {$DesplazamientoAsistencias}\n");
+$StmtAsistencias->execute($ParametrosAsistencias);
 $Asistencias = $StmtAsistencias->fetchAll();
 
 $ResumenConductaAlumno = SgceConductaResumenAlumno($Pdo, $AlumnoId, $CicloConsultaId);
-$ConductaHistorial = SgceConductaHistorialAlumno($Pdo, $AlumnoId, $CicloConsultaId, 80, false);
+$TotalConducta = (int)($ResumenConductaAlumno['Total'] ?? 0);
+$ConductaPorPagina = 10;
+$PaginasConducta = max(1, (int)ceil($TotalConducta / $ConductaPorPagina));
+$PaginaConducta = min($PaginasConducta, max(1, (int)($_GET['PagConducta'] ?? 1)));
+$DesplazamientoConducta = ($PaginaConducta - 1) * $ConductaPorPagina;
+$ConductaHistorial = SgceConductaHistorialAlumno($Pdo, $AlumnoId, $CicloConsultaId, $ConductaPorPagina, false, $DesplazamientoConducta);
 
 function TextoEstado($Estado) {
     switch ($Estado) {
@@ -134,18 +158,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
             </div>
         </div>
         <div class="SgceHeroActions ExpedienteAlumnoActions">
-            <a href="ExportarAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>&PeriodoId=<?= (int)$PeriodoId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                <span>Boleta PDF</span>
-            </a>
-            <a href="ExportarHistorialAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-scroll" aria-hidden="true"></i>
-                <span>Historial PDF</span>
-            </a>
-            <a href="ExportarConductaAlumno.php?AlumnoId=<?= (int)$AlumnoId ?>&CicloId=<?= (int)$CicloConsultaId ?>" target="_blank" rel="noopener noreferrer" class="BtnBack BtnExpedientePdf">
-                <i class="fa-solid fa-compass" aria-hidden="true"></i>
-                <span>Conducta PDF</span>
-            </a>
+            <?= MenuExportarExpediente('ExportarHistorialAlumno.php', ['AlumnoId'=>$AlumnoId], 'Exportar historial académico', 'Exportar expediente') ?>
             <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </header>
@@ -155,7 +168,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
             <input type="hidden" name="AlumnoId" value="<?= (int)$AlumnoId ?>">
             <div class="ExpedienteAlumnoFilterField">
                 <label>Ciclo y parcial</label>
-                <select name="PeriodoId" class="form-select">
+                <select name="PeriodoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar ciclo o parcial...">
                     <?php foreach($PeriodosDisponibles as $P): ?>
                         <option value="<?= (int)$P['Id'] ?>" <?= (int)$P['Id']===(int)$PeriodoId?'selected':'' ?>><?= H($P['CicloNombre'].' - '.$P['Nombre']) ?></option>
                     <?php endforeach; ?>
@@ -213,7 +226,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                     <span class="PanelKicker"><i class="fa-solid fa-star" aria-hidden="true"></i> Evaluación</span>
                     <h3>Calificaciones</h3>
                 </div>
-                <span class="PanelCount"><?= count($Calificaciones) ?> registros</span>
+                <div class="ExpedientePanelActions"><span class="PanelCount"><?= count($Calificaciones) ?> registros</span><?= MenuExportarExpediente('ExportarAlumno.php', ['AlumnoId'=>$AlumnoId, 'PeriodoId'=>$PeriodoId], 'Exportar boleta') ?></div>
             </div>
             <div class="table-responsive ExpedienteTableWrap">
                 <table class="table align-middle ExpedienteAlumnoTable">
@@ -249,13 +262,13 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
             </div>
         </article>
 
-        <article class="Card ExpedienteAlumnoPanel ExpedienteAsistenciasPanel">
+        <article id="asistencias" class="Card ExpedienteAlumnoPanel ExpedienteAsistenciasPanel">
             <div class="ExpedientePanelHeader">
                 <div>
                     <span class="PanelKicker"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Seguimiento</span>
                     <h3>Últimas asistencias</h3>
                 </div>
-                <span class="PanelCount">Hasta 300</span>
+                <div class="ExpedientePanelActions"><span class="PanelCount"><?= $TotalAsistencias ?> registros</span><?php if (SgcePuedeAdministrarReportes($UserSession) && SgceFechaYmdValida($FechaInicioCiclo) && SgceFechaYmdValida($FechaFinCiclo) && SgceValidarRangoFechaYmd($FechaInicioCiclo, $FechaFinCiclo, 370)): ?><?= MenuExportarExpediente('ExportarAsistenciaIndividual.php', ['AlumnoId'=>$AlumnoId, 'CicloId'=>$CicloConsultaId, 'FechaInicio'=>$FechaInicioCiclo, 'FechaFin'=>$FechaFinCiclo], 'Exportar asistencias') ?><?php endif; ?></div>
             </div>
             <div class="table-responsive ExpedienteTableWrap">
                 <table class="table align-middle ExpedienteAlumnoTable">
@@ -289,16 +302,17 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                     </tbody>
                 </table>
             </div>
-            <p class="ExpedienteFootnote">Se muestran registros recientes del ciclo escolar seleccionado.</p>
+            <?= SgceRenderPager('PagAsistencias', $PaginaAsistencias, $TotalAsistencias, $AsistenciasPorPagina, ['AlumnoId'=>$AlumnoId, 'PeriodoId'=>$PeriodoId, 'PagConducta'=>$PaginaConducta]) ?>
+            <p class="ExpedienteFootnote">Las asistencias y el resumen corresponden al ciclo escolar seleccionado; el parcial se usa para la boleta PDF.</p>
         </article>
 
-        <article class="Card ExpedienteAlumnoPanel ExpedienteConductaPanel">
+        <article id="conducta" class="Card ExpedienteAlumnoPanel ExpedienteConductaPanel">
             <div class="ExpedientePanelHeader">
                 <div>
                     <span class="PanelKicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> Conducta</span>
                     <h3>Conducta y disciplina</h3>
                 </div>
-                <span class="PanelCount"><?= count($ConductaHistorial) ?> reportes</span>
+                <div class="ExpedientePanelActions"><span class="PanelCount"><?= $TotalConducta ?> reportes</span><?= MenuExportarExpediente('ExportarConductaAlumno.php', ['AlumnoId'=>$AlumnoId, 'CicloId'=>$CicloConsultaId], 'Exportar conducta') ?></div>
             </div>
             <div class="table-responsive ExpedienteTableWrap">
                 <table class="table align-middle ExpedienteAlumnoTable">
@@ -334,10 +348,11 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                     </tbody>
                 </table>
             </div>
+            <?= SgceRenderPager('PagConducta', $PaginaConducta, $TotalConducta, $ConductaPorPagina, ['AlumnoId'=>$AlumnoId, 'PeriodoId'=>$PeriodoId, 'PagAsistencias'=>$PaginaAsistencias]) ?>
             <p class="ExpedienteFootnote">Los reportes internos pueden requerir revisión antes de mostrarse al padre o tutor.</p>
         </article>
     </section>
 </div>
-<?= SgceLayoutSharedJs() ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/admin/HistorialPaginacion.js', 'assets/js/admin/AdminReportExports.js']) ?>
 </body>
 </html>

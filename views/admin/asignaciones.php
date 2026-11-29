@@ -21,7 +21,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                         <div class="col-md-4">
                             <label class="small fw-bold text-muted">Seleccionar Docente</label>
-                            <select name="MaestroId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
+                            <select data-sgce-select="neutral" name="MaestroId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
                                 <option value="">Elegir profesor...</option>
                                 <?php foreach($Maestros as $M): ?>
                                     <option value="<?= (int)$M['Id'] ?>"><?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -31,7 +31,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                         <div class="col-md-6">
                             <label class="small fw-bold text-muted">Materia disponible</label>
-                            <select name="MateriaGrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia, grupo o etapa..." required>
+                            <select data-sgce-select="neutral" name="MateriaGrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia, grupo o etapa..." required>
                                 <option value="">Elegir materia registrada...</option>
                                 <?php foreach($MateriasDisponiblesAsignacion as $MD): ?>
                                     <option value="<?= (int)$MD['Id'] ?>">
@@ -171,25 +171,25 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                                 <input type="text" id="SearchAsig" name="BuscarAsignaciones" data-sgce-min-length="1" value="<?= htmlspecialchars((string)($FiltroAsignaciones['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control border-start-0" placeholder="Buscar carga...">
                             </div>
-                            <select name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por materia">
+                            <select data-sgce-select="neutral" name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por materia">
                                 <option value="">Materia</option>
                                 <?php foreach($FiltroMateriasBase as $O): ?>
                                     <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAsignaciones['materia'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por etapa">
+                            <select data-sgce-select="neutral" name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por etapa">
                                 <option value="">Etapa</option>
                                 <?php foreach($FiltroMateriasEtapas as $O): ?>
                                     <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAsignaciones['etapa'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por grupo">
+                            <select data-sgce-select="neutral" name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por grupo">
                                 <option value="">Grupo</option>
                                 <?php foreach($FiltroMateriasLetras as $O): ?>
                                     <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAsignaciones['grupo'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <select name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por turno">
+                            <select data-sgce-select="neutral" name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por turno">
                                 <option value="">Turno</option>
                                 <?php foreach($FiltroMateriasTurnos as $O): ?>
                                     <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAsignaciones['turno'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -217,8 +217,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <th>Grupo</th>
                                     <th class="text-center">Horas</th>
                                     <th class="text-center">Calif.</th>
-                                    <th class="text-center">Asis. Hoy</th>
-                                    <th class="text-center">Asis. Todas</th>
+                                    <th class="text-center">Asistencias</th>
                                     <th class="text-center">Acciones</th>
                                 </tr>
                             </thead>
@@ -263,27 +262,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         </div>
                                     </td>
 
-                                    
-                                    <td data-label="Asistencia de hoy" class="text-center">
-                                        <div class="ExportIcons">
-                                            <a class="ExportIcon ExportExcel ExportHoy"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar asistencias de hoy en Excel"
-                                               href="ExportarAsistencia.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Excel&Rango=Hoy">
-                                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
-                                            </a>
-
-                                            <a class="ExportIcon ExportPdf ExportHoy"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar asistencias de hoy en PDF"
-                                               href="ExportarAsistencia.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Pdf&Rango=Hoy">
-                                                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
-                                            </a>
-                                        </div>
-                                    </td>
 
                                     
-                                    <td data-label="Todas las asistencias" class="text-center">
+                                    <td data-label="Asistencias" class="text-center">
                                         <div class="ExportIcons">
                                             <a class="ExportIcon ExportExcel ExportTodas"
                                                target="_blank" rel="noopener noreferrer"
@@ -302,15 +283,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     </td>
 
                                     <td data-label="Acciones" class="text-center">
-                                            <div class="AdminActions">
-<button type="button" class="ActionBtn ActionEdit BtnAsignacionEdit" data-bs-toggle="modal" data-bs-target="#EAsg<?= (int)$Asg['Id'] ?>">
+                                            <div class="AdminActions SgceAccionesFila">
+<button type="button" class="ActionBtn ActionEdit BtnAsignacionEdit SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EAsg<?= (int)$Asg['Id'] ?>">
                                             <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                         </button>
 
                                         <form method="POST" novalidate class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR ASIGNACIÓN" data-sgce-confirm-subtitle="CONTROL ACADÉMICO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA ASIGNACIÓN? SI YA TIENE CALIFICACIONES O ASISTENCIAS EL SISTEMA LA PROTEGERÁ." data-sgce-confirm-detail="Si ya tiene calificaciones o asistencias, el sistema protegerá la información relacionada." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-link-slash">
                     <?php echo CampoCsrf(); ?>
                                             <input type="hidden" name="Tab" value="asignaciones">
-                                            <button type="button" formnovalidate data-sgce-asignacion-delete="1" name="DelAsignacion" value="<?= (int)$Asg['Id'] ?>" class="ActionBtn ActionDelete BtnAsignacionDelete">
+                                            <button type="button" formnovalidate data-sgce-asignacion-delete="1" name="DelAsignacion" value="<?= (int)$Asg['Id'] ?>" class="ActionBtn ActionDelete BtnAsignacionDelete SgceAccionFila SgceAccionBaja">
                                                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                             </button>
                                         </form>
@@ -340,22 +321,21 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
         <div class="SgceAjaxModals" data-sgce-partial-modals="asignaciones">
         <?php foreach($Asignaciones as $Asg): ?>
-        <div class="modal fade SgceAsignacionEditModal" id="EAsg<?= (int)$Asg['Id'] ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal fade MaestroEdicion SgceAsignacionEditModal" aria-label="Editar asignación" id="EAsg<?= (int)$Asg['Id'] ?>" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered ModalEditarPro SgceAsignacionEditDialog">
                 <div class="modal-content">
+                    <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar asignación</h2></header>
 
                     <form method="POST">
                     <?php echo CampoCsrf(); ?>
                         <div class="modal-body">
-
-                            <h6 class="mb-3 border-bottom pb-2">Editar Asignación</h6>
 
                             <input type="hidden" name="EditAsignacion">
                             <input type="hidden" name="Tab" value="asignaciones">
                             <input type="hidden" name="Id" value="<?= (int)$Asg['Id'] ?>">
 
                             <label class="small text-muted">Docente</label>
-                            <select name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
+                            <select data-sgce-select="neutral" name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
                                 <?php foreach($Maestros as $M): ?>
                                     <option value="<?= (int)$M['Id'] ?>" <?= (int)$M['Id'] === (int)$Asg['MaestroId'] ? 'selected' : '' ?>>
                                         <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>
@@ -365,8 +345,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                             <label class="small text-muted">Motivo del relevo/interinato</label>
                             <input type="text" name="MotivoRelevo" class="form-control mb-3" maxlength="255" placeholder="Escribe el motivo del cambio docente, relevo o interinato." autocomplete="off" required>
-                            <button type="submit" class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
-
+                            </div>
+                        <div class="MaestroPie">
+                            <button type="button" class="SgceSemanticBtn SgceBtnCancel" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="SgceSemanticBtn SgceBtnEdit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar</span></button>
                         </div>
                     </form>
 

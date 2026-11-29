@@ -12,7 +12,14 @@ function SgceAssetUrl(string $Ruta): string {
     if ($Ruta === '') { return ''; }
     if (preg_match('/^https?:\/\//i', $Ruta)) { return $Ruta; }
     $Separador = str_contains($Ruta, '?') ? '&' : '?';
-    return $Ruta . $Separador . 'v=' . rawurlencode(SgceVersion());
+    $Version = SgceVersion();
+    if (in_array($Ruta, ['assets/css/sgce-release.css', 'assets/css/sgce-report-print.css', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/admin/AdminReportExports.js', 'assets/js/admin/HistorialPaginacion.js', 'assets/js/ConductaAdmin.js'], true)) {
+        $Archivo = dirname(__DIR__) . '/' . $Ruta;
+        if (is_file($Archivo)) {
+            $Version .= '-' . (string)filemtime($Archivo);
+        }
+    }
+    return $Ruta . $Separador . 'v=' . rawurlencode($Version);
 }
 
 

@@ -3,6 +3,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
@@ -103,4 +104,10 @@ $Promedio = SgceFormatoPromedioAcademico(SgcePromedioAcademico($PromediosHistori
 $Fuente = $UsaKardex ? 'KARDEX CONGELADO' : 'CÁLCULO DINÁMICO';
 $Subtitulo = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Promedio general histórico: ' . $Promedio . ' | Fuente: ' . $Fuente;
 RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_HISTORIAL_ALUMNO', 'Alumnos', $AlumnoId, 'HISTORIAL ACADÉMICO COMPLETO GENERADO');
+if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
+    $CabecerasExport = ['Ciclo','Grupo','Materia','Evaluaciones','Promedio'];
+    $ColumnasExport = [];
+    foreach ($CabecerasExport as $Indice => $Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
+    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Historial académico completo', $Subtitulo, $ColumnasExport, $FilasPdf, 'Historial_' . $Alumno['NombreCompleto'], 'L');
+}
 SgcePdfRespuestaTabla($Pdo, 'Historial académico completo', $Subtitulo, ['Ciclo', 'Grupo', 'Materia', 'Evaluaciones', 'Promedio'], $FilasPdf, 'Historial_' . $Alumno['NombreCompleto'], 'L', [90, 70, 160, 260, 60]);

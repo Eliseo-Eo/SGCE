@@ -27,6 +27,10 @@ document.addEventListener('DOMContentLoaded', function(){
     const RevisionModal = new bootstrap.Modal(RevisionModalEl);
     const Campos = {
         Id: document.getElementById('ConductaRevisionId'),
+        Tipo: document.getElementById('ConductaRevisionTipo'),
+        Categoria: document.getElementById('ConductaRevisionCategoria'),
+        SeveridadInput: document.getElementById('ConductaRevisionSeveridadInput'),
+        MotivoInput: document.getElementById('ConductaRevisionMotivoInput'),
         Alumno: document.getElementById('ConductaRevisionAlumno'),
         Fecha: document.getElementById('ConductaRevisionFecha'),
         Grupo: document.getElementById('ConductaRevisionGrupo'),
@@ -64,7 +68,12 @@ document.addEventListener('DOMContentLoaded', function(){
                 Campos.Severidad.textContent = Datos.SeveridadTexto || Datos.Severidad || 'Severidad';
                 Campos.Severidad.className = 'badge rounded-pill mb-2 ' + ClaseSeveridad(Datos.Severidad);
             }
+            if (Campos.Tipo) { Campos.Tipo.value = Datos.Tipo || 'REPORTE'; Campos.Tipo.dispatchEvent(new Event('change', {bubbles:true})); }
+            if (Campos.SeveridadInput) { Campos.SeveridadInput.value = Datos.Severidad || 'LEVE'; Campos.SeveridadInput.dispatchEvent(new Event('change', {bubbles:true})); }
+            if (Campos.Categoria) Campos.Categoria.value = Datos.Categoria || '';
+            if (Campos.MotivoInput) Campos.MotivoInput.value = Datos.MotivoCorto || '';
             if (Campos.Estado) Campos.Estado.value = Datos.Estado || 'PENDIENTE';
+            if (Campos.Estado) Campos.Estado.dispatchEvent(new Event('change', {bubbles:true}));
             if (Campos.Visible) Campos.Visible.checked = parseInt(Datos.VisiblePadre || 0, 10) === 1;
             if (Campos.Detalle) Campos.Detalle.value = Mayusculas(Datos.Detalle || '');
             if (Campos.Accion) Campos.Accion.value = Mayusculas(Datos.AccionTomada || '');

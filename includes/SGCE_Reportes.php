@@ -79,7 +79,7 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
                 <div class="SgcePrintBrand">SGCE · SISTEMA GESTOR DE CONTROL ESCOLAR</div>
                 <h1><?= $Esc($Titulo) ?></h1>
                 <div class="SgcePrintSchool"><?= $Esc($Cfg['NombreEscuela'] ?? 'SGCE') ?></div>
-                <?php if ($Subtitulo !== ''): ?><div class="SgcePrintSubtitle"><?= $Esc($Subtitulo) ?></div><?php endif; ?>
+                <?php if ($Subtitulo !== ''): ?><div class="SgcePrintSubtitle"><?php foreach (explode(' | ', $Subtitulo) as $Detalle): ?><span><?= $Esc($Detalle) ?></span><?php endforeach; ?></div><?php endif; ?>
                 <div class="SgcePrintMeta">Generado el <?= $Esc(date('d/m/Y H:i')) ?></div>
             </div>
         </header>

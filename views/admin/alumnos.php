@@ -33,7 +33,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="MaestrosFieldGroup AlumnosFieldGroup">
                                     <label>Grupo</label>
-                                    <select name="GrupoId" class="form-select form-select-sm MaestrosInput AlumnosInput" required>
+                                    <select data-sgce-select="neutral" name="GrupoId" class="form-select form-select-sm MaestrosInput AlumnosInput" required>
                                         <option value="">SELECCIONAR...</option>
                                         <?php foreach($Grupos as $G): ?>
                                             <option value="<?= (int)$G['Id'] ?>">
@@ -64,7 +64,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="MaestrosFieldGroup AlumnosFieldGroup">
                                     <label>Grupo destino <small class="text-muted">(opcional si el archivo trae año, grupo y turno)</small></label>
-                                    <select name="GrupoId" class="form-select form-select-sm MaestrosInput AlumnosInput">
+                                    <select data-sgce-select="neutral" name="GrupoId" class="form-select form-select-sm MaestrosInput AlumnosInput">
                                         <option value="">USAR GRUPO DEL ARCHIVO...</option>
                                         <?php foreach($Grupos as $G): ?>
                                             <option value="<?= (int)$G['Id'] ?>">
@@ -107,21 +107,21 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <input type="text" id="SearchAlumnos" name="BuscarAlumnos" value="<?= htmlspecialchars((string)($FiltroAlumnos['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Buscar alumno...">
                                 </div>
 
-                                <select name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por etapa">
+                                <select data-sgce-select="neutral" name="EtapaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por etapa">
                                     <option value="">Etapa</option>
                                     <?php foreach($FiltroAlumnosEtapas as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAlumnos['etapa'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
 
-                                <select name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por grupo">
+                                <select data-sgce-select="neutral" name="GrupoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por grupo">
                                     <option value="">Grupo</option>
                                     <?php foreach($FiltroAlumnosLetras as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAlumnos['grupo'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
 
-                                <select name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por turno">
+                                <select data-sgce-select="neutral" name="TurnoFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar alumnos por turno">
                                     <option value="">Turno</option>
                                     <?php foreach($FiltroAlumnosTurnos as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroAlumnos['turno'] ?? '', $O['Value']) ?>><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -164,19 +164,19 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         </td>
 
                                         <td class="text-center">
-                                            <div class="AdminActions AlumnosActions">
-                                                <a class="ActionBtn BtnStudentFile" href="HistorialAlumno.php?AlumnoId=<?= (int)$Al['Id'] ?>">
+                                            <div class="AdminActions AlumnosActions SgceAccionesFila">
+                                                <a class="ActionBtn BtnStudentFile SgceAccionFila" href="HistorialAlumno.php?AlumnoId=<?= (int)$Al['Id'] ?>">
                                                     <span class="SgceColorIcon" aria-hidden="true">🗂️</span><span>Expediente</span>
                                                 </a>
 
-                                                <button class="ActionBtn BtnStudentEdit" data-bs-toggle="modal" data-bs-target="#EAl<?= (int)$Al['Id'] ?>">
+                                                <button class="ActionBtn BtnStudentEdit SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EAl<?= (int)$Al['Id'] ?>">
                                                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
 
                                                 <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DAR DE BAJA ALUMNO" data-sgce-confirm-subtitle="BAJA ADMINISTRATIVA" data-sgce-confirm-message="¿DESEAS DAR DE BAJA A ESTE ALUMNO? ESTA ACCIÓN NO SE PUEDE DESHACER." data-sgce-confirm-detail="El alumno será dado de baja administrativamente. Revisa que sea el registro correcto antes de continuar." data-sgce-confirm-button="SÍ, DAR DE BAJA" data-sgce-confirm-loading="DANDO DE BAJA..." data-sgce-confirm-icon="fa-user-slash">
                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="alumnos">
-                                                    <button type="submit" name="DelAlumno" value="<?= (int)$Al['Id'] ?>" class="ActionBtn BtnStudentDelete">
+                                                    <button type="submit" name="DelAlumno" value="<?= (int)$Al['Id'] ?>" class="ActionBtn BtnStudentDelete SgceAccionFila SgceAccionBaja">
                                                         <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
                                                     </button>
                                                 </form>
@@ -206,15 +206,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
         <div class="SgceAjaxModals" data-sgce-partial-modals="alumnos">
         <?php foreach($Alumnos as $Al): ?>
-        <div class="modal fade" id="EAl<?= (int)$Al['Id'] ?>" tabindex="-1">
+        <div class="modal fade MaestroEdicion" aria-label="Editar alumno" id="EAl<?= (int)$Al['Id'] ?>" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
+            <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar alumno</h2></header>
 
                     <form method="POST">
                     <?php echo CampoCsrf(); ?>
                         <div class="modal-body">
-
-                            <h5 class="mb-4">Editar Alumno</h5>
 
                             <input type="hidden" name="EditAlumno">
                             <input type="hidden" name="Tab" value="alumnos">
@@ -235,7 +234,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                             <div class="mb-3">
                                 <label class="small">Grupo</label>
-                                <select name="GrupoId" class="form-select" required>
+                                <select data-sgce-select="neutral" name="GrupoId" class="form-select" required>
                                     <?php foreach($Grupos as $G): ?>
                                         <option value="<?= (int)$G['Id'] ?>" <?= (int)$G['Id'] === (int)$Al['GrupoId'] ? 'selected' : '' ?>>
                                             <?= htmlspecialchars(SgceGrupoNombreVisual($G, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8') ?>
@@ -244,8 +243,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </select>
                             </div>
 
-                            <button class="SgceSemanticBtn SgceBtnSave w-100"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar Cambios</button>
-
+                            </div>
+                        <div class="MaestroPie">
+                            <button type="button" class="SgceSemanticBtn SgceBtnCancel" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="SgceSemanticBtn SgceBtnEdit"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Guardar cambios</span></button>
                         </div>
                     </form>
 

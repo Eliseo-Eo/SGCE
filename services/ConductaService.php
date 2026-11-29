@@ -76,8 +76,8 @@ function SgceConductaResumenHoy(PDO $Pdo, int $CicloId = 0): array {
 function SgceConductaResumenAlumno(PDO $Pdo, int $AlumnoId, int $CicloId): array {
     return function_exists('SgceConductaRepoResumenAlumno') ? SgceConductaRepoResumenAlumno($Pdo, $AlumnoId, $CicloId) : ['Total'=>0,'Leves'=>0,'Medias'=>0,'Graves'=>0,'Pendientes'=>0,'VisiblesPadre'=>0];
 }
-function SgceConductaHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false): array {
-    return function_exists('SgceConductaRepoHistorialAlumno') ? SgceConductaRepoHistorialAlumno($Pdo, $AlumnoId, $CicloId, $Limite, $SoloPadre) : [];
+function SgceConductaHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0): array {
+    return function_exists('SgceConductaRepoHistorialAlumno') ? SgceConductaRepoHistorialAlumno($Pdo, $AlumnoId, $CicloId, $Limite, $SoloPadre, $Desplazamiento) : [];
 }
 function SgceConductaPaseListaPorFecha(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {
     return function_exists('SgceConductaRepoPaseListaPorFecha') ? SgceConductaRepoPaseListaPorFecha($Pdo, $CicloId, $AsignacionId, $Fecha) : [];
@@ -196,8 +196,15 @@ function SgceConductaActualizarRevision(PDO $Pdo, int $Id, array $Datos, array $
     $AccionTomada = SgceConductaLimpiarTexto($Datos['AccionTomada'] ?? '', 800);
     $Detalle = SgceConductaLimpiarTexto($Datos['Detalle'] ?? '', 1200);
     $RevisaUsuarioId = (int)($UserSession['Id'] ?? 0);
-    $Stmt = $Pdo->prepare("\n        UPDATE ConductaRegistros\n        SET Estado = ?, VisiblePadre = ?, AccionTomada = ?, Detalle = ?, RevisaUsuarioId = ?, FechaActualizacion = CURRENT_TIMESTAMP\n        WHERE Id = ?\n    ");
-    $Stmt->execute([$Estado, $VisiblePadre, $AccionTomada, $Detalle, $RevisaUsuarioId ?: null, $Id]);
+    $Actual = SgceConductaObtener($Pdo, $Id);
+    if (!$Actual || ($Actual['Estado'] ?? '') === 'CANCELADO') { return false; }
+    $Tipo = SgceConductaTipoSeguroDefault($Datos['Tipo'] ?? $Actual['Tipo']);
+    $Severidad = SgceConductaSeveridadSeguroDefault($Datos['Severidad'] ?? $Actual['Severidad']);
+    $Categoria = SgceConductaLimpiarTexto($Datos['Categoria'] ?? $Actual['Categoria'] ?? '', 80);
+    $Motivo = SgceConductaLimpiarTexto($Datos['MotivoCorto'] ?? $Actual['MotivoCorto'] ?? '', 180);
+    if ($Motivo === '') { throw new InvalidArgumentException('El motivo es obligatorio.'); }
+    $Stmt = $Pdo->prepare("UPDATE ConductaRegistros SET Tipo = ?, Categoria = ?, Severidad = ?, MotivoCorto = ?, Estado = ?, VisiblePadre = ?, AccionTomada = ?, Detalle = ?, RevisaUsuarioId = ?, FechaActualizacion = CURRENT_TIMESTAMP WHERE Id = ? AND Estado <> 'CANCELADO'");
+    $Stmt->execute([$Tipo, $Categoria, $Severidad, $Motivo, $Estado, $VisiblePadre, $AccionTomada, $Detalle, $RevisaUsuarioId ?: null, $Id]);
     return $Stmt->rowCount() > 0;
 }
 

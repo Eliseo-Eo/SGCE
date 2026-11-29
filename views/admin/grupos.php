@@ -21,7 +21,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <?php if (!empty($EtapasAcademicas)): ?>
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
                                     <label>Etapa académica</label>
-                                    <select name="EtapaId" class="form-select form-select-sm MaestrosInput GruposInput" required>
+                                    <select data-sgce-select="neutral" name="EtapaId" class="form-select form-select-sm MaestrosInput GruposInput" required>
                                         <option value="">SELECCIONA...</option>
                                         <?php foreach($EtapasAcademicas as $Et): ?>
                                             <?php $NombreEtapaOpcion = SgceEtapaNombreVisual($Et, $TipoPeriodizacionAdmin); ?>
@@ -39,7 +39,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <?php if (!empty($OfertaActiva['UsaProgramas'])): ?>
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
                                     <label>Programa educativo</label>
-                                    <select name="ProgramaId" class="form-select form-select-sm MaestrosInput GruposInput" required>
+                                    <select data-sgce-select="neutral" name="ProgramaId" class="form-select form-select-sm MaestrosInput GruposInput" required>
                                         <option value="">SELECCIONA PROGRAMA...</option>
                                         <?php foreach($ProgramasActivos as $Ca): ?>
                                             <option value="<?= (int)$Ca['Id'] ?>"><?= htmlspecialchars($Ca['Nombre'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -61,7 +61,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="MaestrosFieldGroup GruposFieldGroup">
                                     <label>Turno</label>
-                                    <select name="Turno" class="form-select form-select-sm MaestrosInput GruposInput" required>
+                                    <select data-sgce-select="neutral" name="Turno" class="form-select form-select-sm MaestrosInput GruposInput" required>
                                         <option value="">SELECCIONA TURNO...</option>
                                         <?php foreach($TurnosDisponiblesAdmin as $TurnoOpcion): ?>
                                             <option value="<?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?></option>
@@ -99,7 +99,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                 <div class="SgceImportActions">
 <button type="submit" id="BtnImportarGrupoAzulMetalico" class="SgceSemanticBtn SgceBtnUtility w-100">
-                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Cargar Archivo</span>
+                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Importar archivo</span>
                                     </button>
                                 </div>
                             </form>
@@ -122,21 +122,21 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <input type="text" id="SearchGrupos" class="form-control" placeholder="Buscar grupo o turno...">
                                 </div>
 
-                                <select class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="etapa" aria-label="Filtrar grupos por etapa">
+                                <select data-sgce-select="neutral" class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="etapa" aria-label="Filtrar grupos por etapa">
                                     <option value="">Etapa</option>
                                     <?php foreach($FiltroGruposEtapas as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
 
-                                <select class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="grupo" aria-label="Filtrar grupos por letra">
+                                <select data-sgce-select="neutral" class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="grupo" aria-label="Filtrar grupos por letra">
                                     <option value="">Grupo</option>
                                     <?php foreach($FiltroGruposLetras as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
 
-                                <select class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="turno" aria-label="Filtrar grupos por turno">
+                                <select data-sgce-select="neutral" class="form-select form-select-sm SgceQuickFilter" data-sgce-filter-table="TableGrupos" data-sgce-filter-key="turno" aria-label="Filtrar grupos por turno">
                                     <option value="">Turno</option>
                                     <?php foreach($FiltroGruposTurnos as $O): ?>
                                         <option value="<?= htmlspecialchars($O['Value'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($O['Label'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -161,8 +161,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <th>Grupo</th>
                                         <th>Turno</th>
                                         <th class="text-center">Calif.</th>
-                                        <th class="text-center">Asis. Hoy</th>
-                                        <th class="text-center">Asis. Todas</th>
+                                        <th class="text-center">Asistencias</th>
                                         <th class="text-center">Acciones</th>
                                     </tr>
                                 </thead>
@@ -186,17 +185,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                                     <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
                                                 </a>
                                                 <a class="ExportIcon ExportPdf" target="_blank" rel="noopener noreferrer" title="Calificaciones del grupo en PDF" href="ExportarCalificaciones.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Pdf">
-                                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
-                                                </a>
-                                            </div>
-                                        </td>
-
-                                        <td class="text-center">
-                                            <div class="ExportIcons">
-                                                <a class="ExportIcon ExportExcel ExportHoy" target="_blank" rel="noopener noreferrer" title="Asistencias de hoy del grupo en Excel" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Excel&Rango=Hoy">
-                                                    <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
-                                                </a>
-                                                <a class="ExportIcon ExportPdf ExportHoy" target="_blank" rel="noopener noreferrer" title="Asistencias de hoy del grupo en PDF" href="ExportarAsistencia.php?GrupoId=<?= (int)$G['Id'] ?>&Tipo=Pdf&Rango=Hoy">
                                                     <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
                                                 </a>
                                             </div>
@@ -255,7 +243,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                     <?php if (!empty($EtapasAcademicas)): ?>
                                     <label class="small text-muted">Etapa académica</label>
-                                    <select name="EtapaId" class="form-select form-select-sm mb-2" required>
+                                    <select data-sgce-select="neutral" name="EtapaId" class="form-select form-select-sm mb-2" required>
                                         <?php foreach($EtapasAcademicas as $Et): ?>
                                             <?php $NombreEtapaOpcion = SgceEtapaNombreVisual($Et, $TipoPeriodizacionAdmin); ?>
                                             <option value="<?= (int)$Et['Id'] ?>" <?= (int)($G['EtapaId'] ?? 0) === (int)$Et['Id'] ? 'selected' : '' ?>><?= htmlspecialchars($NombreEtapaOpcion, ENT_QUOTES, 'UTF-8') ?></option>
@@ -268,7 +256,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                                     <?php if (!empty($OfertaActiva['UsaProgramas'])): ?>
                                     <label class="small text-muted">Programa educativo</label>
-                                    <select name="ProgramaId" class="form-select form-select-sm mb-2" required>
+                                    <select data-sgce-select="neutral" name="ProgramaId" class="form-select form-select-sm mb-2" required>
                                         <?php foreach($ProgramasActivos as $Ca): ?>
                                             <option value="<?= (int)$Ca['Id'] ?>" <?= (int)($G['ProgramaId'] ?? 0) === (int)$Ca['Id'] ? 'selected' : '' ?>><?= htmlspecialchars($Ca['Nombre'], ENT_QUOTES, 'UTF-8') ?></option>
                                         <?php endforeach; ?>
@@ -284,7 +272,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                            pattern="^[A-Z]+$">
 
                                     <label class="small text-muted">Turno</label>
-                                    <select name="Turno" class="form-select form-select-sm mb-2" required>
+                                    <select data-sgce-select="neutral" name="Turno" class="form-select form-select-sm mb-2" required>
                                         <?php foreach($TurnosDisponiblesAdmin as $TurnoOpcion): ?>
                                             <option value="<?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?>" <?= strtoupper((string)$G['Turno']) === $TurnoOpcion ? 'selected' : '' ?>><?= htmlspecialchars($TurnoOpcion, ENT_QUOTES, 'UTF-8') ?></option>
                                         <?php endforeach; ?>

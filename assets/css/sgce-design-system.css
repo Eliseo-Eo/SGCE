@@ -1508,10 +1508,6 @@ html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectButton
 html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton{
   border-color:rgba(15,97,115,.48)!important;box-shadow:0 0 0 2px rgba(15,97,115,.055)!important;
 }
-html body.SgceReportsPage .SgceSearchableSelectSearchHint{
-  padding:10px 9px!important;color:#64748B!important;background:#F8FAFC!important;border:1px dashed #DCE4EC!important;
-  border-radius:9px!important;text-align:left!important;font-size:10px!important;line-height:1.35!important;font-weight:650!important;
-}
 /* La prueba de correo es una utilidad: el selector genérico de submit no debe
    convertirla en guinda ni devolverle el halo cromático histórico. */
 html body .SgcePageWrap.SgceModuleWrap .SgceConfigMailTestPane button.SgceUtilityPetrolBtn.SgceBtnUtility[type="submit"]{
