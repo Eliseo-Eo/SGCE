@@ -4973,3 +4973,54 @@ html body.SgceRestorePage .SgceRestoreCard :is(input[type="file"], .SgceSearchab
     transform: none !important;
   }
 }
+
+/* Alineación de encabezados, acciones y tablas al estrechar la pantalla. */
+html body.SgcePlaneacionesDocentePage .SgceModuleWrap > .SgceHero:not(#_) {
+  border-radius: var(--sgce-hero-radius) !important;
+}
+
+html body.ConsultaPublicaBody :is(.SgceBtnVolverInicio, .BtnConsultaPublicaVerdeMetalico, .SgceSearchableSelectButton):focus-visible {
+  outline: 2px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 767px) {
+  html body #contenido-principal #maestros #TableMaestros .SgceAccionesFila .SgceAccionFila {
+    min-height: 44px !important;
+  }
+
+  html body .SgceModuleWrap #alumnos .AlumnosTableCard > .table-responsive {
+    overflow-x: auto !important;
+  }
+
+  html body .SgceUsersPage .SgceToolbarActions button.BtnFilter.SgceActionApply:not(#_):not(#_),
+  html body.PlaneacionesAdminPage .PlaneacionesBuscarCol button#BtnBuscarPlaneacionesVerdeMetalico:not(#_):not(#_),
+  html body.SgceConfigPage .SgceConfigCard button.SgceUtilityPetrolBtn:not(#_):not(#_),
+  html body.ConsultaPublicaBody .ConsultaHeroActions .SgceBtnVolverInicio,
+  html body.ConsultaPublicaBody button.BtnConsultaPublicaVerdeMetalico:not(#_):not(#_) {
+    min-height: 44px !important;
+  }
+
+  html body.SgcePlaneacionesDocentePage .SgceModuleWrap > .SgceHero .SgceHeroInfo {
+    align-items: flex-start !important;
+  }
+
+  html body.SgcePlaneacionesDocentePage .SgceModuleWrap > .SgceHero .SgceHeroInfo .SgceHeroIcon {
+    align-self: flex-start !important;
+    margin-inline: 0 !important;
+  }
+
+  html body.SgcePlaneacionesDocentePage .SgceHeroActions a.SgceHeroLogout:not(#_):not(#_):not(#_) {
+    min-height: 44px !important;
+    border: 1px solid #fecdd3 !important;
+    border-radius: 8px !important;
+    background: #fff1f2 !important;
+    color: #9f1239 !important;
+    box-shadow: none !important;
+  }
+
+  html body.SgcePlaneacionesDocentePage .SgceHeroActions a.SgceHeroLogout:not(#_):not(#_):not(#_) > span {
+    display: inline !important;
+    color: inherit !important;
+  }
+}
