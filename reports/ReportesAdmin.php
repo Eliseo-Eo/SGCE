@@ -77,7 +77,7 @@ function RptOpcionAlumno(array $Al): string {
 <body class="SgceReportsPage">
 <div class="SgcePageWrap SgceModuleWrap SgceAdminShell SgceReportsWrap">
     <section class="SgceHero mb-4">
-        <div class="SgceHeroInfo"><div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📊</span></div><div><h1>Centro de reportes</h1><p>Suite profesional: carga académica, cobertura, vacantes, asistencia, calificaciones, boletas y kardex.</p></div></div>
+        <div class="SgceHeroInfo"><div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📊</span></div><div><h1>Centro de reportes</h1><p>Genera reportes por ciclo escolar en PDF, Excel o para imprimir.</p></div></div>
         <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </section>
 
@@ -97,17 +97,10 @@ function RptOpcionAlumno(array $Al): string {
     </section>
 
 
-    <section class="SgceReportCyclePanel mb-4">
-        <div class="SgceReportCycleText">
-            <span><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Suite académica</span>
-            <strong>Carga, vacantes y cobertura</strong>
-            <small>Todos los datos se calculan directamente desde MateriasGrupo y Asignaciones del ciclo seleccionado.</small>
-        </div>
-    </section>
-
+    <h2 class="SgceReportSectionTitle">Carga académica y padrón</h2>
     <div class="SgceAcademicReportsGrid mb-4">
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-chalkboard-user me-2" aria-hidden="true"></i>Carga por docente</h6>
+            <h3><i class="fa-solid fa-chalkboard-user me-2" aria-hidden="true"></i>Carga por docente</h3>
             <p>Materias, grupos, turno y horas de un docente o de toda la plantilla.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="docente"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -119,7 +112,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-school me-2" aria-hidden="true"></i>Carga por grupo</h6>
+            <h3><i class="fa-solid fa-school me-2" aria-hidden="true"></i>Carga por grupo</h3>
             <p>Plan completo del grupo, incluyendo materias que todavía están sin docente.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="grupo"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -131,7 +124,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-clock me-2" aria-hidden="true"></i>Carga por turno</h6>
+            <h3><i class="fa-solid fa-clock me-2" aria-hidden="true"></i>Carga por turno</h3>
             <p>Panorama completo por turno con docente, materia, grupo, horas y estado.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="turno"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -143,7 +136,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Vacantes</h6>
+            <h3><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Vacantes</h3>
             <p>Materias sin docente y total de horas pendientes, filtrables por turno.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="vacantes"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -155,7 +148,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-list-ol me-2" aria-hidden="true"></i>Lista de alumnos por grupo</h6>
+            <h3><i class="fa-solid fa-list-ol me-2" aria-hidden="true"></i>Lista de alumnos por grupo</h3>
             <p>Padrón limpio de un grupo completo para impresión, PDF o Excel real.</p>
             <form action="ExportarListado.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Entidad" value="alumnos"><input type="hidden" name="CicloIdFiltro" value="<?= (int)$CicloReporteId ?>">
@@ -167,7 +160,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h6><i class="fa-solid fa-chart-pie me-2" aria-hidden="true"></i>Cobertura académica</h6>
+            <h3><i class="fa-solid fa-chart-pie me-2" aria-hidden="true"></i>Cobertura académica</h3>
             <p>Materias y horas cubiertas/faltantes por grupo, con porcentaje de cobertura.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="cobertura"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -183,7 +176,7 @@ function RptOpcionAlumno(array $Al): string {
     <h2 class="SgceReportSectionTitle">Asistencia</h2>
     <div class="SgceReportCards">
         <section class="SgceReportCard AccentBlue">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h5>Avance de asistencia por docente</h5><p>Consulta los pases registrados por grupo y materia.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h3>Avance de asistencia por docente</h3><p>Consulta los pases registrados por grupo y materia.</p></div></div>
             <form action="AvanceAsistenciaDocente.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
                 <div class="SgceFormField Full"><label for="AvanceAsistenciaMaestro">Docente</label><select data-sgce-select="neutral" id="AvanceAsistenciaMaestro" name="MaestroId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required><option value="">BUSCA Y SELECCIONA...</option><?php foreach($MaestrosReporte as $M): ?><option value="<?= (int)$M['Id'] ?>"><?= HRpt($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
@@ -193,7 +186,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceReportCard AccentRed">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></span><div><h5>Asistencia por grupo</h5><p>Lista de asistencia por grupo y rango de fechas.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></span><div><h3>Asistencia por grupo</h3><p>Lista de asistencia por grupo y rango de fechas.</p></div></div>
             <form action="ExportarAsistencia.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <input type="hidden" name="Rango" value="Todas"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
                 <div class="SgceFormField Full"><label>Grupo</label><select data-sgce-select="neutral" name="GrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar grupo..." required><option value="">SELECCIONA...</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>"><?= HRpt($G['Grado'].' '.$G['Grupo'].' '.$G['Turno']) ?></option><?php endforeach; ?></select></div>
@@ -204,7 +197,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
 
         <section class="SgceReportCard AccentBlue">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">✅</span></span><div><h5>Asistencia por asignación</h5><p>Asistencia por materia, docente y grupo.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">✅</span></span><div><h3>Asistencia por asignación</h3><p>Asistencia por materia, docente y grupo.</p></div></div>
             <form action="ExportarAsistencia.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <input type="hidden" name="Rango" value="Todas"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
                 <div class="SgceFormField Full"><label>Asignación</label><select data-sgce-select="neutral" name="AsignacionId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar asignación, materia, docente o grupo..." required><option value="">SELECCIONA...</option><?php foreach($Asignaciones as $A): ?><option value="<?= (int)$A['Id'] ?>"><?= HRpt($A['Grado'].' '.$A['Grupo'].' '.$A['Turno'].' - '.$A['MateriaNombre'].' - '.$A['Maestro']) ?></option><?php endforeach; ?></select></div>
@@ -215,7 +208,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
 
         <section class="SgceReportCard AccentCyan">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">👤</span></span><div><h5>Asistencia individual</h5><p>Historial de asistencia de un alumno en el ciclo seleccionado.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">👤</span></span><div><h3>Asistencia individual</h3><p>Historial de asistencia de un alumno en el ciclo seleccionado.</p></div></div>
             <form action="ExportarAsistenciaIndividual.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
                 <div class="SgceFormField Full"><label>Alumno</label><select data-sgce-select="neutral" name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Escribe el nombre del alumno..." required><option value="">BUSCA Y SELECCIONA...</option><?php foreach($Alumnos as $Al): ?><option value="<?= (int)$Al['Id'] ?>"><?= HRpt(RptOpcionAlumno($Al)) ?></option><?php endforeach; ?></select></div>
@@ -231,7 +224,7 @@ function RptOpcionAlumno(array $Al): string {
     <h2 class="SgceReportSectionTitle">Calificaciones</h2>
     <div class="SgceReportCards">
         <section class="SgceReportCard AccentBlue">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h5>Avance de calificaciones por docente</h5><p>Consulta la captura por grupo y materia.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h3>Avance de calificaciones por docente</h3><p>Consulta la captura por grupo y materia.</p></div></div>
             <form action="AvanceCalificacionesDocente.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
                 <div class="SgceFormField Full"><label for="AvanceDocentePeriodo">Periodo</label><select data-sgce-select="neutral" id="AvanceDocentePeriodo" name="PeriodoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar periodo..." required><option value="">SELECCIONA PERIODO...</option><?php foreach($Periodos as $P): ?><option value="<?= (int)$P['Id'] ?>"><?= HRpt($P['CicloNombre'].' - '.$P['Nombre']) ?></option><?php endforeach; ?></select></div>
@@ -242,7 +235,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
 
         <section class="SgceReportCard AccentGreen">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">⭐</span></span><div><h5>Calificaciones por periodo</h5><p>Reporte por periodo, grupo, asignación o resumen general.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">⭐</span></span><div><h3>Calificaciones por periodo</h3><p>Reporte por periodo, grupo, asignación o resumen general.</p></div></div>
             <form action="ExportarCalificaciones.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <div class="SgceFormField Full"><label>Periodo</label><select data-sgce-select="neutral" name="PeriodoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar periodo..." required><?php foreach($Periodos as $P): ?><option value="<?= (int)$P['Id'] ?>"><?= HRpt($P['CicloNombre'].' - '.$P['Nombre']) ?></option><?php endforeach; ?></select></div>
                 <div class="SgceFormField Full"><label>Grupo</label><select data-sgce-select="neutral" name="GrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar grupo..."><option value="">GENERAL / TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>"><?= HRpt($G['Grado'].' '.$G['Grupo'].' '.$G['Turno']) ?></option><?php endforeach; ?></select></div>
@@ -253,7 +246,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
 
         <section class="SgceReportCard AccentOrange">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">📄</span></span><div><h5>Boleta individual</h5><p>Boleta de un alumno por periodo del ciclo seleccionado.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">📄</span></span><div><h3>Boleta individual</h3><p>Boleta de un alumno por periodo del ciclo seleccionado.</p></div></div>
             <form action="ExportarAlumno.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <div class="SgceFormField Full"><label>Periodo</label><select data-sgce-select="neutral" name="PeriodoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar periodo..." required><?php foreach($Periodos as $P): ?><option value="<?= (int)$P['Id'] ?>"><?= HRpt($P['CicloNombre'].' - '.$P['Nombre']) ?></option><?php endforeach; ?></select></div>
                 <div class="SgceFormField Full"><label>Alumno</label><select data-sgce-select="neutral" name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Escribe el nombre del alumno..." required><option value="">BUSCA Y SELECCIONA...</option><?php foreach($Alumnos as $Al): ?><option value="<?= (int)$Al['Id'] ?>"><?= HRpt(RptOpcionAlumno($Al)) ?></option><?php endforeach; ?></select></div>
@@ -264,7 +257,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
 
         <section class="SgceReportCard AccentPurple">
-            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">🗂️</span></span><div><h5>Kardex individual</h5><p>Historial del alumno por ciclo escolar: primero, segundo, tercero o todos.</p></div></div>
+            <div class="SgceReportCardHead"><span class="SgceReportIcon"><span class="SgceColorIcon" aria-hidden="true">🗂️</span></span><div><h3>Kardex individual</h3><p>Historial del alumno por ciclo escolar: primero, segundo, tercero o todos.</p></div></div>
             <form action="ExportarKardexAlumno.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceReportForm">
                 <div class="SgceFormField Full"><label>Alumno</label><select data-sgce-select="neutral" name="AlumnoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Escribe el nombre del alumno..." required><option value="">BUSCA Y SELECCIONA...</option><?php foreach($Alumnos as $Al): ?><option value="<?= (int)$Al['Id'] ?>"><?= HRpt(RptOpcionAlumno($Al)) ?></option><?php endforeach; ?></select></div>
                 <div class="SgceFormField Full"><label>Ciclo</label><select data-sgce-select="neutral" name="CicloId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar ciclo..."><option value="0">TODOS LOS CICLOS DEL ALUMNO</option><?php foreach($Ciclos as $C): ?><option value="<?= (int)$C['Id'] ?>" <?= (int)$C['Id'] === $CicloReporteId ? 'selected' : '' ?>><?= HRpt($C['Nombre']) ?></option><?php endforeach; ?></select></div>

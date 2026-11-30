@@ -45,7 +45,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <span class="DashboardSectionKicker"><i class="fa-solid fa-grip" aria-hidden="true"></i> Accesos rápidos</span>
                             <h2>Panel principal</h2>
                         </div>
-                        <span class="DashboardMiniBadge"><?= $EsAdmin ? '17 módulos' : '10 módulos' ?></span>
                     </div>
 
                     <div class="DashboardModuleGridPro ModulosRecomendados">
