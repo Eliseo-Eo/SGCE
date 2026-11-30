@@ -4,7 +4,7 @@
 
 - PHP 8.1 o superior; PHP 8.3 recomendado.
 - PDO MySQL, JSON, mbstring, ZIP, SimpleXML, Fileinfo e Iconv.
-- MariaDB o MySQL con una base exclusiva y vacía.
+- MariaDB 10.4 o posterior, o MySQL 8.0.16 o posterior, con una base exclusiva y vacía.
 - `mail()` enlazado a un MTA para activación, recuperación y recordatorios.
 - HTTPS y acceso de escritura de PHP a `config/` y `storage/`.
 
@@ -19,7 +19,7 @@
 7. Confirma el acceso del administrador y completa `docs/VALIDACION.md`.
 8. Aplica al vhost las reglas de `docs/nginx/sgce-production.conf` si utilizas Nginx/HestiaCP.
 
-El instalador rechaza bases que ya contienen tablas y genera `storage/install.lock` al concluir. No uses esta distribución para actualizar un sistema que ya contiene información.
+El instalador rechaza bases que ya contienen tablas y genera `storage/install.lock` al concluir. Si SGCE ya tiene datos, sigue el procedimiento de [actualización](ACTUALIZACION.md).
 
 ## Tareas programadas de SGCE
 
