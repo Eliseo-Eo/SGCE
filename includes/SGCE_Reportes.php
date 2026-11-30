@@ -1,7 +1,6 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once __DIR__ . '/SGCE_Pdf.php';
-require_once __DIR__ . '/SGCE_Xlsx.php';
 
 function SgceReporteFormato($Valor): string {
     $V = strtolower(trim((string)$Valor));
@@ -114,6 +113,7 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
     if (function_exists('RegistrarBitacora')) { RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', $EntidadBitacora, null, $Detalle); }
 
     if ($Formato === 'Excel') {
+        require_once __DIR__ . '/SGCE_Xlsx.php';
         $CfgReporte = SgceObtenerConfiguracion($Pdo);
         $ColorReporte = (string)($CfgReporte['ColorInstitucional'] ?? '#97051E');
         SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte);

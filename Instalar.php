@@ -8,8 +8,10 @@ if (is_file($SgceInstallerBootstrap)) { if (!defined('SGCE_INSTALLER')) { define
 if (!defined('SGCE_VERSION')) { define('SGCE_VERSION', class_exists('Sgce\\Foundation\\Version') ? \Sgce\Foundation\Version::current() : '0.0.0'); }
 
 function InstalarAssetUrl(string $Ruta): string {
-    $Separador = str_contains($Ruta, '?') ? '&' : '?';
-    return $Ruta . $Separador . 'v=' . rawurlencode((string)SGCE_VERSION);
+    if (!class_exists(\Sgce\Foundation\Version::class)) {
+        require_once __DIR__ . '/src/Foundation/Version.php';
+    }
+    return \Sgce\Foundation\Version::assetUrl($Ruta, (string)SGCE_VERSION);
 }
 
 function InstalarHeadAssets(): string {

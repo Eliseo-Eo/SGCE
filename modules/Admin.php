@@ -3,7 +3,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/services/SGCE_ServiceLoader.php';
-require_once dirname(__DIR__) . '/includes/SGCE_Importacion.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -24,6 +23,11 @@ if ($TabSolicitada !== '' && $TabSolicitada !== $TabActual && in_array($TabSolic
 }
 $_SESSION['Tab'] = $TabActual;
 
-require __DIR__ . '/admin/AdminAcciones.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require __DIR__ . '/admin/AdminAcciones.php';
+}
+if ($TabActual === 'asignaciones' && SgcePuedeImportarCatalogos($UserSession)) {
+    require_once dirname(__DIR__) . '/includes/importacion/SGCE_ImportacionAsignaciones.php';
+}
 require __DIR__ . '/admin/AdminDatos.php';
 require __DIR__ . '/admin/AdminVista.php';

@@ -11,4 +11,4 @@
 <div class="SgceAccountGrid2"><div><label class="form-label">Nueva contraseña</label><input class="form-control" type="password" name="Password" required minlength="8" autocomplete="new-password"></div><div><label class="form-label">Confirmar contraseña</label><input class="form-control" type="password" name="ConfirmarPassword" required minlength="8" autocomplete="new-password"></div></div>
 <p class="SgceSecurityHint">Mínimo 8 caracteres, con mayúscula, minúscula, número y carácter especial.</p><button class="SgceAccountBtn SgceAccountBtnPrimary mt-3" type="submit"><i class="fa-solid fa-shield-halved"></i> Guardar contraseña</button></form>
 <?php endif; ?>
-</div></section></div></main><?= SgceLayoutSharedJs(['assets/js/cuenta-seguridad.js']) ?></body></html>
+</div></section></div></main><?= SgceLayoutSharedJs(['assets/js/cuenta-seguridad.js'], false, false, []) ?></body></html>

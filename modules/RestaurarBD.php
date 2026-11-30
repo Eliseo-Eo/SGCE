@@ -419,6 +419,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/file-picker.js', 'assets/js/admin/AdminSearchableSelects.js'], true, true) ?>
 </body>
 </html>

@@ -277,6 +277,6 @@ function RptOpcionAlumno(array $Al): string {
 
 </div>
 
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ReportesAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/autosubmit.js', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/ReportesAdmin.js']) ?>
 </body>
 </html>

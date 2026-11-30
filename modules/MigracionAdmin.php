@@ -291,6 +291,6 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
         </section>
     </main>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/autosubmit.js', 'assets/js/admin/AdminSearchableSelects.js']) ?>
 </body>
 </html>

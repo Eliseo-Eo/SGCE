@@ -8,18 +8,10 @@ function SgceVersion(): string {
 
 
 function SgceAssetUrl(string $Ruta): string {
-    $Ruta = trim($Ruta);
-    if ($Ruta === '') { return ''; }
-    if (preg_match('/^https?:\/\//i', $Ruta)) { return $Ruta; }
-    $Separador = str_contains($Ruta, '?') ? '&' : '?';
-    $Version = SgceVersion();
-    if (in_array($Ruta, ['assets/css/sgce-release.css', 'assets/css/sgce-report-print.css', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/shared/confirm-modal.js', 'assets/js/index.js', 'assets/js/shared/bootstrap-modals.js', 'assets/js/admin/AdminEditModals.js', 'assets/js/admin/AdminServerFilters.js', 'assets/js/admin/AdminReportExports.js', 'assets/js/admin/HistorialPaginacion.js', 'assets/js/ConductaAdmin.js', 'assets/js/PlaneacionesAdmin.js', 'assets/js/Asistencia.js', 'assets/js/Calificar.js', 'assets/js/ConfiguracionAdmin.js'], true)) {
-        $Archivo = dirname(__DIR__) . '/' . $Ruta;
-        if (is_file($Archivo)) {
-            $Version .= '-' . (string)filemtime($Archivo);
-        }
+    if (!class_exists(\Sgce\Foundation\Version::class)) {
+        require_once dirname(__DIR__) . '/src/Foundation/Version.php';
     }
-    return $Ruta . $Separador . 'v=' . rawurlencode($Version);
+    return \Sgce\Foundation\Version::assetUrl($Ruta, SgceVersion());
 }
 
 

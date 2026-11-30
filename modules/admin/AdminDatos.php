@@ -64,8 +64,14 @@ if (!empty($CicloActivo['FechaInicio']) && !empty($CicloActivo['FechaFin'])) {
 }
 $OfertaActiva = SgceOfertaActiva($Pdo);
 $OfertaActivaId = (int)($OfertaActiva['Id'] ?? 0);
-$EtapasAcademicas = $OfertaActivaId > 0 ? SgceEtapasAcademicasListar($Pdo, $OfertaActivaId, true) : [];
-$ProgramasActivos = !empty($OfertaActiva['UsaProgramas']) ? SgceProgramasEducativosListar($Pdo, true) : [];
+$EtapasAcademicas = [];
+$ProgramasActivos = [];
+if ($TabActual === 'grupos' && $OfertaActivaId > 0) {
+    $EtapasAcademicas = SgceEtapasAcademicasListar($Pdo, $OfertaActivaId, true);
+    if (!empty($OfertaActiva['UsaProgramas'])) {
+        $ProgramasActivos = SgceProgramasEducativosListar($Pdo, true);
+    }
+}
 
 $NecesitaGruposSelect = in_array($TabActual, ['expedientes', 'alumnos', 'materias', 'asignaciones'], true);
 $NecesitaMaestrosSelect = ($TabActual === 'asignaciones');

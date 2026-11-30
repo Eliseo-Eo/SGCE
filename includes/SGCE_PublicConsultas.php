@@ -55,9 +55,12 @@ function SgcePublicoCatalogos(PDO $Pdo) {
     if ($CicloId <= 0 || $OfertaId <= 0) { return [[], [], [], false]; }
 
     $UsaProgramas = !empty($Oferta['UsaProgramas']);
-    $StmtProgramas = $Pdo->prepare("SELECT DISTINCT PE.Id, PE.Nombre FROM Grupos G INNER JOIN ProgramasEducativos PE ON PE.Id = G.ProgramaId WHERE G.CicloId = ? AND G.OfertaId = ? AND G.Activo = 1 AND PE.Activo = 1 ORDER BY PE.Nombre ASC");
-    $StmtProgramas->execute([$CicloId, $OfertaId]);
-    $Programas = $StmtProgramas->fetchAll();
+    $Programas = [];
+    if ($UsaProgramas) {
+        $StmtProgramas = $Pdo->prepare("SELECT DISTINCT PE.Id, PE.Nombre FROM Grupos G INNER JOIN ProgramasEducativos PE ON PE.Id = G.ProgramaId WHERE G.CicloId = ? AND G.OfertaId = ? AND G.Activo = 1 AND PE.Activo = 1 ORDER BY PE.Nombre ASC");
+        $StmtProgramas->execute([$CicloId, $OfertaId]);
+        $Programas = $StmtProgramas->fetchAll();
+    }
 
     $StmtGrados = $Pdo->prepare("SELECT DISTINCT Grado FROM Grupos WHERE CicloId = ? AND OfertaId = ? AND Activo = 1 ORDER BY CAST(Grado AS UNSIGNED), Grado ASC");
     $StmtGrados->execute([$CicloId, $OfertaId]);

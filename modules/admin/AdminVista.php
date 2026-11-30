@@ -85,6 +85,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 
 
-<?= SgceLayoutAdminAppJs([], true, true) ?>
+<?= SgceLayoutAdminAppJs($TabActual) ?>
 </body>
 </html>

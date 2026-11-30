@@ -16,7 +16,8 @@ function SgceLayoutPreloadTags(): string {
     $Tags = [];
     foreach ($Recursos as $Recurso) {
         [$Ruta, $As, $Tipo] = $Recurso;
-        $Url = htmlspecialchars(SgceAssetUrl($Ruta), ENT_QUOTES, 'UTF-8');
+        // La precarga debe usar la misma URL declarada en @font-face.
+        $Url = htmlspecialchars($Ruta, ENT_QUOTES, 'UTF-8');
         $Tags[] = '<link rel="preload" href="' . $Url . '" as="' . $As . '" type="' . $Tipo . '" crossorigin>';
     }
     return implode("\n", $Tags);
@@ -197,42 +198,69 @@ function SgceLayoutAdminCss(PDO $Pdo, array $CssModulo = []): string {
 
 function SgceLayoutSharedJsList(): array {
     return [
-        'assets/js/shared/theme.js',
         'assets/js/shared/notifications.js',
         'assets/js/shared/bootstrap-modals.js',
         'assets/js/shared/confirm-modal.js',
         'assets/js/shared/responsive-tables.js',
-        'assets/js/shared/maestro-empty-state.js',
-        'assets/js/shared/csrf.js',
-        'assets/js/shared/actividad.js',
-        'assets/js/shared/autosubmit.js',
-        'assets/js/shared/file-picker.js',
     ];
 }
 
-function SgceLayoutSharedJs(array $JsModulo = [], bool $ConBootstrap = true, bool $ConCsrf = false): string {
+function SgceLayoutSharedJs(array $JsModulo = [], bool $ConBootstrap = true, bool $ConCsrf = false, ?array $JsCompartido = null): string {
     $Html = [];
+    $Scripts = $JsCompartido ?? SgceLayoutSharedJsList();
     if ($ConBootstrap) { $Html[] = SgceLayoutCdnJsTags(true); }
-    if ($ConCsrf) { $Html[] = SgceLayoutCsrfScript(); }
-    if (function_exists('SgceActividadMarcadorHtml')) { $Html[] = SgceActividadMarcadorHtml(); }
-    $Html[] = SgceLayoutJsTags(array_merge(SgceLayoutSharedJsList(), $JsModulo));
+
+    $MarcadorCsrf = $ConCsrf ? SgceLayoutCsrfScript() : '';
+    if ($MarcadorCsrf !== '') {
+        $Html[] = $MarcadorCsrf;
+        $Scripts[] = 'assets/js/shared/csrf.js';
+    }
+
+    $MarcadorActividad = function_exists('SgceActividadMarcadorHtml') ? SgceActividadMarcadorHtml() : '';
+    if ($MarcadorActividad !== '') {
+        $Html[] = $MarcadorActividad;
+        $Scripts[] = 'assets/js/shared/actividad.js';
+    }
+
+    $Html[] = SgceLayoutJsTags(array_merge($Scripts, $JsModulo));
     return implode("\n", array_filter($Html, static fn($Linea) => trim((string)$Linea) !== ''));
 }
 
-function SgceLayoutAdminApplicationList(): array {
-    return [
-        'assets/js/admin/AdminUtils.js',
-        'assets/js/admin/AdminTableLayout.js',
-        'assets/js/admin/AdminEditModals.js',
-        'assets/js/admin/AdminInputs.js',
-        'assets/js/admin/AdminCore.js',
-        'assets/js/admin/AdminSearchableSelects.js',
-        'assets/js/admin/AdminClientPagination.js',
-        'assets/js/admin/AdminServerFilters.js',
-        'assets/js/admin/AdminReportExports.js',
-    ];
+function SgceLayoutAdminApplicationList(string $Tab): array {
+    $Editables = ['maestros', 'grupos', 'alumnos', 'materias', 'asignaciones'];
+    $PaginacionCliente = ['maestros', 'grupos', 'expedientes'];
+    $PaginacionServidor = ['alumnos', 'materias', 'asignaciones', 'bitacora'];
+    $Scripts = [];
+
+    if (in_array($Tab, $PaginacionCliente, true)) {
+        $Scripts[] = 'assets/js/admin/AdminUtils.js';
+    }
+    if (in_array($Tab, ['grupos', 'alumnos', 'asignaciones', 'bitacora', 'expedientes'], true)) {
+        $Scripts[] = 'assets/js/admin/AdminTableLayout.js';
+    }
+    if (in_array($Tab, $Editables, true)) {
+        $Scripts[] = 'assets/js/shared/file-picker.js';
+        $Scripts[] = 'assets/js/admin/AdminEditModals.js';
+    }
+    if ($Tab !== 'inicio') {
+        $Scripts[] = 'assets/js/admin/AdminInputs.js';
+        $Scripts[] = 'assets/js/admin/AdminCore.js';
+    }
+    if (in_array($Tab, ['grupos', 'alumnos', 'materias', 'asignaciones', 'expedientes', 'bitacora'], true)) {
+        $Scripts[] = 'assets/js/admin/AdminSearchableSelects.js';
+    }
+    if (in_array($Tab, $PaginacionCliente, true)) {
+        $Scripts[] = 'assets/js/admin/AdminClientPagination.js';
+    }
+    if (in_array($Tab, $PaginacionServidor, true)) {
+        $Scripts[] = 'assets/js/admin/AdminServerFilters.js';
+    }
+    if (in_array($Tab, [...$Editables, 'bitacora'], true)) {
+        $Scripts[] = 'assets/js/admin/AdminReportExports.js';
+    }
+    return $Scripts;
 }
 
-function SgceLayoutAdminAppJs(array $JsModulo = [], bool $ConBootstrap = true, bool $ConCsrf = false): string {
-    return SgceLayoutSharedJs(array_merge(SgceLayoutAdminApplicationList(), $JsModulo), $ConBootstrap, $ConCsrf);
+function SgceLayoutAdminAppJs(string $Tab): string {
+    return SgceLayoutSharedJs(SgceLayoutAdminApplicationList($Tab), true, $Tab !== 'inicio');
 }

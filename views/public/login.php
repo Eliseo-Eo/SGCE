@@ -71,6 +71,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
         </section>
     </div>
 </main>
-<?= SgceLayoutSharedJs(['assets/vendor/jquery/jquery.min.js', 'assets/js/index.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/index.js'], false, false, []) ?>
 </body>
 </html>

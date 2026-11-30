@@ -234,6 +234,6 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
     </form>
 
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConfiguracionAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/theme.js', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConfiguracionAdmin.js']) ?>
 </body>
 </html>

@@ -54,7 +54,5 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, string 
     }unset($D);
     $ConteosGlobales=SgceActividadConteosActuales($Pdo);$EnLinea=(int)$ConteosGlobales['EnLinea'];$Inactivos=(int)$ConteosGlobales['Inactivos'];
     $UltimaMetrica=SgceDbTablaExiste($Pdo,'MetricasSistema')?$Pdo->query('SELECT * FROM MetricasSistema ORDER BY FechaRegistro DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC):false;
-    $Pico=0;$Serie=[];if(SgceDbTablaExiste($Pdo,'MetricasSistema')){$Q=$Pdo->prepare('SELECT DATE_FORMAT(FechaRegistro,\'%H:%i\') Etiqueta,UsuariosEnLinea,CpuPorcentaje FROM MetricasSistema WHERE FechaRegistro>=DATE_SUB(NOW(),INTERVAL 24 HOUR) ORDER BY FechaRegistro');$Q->execute();$Serie=$Q->fetchAll(PDO::FETCH_ASSOC);foreach($Serie as $M)$Pico=max($Pico,(int)$M['UsuariosEnLinea']);}
-    $Pico=max($Pico,$EnLinea);
-    return compact('Desde','Hasta','Buscar','Ciclo','Docentes','EnLinea','Inactivos','ActivosHoy','Nunca','CuentasPendientes','CorreosSinVerificar','CuentasCompletas','Pico','UltimaMetrica','Serie','OnlineMin','IdleMin');
+    return compact('Desde','Hasta','Buscar','Ciclo','Docentes','EnLinea','Inactivos','ActivosHoy','Nunca','CuentasPendientes','CorreosSinVerificar','CuentasCompletas','UltimaMetrica','OnlineMin','IdleMin');
 }

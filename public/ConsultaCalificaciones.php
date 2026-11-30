@@ -277,6 +277,11 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
     </div>
 </main>
 
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'], true, true) ?>
+<?= SgceLayoutSharedJs(
+    ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'],
+    false,
+    false,
+    ['assets/js/shared/notifications.js', 'assets/js/shared/responsive-tables.js']
+) ?>
 </body>
 </html>

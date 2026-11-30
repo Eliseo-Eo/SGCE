@@ -13,8 +13,6 @@ function InstalarFooterAssets(): string {
         InstalarScriptTag('assets/js/shared/notifications.js'),
         InstalarScriptTag('assets/js/shared/bootstrap-modals.js'),
         InstalarScriptTag('assets/js/shared/confirm-modal.js'),
-        InstalarScriptTag('assets/js/shared/maestro-empty-state.js'),
-        InstalarScriptTag('assets/js/shared/csrf.js'),
         InstalarScriptTag('assets/js/Instalar.js'),
     ]);
 }

@@ -6,7 +6,6 @@
     var root=document.querySelector('[data-activity-series]');
     if (!root) return;
     var rows;
-    try { rows=JSON.parse(root.dataset.activitySeries); } catch (e) { return; }
     function draw() {
         root.querySelectorAll('canvas').forEach(function (canvas) {
             var key=canvas.dataset.seriesKey, w=canvas.clientWidth, h=230, ratio=window.devicePixelRatio||1;
@@ -27,5 +26,22 @@
             ctx.fillStyle='#53647a';ctx.fillText(rows[0].Fecha.slice(5,16),left,218);ctx.textAlign='right';ctx.fillText(rows[rows.length-1].Fecha.slice(5,16),right,218);
         });
     }
-    draw(); window.addEventListener('resize',draw);
+    function iniciarGrafica() {
+        try { rows = JSON.parse(root.dataset.activitySeries); } catch (e) { return; }
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        draw();
+        window.addEventListener('resize', draw);
+    }
+
+    if ('IntersectionObserver' in window) {
+        var observador = new IntersectionObserver(function (entradas) {
+            if (entradas.some(function (entrada) { return entrada.isIntersecting; })) {
+                observador.disconnect();
+                iniciarGrafica();
+            }
+        }, { rootMargin: '160px' });
+        observador.observe(root);
+    } else {
+        iniciarGrafica();
+    }
 }());

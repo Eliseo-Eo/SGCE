@@ -315,6 +315,6 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 
 
 
-<?= SgceLayoutSharedJs() ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/maestro-empty-state.js']) ?>
 </body>
 </html>

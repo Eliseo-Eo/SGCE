@@ -318,6 +318,6 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
         </div>
     <?php endif; ?>
 </div>
-<?= SgceLayoutSharedJs() ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/file-picker.js']) ?>
 </body>
 </html>

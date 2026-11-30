@@ -7,4 +7,4 @@
 <?php if ($Error): ?><div class="SgceAccountAlert SgceAccountAlertDanger"><?= HGlobal($Error) ?></div><?php endif; ?>
 <div class="SgceAccountAlert SgceAccountAlertInfo">Escribe tu usuario, por ejemplo <strong>Docente_KASM</strong>. El enlace corresponde únicamente a la cuenta solicitada.</div>
 <form method="post" autocomplete="off"><?= CampoCsrf() ?><div><label class="form-label">Usuario SGCE</label><input class="form-control" name="Username" maxlength="80" required autocomplete="username" placeholder="Docente_TUS_SIGLAS"></div><div class="SgceRecoveryActions"><a class="SgceAccountBtn SgceAccountBtnSecondary" href="index.php"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al inicio de sesión</a><button class="SgceAccountBtn SgceAccountBtnPrimary" type="submit"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar enlace</button></div></form>
-</div></section></div></main><?= SgceLayoutSharedJs() ?></body></html>
+</div></section></div></main><?= SgceLayoutSharedJs([], false, false, []) ?></body></html>

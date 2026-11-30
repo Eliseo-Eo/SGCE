@@ -350,6 +350,11 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
     </div>
 </main>
 
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'], true, true) ?>
+<?= SgceLayoutSharedJs(
+    ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'],
+    false,
+    false,
+    ['assets/js/shared/notifications.js', 'assets/js/shared/responsive-tables.js']
+) ?>
 </body>
 </html>
