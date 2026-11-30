@@ -10,5 +10,5 @@
 <?php require __DIR__ . '/partials/Resumen.php'; ?>
 <?php require __DIR__ . '/partials/Formulario.php'; ?>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/Asistencia.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/Asistencia.js'], true, true) ?>
 </body></html>

@@ -15,5 +15,5 @@
 <p class="SgceSecurityHint">No se considerará válido hasta que abras el enlace recibido. El enlace vence en 24 horas y no cambia nada solo por abrirlo.</p>
 <button class="SgceAccountBtn SgceAccountBtnPrimary mt-3" type="submit" <?= !SgceCorreoDisponible($Pdo,$MotivoCorreo)?'disabled':'' ?>><i class="fa-solid fa-envelope-circle-check"></i> Enviar enlace de verificación</button>
 </form>
-<div class="SgceAccountFooter"><span></span><a class="SgceAccountBtn SgceAccountBtnSecondary" href="Logout.php"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión</a></div>
+<div class="SgceAccountFooter"><span></span><a class="SgceAccountBtn SgceAccountBtnSecondary" href="Logout.php" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket"><i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión</a></div>
 </div></section></div></main><?= SgceLayoutSharedJs(['assets/js/cuenta-seguridad.js']) ?></body></html>

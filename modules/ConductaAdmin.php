@@ -100,9 +100,9 @@ $RegistrosConducta = SgceConductaListar($Pdo, $CicloId, $Filtro, $Limite, $Offse
 $TotalConducta = SgceConductaContar($Pdo, $CicloId, $Filtro);
 $TotalPaginas = max(1, (int)ceil($TotalConducta / max(1, $PorPagina)));
 $ResumenHoy = SgceConductaResumenHoy($Pdo, $CicloId);
-$ResumenCiclo = ['Pendientes'=>0, 'Revisados'=>0];
+$ResumenCiclo = ['Pendientes'=>0, 'Revisados'=>0, 'Validados'=>0, 'Seguimiento'=>0, 'Cerrados'=>0, 'Cancelados'=>0];
 if ($CicloId > 0 && SgceDbTablaExiste($Pdo, 'ConductaRegistros')) {
-    $StmtResumenCiclo = $Pdo->prepare("SELECT SUM(Estado = 'PENDIENTE') AS Pendientes, SUM(Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')) AS Revisados FROM ConductaRegistros WHERE CicloId = ? AND Estado <> 'CANCELADO'");
+    $StmtResumenCiclo = $Pdo->prepare("SELECT SUM(Estado = 'PENDIENTE') AS Pendientes, SUM(Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')) AS Revisados, SUM(Estado = 'VALIDADO') AS Validados, SUM(Estado = 'EN_SEGUIMIENTO') AS Seguimiento, SUM(Estado = 'CERRADO') AS Cerrados, SUM(Estado = 'CANCELADO') AS Cancelados FROM ConductaRegistros WHERE CicloId = ?");
     $StmtResumenCiclo->execute([$CicloId]);
     $ResumenCiclo = $StmtResumenCiclo->fetch(PDO::FETCH_ASSOC) ?: $ResumenCiclo;
 }
@@ -126,7 +126,7 @@ $QueryExportar = http_build_query(array_filter([
 <?= SgceLayoutHeadBase('Conducta y disciplina | SGCE', $Pdo, ['assets/css/conducta-disciplina.css', 'assets/css/admin-paginacion-busqueda.css']) ?>
 </head>
 <body>
-<div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4 ConductaAdminPage">
+<div class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4 ConductaAdminPage">
     <section class="SgceHero mb-4">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">🧭</span></div>
@@ -209,7 +209,14 @@ $QueryExportar = http_build_query(array_filter([
                     <p>Consulta incidencias, revisa seguimiento y controla la visibilidad para padres.</p>
                 </div>
             </div>
-            <span class="ConductaListCounter"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><?= (int)$TotalConducta ?> reportes</span>
+            <div class="ConductaListSummary" aria-label="Resumen de reportes del ciclo activo">
+                <span class="ConductaListSummaryLabel">Ciclo activo</span>
+                <span class="ConductaSummaryPending"><strong><?= (int)$ResumenCiclo['Pendientes'] ?></strong> pendientes</span>
+                <span class="ConductaSummaryValidated"><strong><?= (int)$ResumenCiclo['Validados'] ?></strong> validados</span>
+                <span class="ConductaSummaryProgress"><strong><?= (int)$ResumenCiclo['Seguimiento'] ?></strong> en seguimiento</span>
+                <span class="ConductaSummaryClosed"><strong><?= (int)$ResumenCiclo['Cerrados'] ?></strong> cerrados</span>
+                <span class="ConductaSummaryCancelled"><strong><?= (int)$ResumenCiclo['Cancelados'] ?></strong> cancelados</span>
+            </div>
         </div>
         <div class="table-responsive ConductaTableWrap">
             <table class="table align-middle mb-0 SgceTable ConductaAdminTable">
@@ -245,7 +252,7 @@ $QueryExportar = http_build_query(array_filter([
                             <button type="button" class="btn ConductaReviewBtn" data-conducta-revision="<?= HConductaJson($PayloadRevision) ?>">
                                 <i class="fa-solid fa-clipboard-check me-2" aria-hidden="true"></i>Revisar
                             </button>
-                            <form method="post" class="ConductaCancelForm" data-sgce-confirm="delete" data-sgce-confirm-title="Cancelar reporte" data-sgce-confirm-subtitle="Conducta y disciplina" data-sgce-confirm-icon="fa-triangle-exclamation" data-sgce-confirm-message="¿Deseas cancelar este reporte?" data-sgce-confirm-detail="Se conservará el registro y dejará de mostrarse en el listado normal." data-sgce-confirm-button="Cancelar reporte">
+                            <form method="post" class="ConductaCancelForm" data-sgce-confirm="delete" data-sgce-confirm-record="<?= HConducta($R['AlumnoNombre'] ?? '') ?>" data-sgce-confirm-cancel="VOLVER" data-sgce-confirm-title="Cancelar reporte" data-sgce-confirm-subtitle="Conducta y disciplina" data-sgce-confirm-icon="fa-triangle-exclamation" data-sgce-confirm-message="¿Deseas cancelar este reporte?" data-sgce-confirm-detail="Se conservará el registro y dejará de mostrarse en el listado normal." data-sgce-confirm-button="SÍ, CANCELAR REPORTE">
                                 <?= CampoCsrf() ?><input type="hidden" name="AccionConducta" value="CancelarReporte"><input type="hidden" name="ConductaId" value="<?= (int)$R['Id'] ?>">
                                 <button type="submit" class="ConductaCancelBtn SgceSemanticBtn SgceBtnDanger"><i class="fa-solid fa-ban" aria-hidden="true"></i> Cancelar</button>
                             </form>
@@ -265,28 +272,29 @@ $QueryExportar = http_build_query(array_filter([
         </div>
     </section>
 
-    <div class="modal fade ConductaRevisionModal" id="ConductaRevisionModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
-            <form method="post" class="modal-content ConductaRevisionModalContent ConductaRevisionForm">
+    <div class="modal fade ConductaRevisionModal SgceModal SgceModal--large" id="ConductaRevisionModal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ConductaRevisionTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg SgceModalDialog">
+            <form method="post" class="modal-content ConductaRevisionModalContent ConductaRevisionForm SgceModalContent">
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="AccionConducta" value="ActualizarRevision">
                 <input type="hidden" name="ConductaId" id="ConductaRevisionId" value="0">
-                <div class="ConductaRevisionHeader">
-                    <div class="ConductaRevisionIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div>
-                    <div class="text-center">
-                        <h5>Revisar reporte de conducta</h5>
-                        <p>Actualiza estado, seguimiento y visibilidad para padres.</p>
-                        <span id="ConductaRevisionAlumno" class="ConductaRevisionAlumno">Alumno</span>
+                <div class="ConductaRevisionHeader SgceModalHeader">
+                    <div class="ConductaRevisionIcon SgceModalIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></div>
+                    <div class="SgceModalHeading">
+                        <span class="SgceModalEyebrow">Conducta y disciplina</span>
+                        <h5 class="SgceModalTitle" id="ConductaRevisionTitulo">Revisar reporte de conducta</h5>
+                        <span id="ConductaRevisionAlumno" class="ConductaRevisionAlumno SgceModalContext">Alumno</span>
                     </div>
+                    <button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body p-4 SgceModalBody">
                     <div class="ConductaRevisionSummary mb-3">
                         <div><span>Fecha</span><strong id="ConductaRevisionFecha">-</strong></div>
                         <div><span>Grupo</span><strong id="ConductaRevisionGrupo">-</strong></div>
                         <div><span>Materia / origen</span><strong id="ConductaRevisionMateria">-</strong></div>
                         <div><span>Reportó</span><strong id="ConductaRevisionReporta">-</strong></div>
                     </div>
-                    <div class="ConductaRevisionMotive mb-3">
+                    <div class="ConductaRevisionMotive mb-3 SgceModalBanner">
                         <span id="ConductaRevisionSeveridad" class="badge rounded-pill mb-2">Severidad</span>
                         <strong id="ConductaRevisionMotivo">Motivo</strong>
                     </div>
@@ -316,9 +324,9 @@ $QueryExportar = http_build_query(array_filter([
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer ConductaRevisionFooter">
-                    <button type="button" class="btn ConductaRevisionCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancelar</button>
-                    <button type="submit" class="btn ConductaRevisionSave SgceBtnSave"><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Guardar revisión</button>
+                <div class="modal-footer ConductaRevisionFooter SgceModalFooter">
+                    <button type="button" class="btn ConductaRevisionCancel SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Cancelar</button>
+                    <button type="submit" class="btn ConductaRevisionSave SgceBtnSave SgceModalButton SgceModalButton--save"><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Guardar revisión</button>
                 </div>
             </form>
         </div>

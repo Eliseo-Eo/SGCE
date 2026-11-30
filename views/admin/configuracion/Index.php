@@ -4,7 +4,7 @@
 <head>
 <?= SgceLayoutHeadBase('Configuración | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css', 'assets/css/modules/cron-status.css']) ?>
 </head>
-<body>
+<body class="SgceConfigPage">
 <div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
     <section class="SgceHero mb-4">
         <div class="SgceHeroInfo">
@@ -113,7 +113,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="SgceFieldLabel">Nivel educativo</label>
-                    <select name="NivelEducativo" class="form-select FormControl" required>
+                    <select name="NivelEducativo" class="form-select FormControl" data-sgce-select="neutral" aria-label="Nivel educativo" required>
                         <?php foreach(SgceNivelEducativoOpciones() as $ClaveNivel => $TextoNivel): ?>
                             <option value="<?= HGlobal($ClaveNivel) ?>" <?= $NivelEducativoConfig === $ClaveNivel ? 'selected' : '' ?>><?= HGlobal($TextoNivel) ?></option>
                         <?php endforeach; ?>
@@ -121,7 +121,7 @@
                 </div>
                 <div class="col-md-6 SgceAcademicOrgField">
                     <label class="SgceFieldLabel">Organización académica</label>
-                    <select name="TipoPeriodizacion" class="form-select FormControl" required>
+                    <select name="TipoPeriodizacion" class="form-select FormControl" data-sgce-select="neutral" aria-label="Organización académica" required>
                         <?php foreach(SgceTipoPeriodizacionOpciones() as $ClaveTipo => $TextoTipo): ?>
                             <option value="<?= HGlobal($ClaveTipo) ?>" <?= $TipoPeriodizacionConfig === $ClaveTipo ? 'selected' : '' ?>><?= HGlobal($TextoTipo) ?></option>
                         <?php endforeach; ?>
@@ -214,10 +214,10 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
             <div class="row g-3">
                 <div class="col-md-6"><label class="SgceFieldLabel">Cantidad de periodos</label><input class="form-control FormControl InputDigits" name="PeriodosCantidad" value="<?= HGlobal((string)$PeriodosCantidadConfig) ?>" required min="1" max="12" maxlength="2" inputmode="numeric"></div>
                 <div class="col-md-6"><label class="SgceFieldLabel">Nombre base</label><input class="form-control FormControl InputUpper" name="PeriodosNombreBase" value="<?= HGlobal($PeriodosNombreBaseConfig) ?>" maxlength="60" required placeholder="PARCIAL / TRIMESTRE / UNIDAD"></div>
-                <div class="col-12"><label class="SgceFieldLabel">Modo de periodos</label><select class="form-select FormControl" name="PeriodosModo" id="SgceConfigPeriodosModo"><option value="AUTOMATICO" <?= $PeriodosModoConfig === 'AUTOMATICO' ? 'selected' : '' ?>>Automático</option><option value="PERSONALIZADO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? 'selected' : '' ?>>Personalizado</option></select></div>
+                <div class="col-12"><label class="SgceFieldLabel">Modo de periodos</label><select class="form-select FormControl" name="PeriodosModo" id="SgceConfigPeriodosModo" data-sgce-select="neutral" aria-label="Modo de periodos"><option value="AUTOMATICO" <?= $PeriodosModoConfig === 'AUTOMATICO' ? 'selected' : '' ?>>Automático</option><option value="PERSONALIZADO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? 'selected' : '' ?>>Personalizado</option></select></div>
                 <div class="col-12"><label class="SgceFieldLabel">Periodos personalizados</label><textarea class="form-control FormControl InputUpper SgcePeriodosPersonalizadosDependiente" name="PeriodosPersonalizados" rows="3" placeholder="PARCIAL 1, PARCIAL 2, ORDINARIO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'disabled' ?>><?= HGlobal($PeriodosModoConfig === 'PERSONALIZADO' ? $PeriodosPersonalizadosConfig : '') ?></textarea><small class="text-muted fw-semibold SgcePeriodosPersonalizadosHelp <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'SgceMuted' ?>">Solo se captura cuando el modo de periodos está en personalizado.</small></div>
                 <div class="col-12"><label class="SgcePrettyCheck"><input class="form-check-input" type="checkbox" name="UsaPlaneaciones" value="1" <?= $UsaPlaneacionesConfig ? 'checked' : '' ?>><span><strong>La institución usa planeaciones</strong><small>Control de entregas por materia</small></span></label></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Tipo de planeación</label><select class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" <?= $UsaPlaneacionesConfig ? '' : 'disabled' ?>><option value="CICLO" <?= $TipoPlaneacionConfig === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= $TipoPlaneacionConfig === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= $TipoPlaneacionConfig === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= $TipoPlaneacionConfig === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
+                <div class="col-md-6"><label class="SgceFieldLabel">Tipo de planeación</label><select class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" data-sgce-select="neutral" aria-label="Tipo de planeación" <?= $UsaPlaneacionesConfig ? '' : 'disabled' ?>><option value="CICLO" <?= $TipoPlaneacionConfig === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= $TipoPlaneacionConfig === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= $TipoPlaneacionConfig === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= $TipoPlaneacionConfig === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
                 <div class="col-md-6"><label class="SgceFieldLabel">Planeaciones a entregar</label><input class="form-control FormControl InputDigits SgcePlaneacionesDependiente" name="PlaneacionesCantidad" value="<?= HGlobal((string)$PlaneacionesCantidad) ?>" <?= $UsaPlaneacionesConfig ? 'required' : 'disabled' ?> min="1" max="12" maxlength="2" inputmode="numeric"><small class="text-muted fw-semibold SgcePlaneacionesHelp <?= $UsaPlaneacionesConfig ? '' : 'SgceMuted' ?>">Se solicitará la cantidad configurada de planeaciones por materia durante el ciclo escolar.</small></div>
             </div>
         </section>
@@ -234,6 +234,6 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
     </form>
 
 </div>
-<?= SgceLayoutSharedJs(['assets/js/ConfiguracionAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConfiguracionAdmin.js']) ?>
 </body>
 </html>

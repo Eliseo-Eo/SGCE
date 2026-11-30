@@ -76,31 +76,23 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         </div>
                     </div>
 
-                    <div class="card card-custom MaestrosSideCard GruposSideCard GruposImportCard">
+                    <div class="card card-custom MaestrosSideCard GruposSideCard GruposImportCard SgceImportCard">
                         <div class="card-header-custom MaestrosCardTitle MaestrosImportTitle GruposCardTitle GruposImportTitle">
-                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">📥</span> Importar CSV / Excel
+                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true"><i class="fa-solid fa-file-import"></i></span> IMPORTAR DATOS
                         </div>
 
-                        <div class="card-body">
-                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="MaestrosFormStack GruposFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR GRUPOS" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE GRUPOS?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar grupos. Revisa etapa académica, grupo y turno antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR GRUPOS" data-sgce-confirm-loading="IMPORTANDO GRUPOS..." data-sgce-confirm-icon="fa-file-excel">
+                        <div class="card-body SgceImportBody">
+                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="SgceImportForm MaestrosFormStack GruposFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR GRUPOS" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE GRUPOS?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar grupos. Revisa etapa académica, grupo y turno antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR GRUPOS" data-sgce-confirm-loading="IMPORTANDO GRUPOS..." data-sgce-confirm-icon="fa-file-excel">
                     <?php echo CampoCsrf(); ?>
                                 <input type="hidden" name="ImportarGrupos" value="1">
                                 <input type="hidden" name="Tab" value="grupos">
 
-                                <p class="MaestrosHelpText GruposHelpText">
-                                    FORMATO CSV O EXCEL: <code><?= htmlspecialchars($EtiquetaEtapaAdminMayus, ENT_QUOTES, 'UTF-8') ?>, GRUPO, TURNO</code><br>
-                                    EJEMPLO: <code><?= htmlspecialchars($EjemploEtapaImportacion, ENT_QUOTES, 'UTF-8') ?>, C, VESPERTINO</code>
-                                </p>
+                                <div class="SgceImportFormat"><span class="SgceImportFormatLabel">FORMATO</span><div class="SgceImportChips"><span><?= htmlspecialchars($EtiquetaEtapaAdminMayus, ENT_QUOTES, 'UTF-8') ?></span><span>GRUPO</span><span>TURNO</span></div><p><strong>EJEMPLO</strong> <?= htmlspecialchars($EjemploEtapaImportacion, ENT_QUOTES, 'UTF-8') ?>, C, VESPERTINO</p></div>
 
-                                <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label>Archivo CSV o Excel</label>
-                                    <input type="file" name="CsvGrupos" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required>
-                                </div>
+                                <div class="SgceImportDrop"><input type="file" name="CsvGrupos" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required></div>
 
                                 <div class="SgceImportActions">
-<button type="submit" id="BtnImportarGrupoAzulMetalico" class="SgceSemanticBtn SgceBtnUtility w-100">
-                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Importar archivo</span>
-                                    </button>
+<button type="submit" id="BtnImportarGrupoAzulMetalico" class="SgceSemanticBtn SgceBtnUtility w-100 SgceImportMainBtn"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span>IMPORTAR ARCHIVO</span></button>
                                 </div>
                             </form>
                         </div>
@@ -207,7 +199,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
 
-                                                <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="ELIMINAR GRUPO" data-sgce-confirm-subtitle="CATÁLOGO DE GRUPOS" data-sgce-confirm-message="¿DESEAS ELIMINAR ESTE GRUPO? SI TIENE DATOS RELACIONADOS, EL SISTEMA PUEDE IMPEDIRLO." data-sgce-confirm-detail="Si tiene datos relacionados, el sistema puede impedir la eliminación para proteger la información escolar." data-sgce-confirm-button="SÍ, ELIMINAR" data-sgce-confirm-loading="ELIMINANDO..." data-sgce-confirm-icon="fa-people-group">
+                                                <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars(SgceGrupoNombreVisual($G, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR GRUPO" data-sgce-confirm-subtitle="CATÁLOGO DE GRUPOS" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE GRUPO?" data-sgce-confirm-detail="El grupo se conserva. No se puede desactivar si tiene alumnos o datos académicos asociados." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-people-group">
                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="grupos">
                                                     <button type="submit" name="DelGrupo" value="<?= (int)$G['Id'] ?>" class="SgceAccionFila SgceAccionBaja">

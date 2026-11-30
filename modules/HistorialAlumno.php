@@ -244,7 +244,8 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                                 <td><?= H($C['PeriodoNombre']) ?></td>
                                 <td><?= H($C['MateriaNombre']) ?></td>
                                 <td><?= H($C['Maestro']) ?></td>
-                                <td><span class="ExpedienteGradeBadge"><?= H(number_format((float)$C['Calificacion'],2)) ?></span></td>
+                                <?php $NotaExpediente = (float)$C['Calificacion']; $ClaseNotaExpediente = $NotaExpediente < 7 ? ' ExpedienteGradeBadgeRoja' : ($NotaExpediente < 9 ? ' ExpedienteGradeBadgeAmbar' : ' ExpedienteGradeBadgeVerde'); ?>
+                                <td><span class="ExpedienteGradeBadge<?= H($ClaseNotaExpediente) ?>"><?= H(number_format($NotaExpediente,2)) ?></span></td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if(empty($Calificaciones)): ?>

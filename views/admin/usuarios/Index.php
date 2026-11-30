@@ -5,8 +5,8 @@
 <?= SgceLayoutHeadBase('Usuarios y Roles | SGCE', $Pdo, ['assets/css/usuarios-botones-metalicos.css', 'assets/css/components/pagination.css', 'assets/css/components/filter-bars.css', 'assets/css/modules/config-users-layout.css', 'assets/css/components/admin-table-layout.css', 'assets/css/cuenta-seguridad.css', 'assets/css/sgce-reporting-ui.css']) ?>
 </head>
 <body>
-<div class="MainWrap SgceModuleWrap SgceUsersPage">
-    <div class="TopBar">
+<div class="SgcePageWrap SgceModuleWrap SgceAdminShell SgceUsersPage">
+    <div class="SgceHero mb-4">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">👥</span></div>
             <div>
@@ -14,7 +14,7 @@
                 <p>Alta, edición y control de acceso para administradores, maestros y personal escolar.</p>
             </div>
         </div>
-        <div class="d-flex gap-2 flex-wrap">
+        <div class="SgceHeroActions">
             <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </div>
@@ -32,8 +32,16 @@
 
     <div class="StatsGrid SgceUsersStats">
         <?php foreach ($Roles as $Key => $Label): ?>
-            <div class="StatCard">
-                <span><?= htmlspecialchars($Label) ?></span>
+            <?php
+                $IconoRol = match (strtolower((string)$Key)) {
+                    'admin' => 'fa-user-gear',
+                    'administrativo' => 'fa-briefcase',
+                    'maestro' => 'fa-chalkboard-user',
+                    default => 'fa-users',
+                };
+            ?>
+            <div class="StatCard SgceUserRoleStat SgceUserRoleStat--<?= htmlspecialchars((string)$Key, ENT_QUOTES, 'UTF-8') ?>">
+                <span><i class="fa-solid <?= htmlspecialchars($IconoRol, ENT_QUOTES, 'UTF-8') ?>" aria-hidden="true"></i><?= htmlspecialchars($Label) ?></span>
                 <strong><?= (int)$Stats[$Key] ?></strong>
             </div>
         <?php endforeach; ?>
@@ -58,7 +66,7 @@
             </div>
             <div class="col-lg-2">
                 <label class="form-label">Rol</label>
-                <select name="Rol" class="form-select" required>
+                <select name="Rol" class="form-select" data-sgce-select="neutral" aria-label="Rol del nuevo usuario" required>
                     <?php foreach ($Roles as $Key => $Label): ?>
                         <option value="<?= htmlspecialchars($Key) ?>"><?= htmlspecialchars($Label) ?></option>
                     <?php endforeach; ?>
@@ -75,31 +83,39 @@
             <h2 class="mb-0"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">📋</span> Usuarios registrados</h2>
             <form method="GET" class="FilterBar SgceUsersFilterBar">
                 <input type="text" name="Buscar" value="<?= htmlspecialchars($Buscar) ?>" class="form-control" placeholder="Buscar nombre o usuario">
-                <select name="Rol" class="form-select">
+                <select name="Rol" class="form-select" data-sgce-select="neutral" aria-label="Filtrar por rol">
                     <option value="">Todos los roles</option>
                     <?php foreach ($Roles as $Key => $Label): ?>
                         <option value="<?= htmlspecialchars($Key) ?>" <?= $FiltroRol===$Key?'selected':'' ?>><?= htmlspecialchars($Label) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <select name="Estado" class="form-select">
+                <select name="Estado" class="form-select" data-sgce-select="neutral" aria-label="Filtrar por estado">
                     <option value="activos" <?= $FiltroEstado==='activos'?'selected':'' ?>>Activos</option>
                     <option value="inactivos" <?= $FiltroEstado==='inactivos'?'selected':'' ?>>Inactivos</option>
                     <option value="todos" <?= $FiltroEstado==='todos'?'selected':'' ?>>Todos</option>
                 </select>
                 <div class="SgceToolbarActions">
-                    <button class="BtnFilter" type="submit" aria-label="Buscar usuarios" title="Buscar usuarios"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    <button class="BtnFilter SgceActionApply" type="submit"><i class="fa-solid fa-filter" aria-hidden="true"></i><span>Filtrar</span></button>
                     <?= SgceReporteBotones('usuarios', ['Buscar'=>$Buscar,'Rol'=>$FiltroRol,'Estado'=>$FiltroEstado]) ?>
                 </div>
             </form>
         </div>
 
+        <div class="SgceUsersSummary" aria-label="Resumen de resultados filtrados">
+            <span class="SgceUsersSummaryTitle">Resultados filtrados</span>
+            <span class="SgceUsersSummaryChip SgceUsersSummaryBlue"><i class="fa-solid fa-user-gear" aria-hidden="true"></i><strong><?= (int)($ResumenUsuarios['Administradores'] ?? 0) ?></strong> administradores</span>
+            <span class="SgceUsersSummaryChip SgceUsersSummaryAmber"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><strong><?= (int)($ResumenUsuarios['Administrativos'] ?? 0) ?></strong> administrativos</span>
+            <span class="SgceUsersSummaryChip SgceUsersSummaryTeal"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i><strong><?= (int)($ResumenUsuarios['Maestros'] ?? 0) ?></strong> maestros</span>
+            <span class="SgceUsersSummaryChip SgceUsersSummaryGreen"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><strong><?= (int)($ResumenUsuarios['Activos'] ?? 0) ?></strong> activos</span>
+            <span class="SgceUsersSummaryChip SgceUsersSummaryGray"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i><strong><?= (int)($ResumenUsuarios['Inactivos'] ?? 0) ?></strong> inactivos</span>
+        </div>
         <div class="table-responsive">
             <table class="table align-middle UsuariosTable SgceUsersTable">
                 <thead>
                     <tr>
                         <th>Nombre</th>
                         <th>Usuario</th>
-                        <th>Correo / seguridad</th>
+                        <th>Cuenta</th>
                         <th>Rol</th>
                         <th class="text-center">Estado</th>
                         <th class="text-center">Acciones</th>
@@ -117,16 +133,15 @@
                         </td>
                         <td>
                             <?php if (!empty($U['Correo']) && !empty($U['CorreoVerificadoEn'])): ?>
-                                <div class="small fw-bold SgceAccountEmail"><?= htmlspecialchars(SgceCuentaCorreoMascara((string)$U['Correo'])) ?></div>
-                                <span class="SgceAccountStatus SgceAccountStatusOk mt-1"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
+                                <span class="SgceAccountStatus SgceAccountStatusOk" title="Correo verificado: <?= htmlspecialchars(SgceCuentaCorreoMascara((string)$U['Correo']), ENT_QUOTES, 'UTF-8') ?>"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
                             <?php elseif ((int)($U['DebeCompletarCuenta'] ?? 0) === 1): ?>
-                                <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Activación pendiente</span>
+                                <span class="SgceAccountStatus SgceAccountStatusPending" title="Activación de cuenta pendiente"><i class="fa-solid fa-clock" aria-hidden="true"></i> Pendiente</span>
                             <?php else: ?>
                                 <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Sin correo</span>
                             <?php endif; ?>
                         </td>
                         <td>
-                            <select form="<?= $FormEditar ?>" name="Rol" class="form-select form-select-sm" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>>
+                            <select form="<?= $FormEditar ?>" name="Rol" class="form-select form-select-sm" data-sgce-select="neutral" aria-label="Rol de <?= htmlspecialchars($U['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>>
                                 <?php foreach ($Roles as $Key => $Label): ?>
                                     <option value="<?= htmlspecialchars($Key) ?>" <?= $U['Rol']===$Key?'selected':'' ?>><?= htmlspecialchars($Label) ?></option>
                                 <?php endforeach; ?>
@@ -158,8 +173,10 @@
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="Accion" value="ReiniciarAcceso">
                                         <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnReactivate SgceBtnWarning" data-sgce-confirm="delete" data-sgce-confirm-title="REINICIAR ACCESO" data-sgce-confirm-subtitle="SEGURIDAD DE CUENTA" data-sgce-confirm-message="¿REINICIAR EL ACCESO DE ESTE USUARIO?" data-sgce-confirm-detail="Se invalidarán correo verificado, sesiones y enlaces pendientes. SGCE generará una contraseña temporal que se mostrará una sola vez." data-sgce-confirm-button="SÍ, REINICIAR" data-sgce-confirm-loading="REINICIANDO..." data-sgce-confirm-icon="fa-key"><i class="fa-solid fa-key" aria-hidden="true"></i> Reiniciar acceso</button>
+                                        <button type="submit" class="BtnSmall BtnReactivate SgceBtnWarning" title="Reiniciar acceso" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($U['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="REINICIAR ACCESO" data-sgce-confirm-subtitle="SEGURIDAD DE CUENTA" data-sgce-confirm-message="¿REINICIAR EL ACCESO DE ESTE USUARIO?" data-sgce-confirm-detail="Se invalidarán correo verificado, sesiones y enlaces pendientes. SGCE generará una contraseña temporal que se mostrará una sola vez." data-sgce-confirm-button="SÍ, REINICIAR" data-sgce-confirm-loading="REINICIANDO..." data-sgce-confirm-icon="fa-key"><i class="fa-solid fa-key" aria-hidden="true"></i> Reiniciar</button>
                                     </form>
+                                <?php elseif ((int)$U['Activo'] === 1): ?>
+                                    <button type="button" class="BtnSmall BtnReactivate SgceBtnWarning" disabled title="No puedes reiniciar el acceso de tu propia cuenta" aria-label="Reiniciar acceso: no disponible para tu propia cuenta"><i class="fa-solid fa-key" aria-hidden="true"></i> Reiniciar</button>
                                 <?php endif; ?>
                                 <?php if ((int)$U['Activo'] === 1): ?>
                                     <?php $FormBaja = 'FormBajaUsuario' . (int)$U['Id']; ?>
@@ -167,7 +184,7 @@
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="Accion" value="DesactivarUsuario">
                                         <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnDisable" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR USUARIO" data-sgce-confirm-subtitle="CONTROL DE ACCESO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE USUARIO?" data-sgce-confirm-detail="El usuario dejará de poder iniciar sesión, pero sus registros se conservarán en el sistema." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Baja</button>
+                                        <button type="submit" class="BtnSmall BtnDisable" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($U['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR USUARIO" data-sgce-confirm-subtitle="CONTROL DE ACCESO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE USUARIO?" data-sgce-confirm-detail="El usuario dejará de poder iniciar sesión, pero sus registros se conservarán en el sistema." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Desactivar</button>
                                     </form>
                                 <?php else: ?>
                                     <form method="POST">
@@ -191,6 +208,6 @@
     </div>
 </div>
 
-<?= SgceLayoutSharedJs() ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js']) ?>
 </body>
 </html>

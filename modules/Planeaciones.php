@@ -178,7 +178,7 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
 <head>
 <?= SgceLayoutHeadBase($NombreEscuela . ' - Planeaciones', $Pdo, ['assets/css/modules/planeaciones-docente.css']) ?>
 </head>
-<body>
+<body class="SgcePlaneacionesDocentePage">
 <div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
     <section class="SgceHero mb-4">
         <div class="SgceHeroInfo">
@@ -215,7 +215,22 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
         <section class="SgceConfigCard p-4"><div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">ℹ️</span></span><div><h2>Sin materias asignadas</h2><p>Cuando administración te asigne materias, aquí podrás subir tus planeaciones.</p></div></div></section>
     <?php else: ?>
         <div class="PlaneacionesMateriaGrid">
-            <?php foreach ($MateriasDocente as $MateriaInfo): ?>
+            <?php
+            $MateriasParaMostrar = $MateriasDocente;
+            if ($MateriaSeleccionada !== '') {
+                $MateriasCoincidentes = [];
+                $MateriasRestantes = [];
+                foreach ($MateriasParaMostrar as $MateriaOrden) {
+                    if (SgceNormalizarMateriaPlaneacion($MateriaOrden['MateriaNombre'] ?? '') === $MateriaSeleccionada) {
+                        $MateriasCoincidentes[] = $MateriaOrden;
+                    } else {
+                        $MateriasRestantes[] = $MateriaOrden;
+                    }
+                }
+                $MateriasParaMostrar = array_merge($MateriasCoincidentes, $MateriasRestantes);
+            }
+            ?>
+            <?php foreach ($MateriasParaMostrar as $MateriaInfo): ?>
                 <?php $Materia = (string)$MateriaInfo['MateriaNombre']; $ProgramaIdMateria = (int)($MateriaInfo['ProgramaId'] ?? 0); $LlavePlaneacion = $ProgramaIdMateria . '|' . $Materia; ?>
                 <section class="PlaneacionMateriaCard" id="Materia<?= md5($LlavePlaneacion) ?>">
                     <div class="PlaneacionMateriaHeader">
@@ -261,24 +276,26 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                     <?php endif; ?>
                                     <div class="PlaneacionFileActions">
                                         <a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar actual</a>
-                                        <?php if ($VersionesActuales): ?>
-                                            <button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#HistorialPlaneacion<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial (<?= count($VersionesActuales) ?>)</button>
-                                        <?php endif; ?>
+                                        <button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#HistorialPlaneacion<?= (int)$Registro['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial (<?= count($VersionesActuales) ?>)</button>
                                     </div>
-                                    <?php if ($VersionesActuales): ?>
-                                    <div class="modal fade" id="HistorialPlaneacion<?= (int)$Registro['Id'] ?>" tabindex="-1" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content PlaneacionHistoryModal">
-                                            <div class="modal-header"><div><span class="PlaneacionHistoryKicker">Historial de versiones</span><h5 class="modal-title"><?= HPlan($Materia) ?> · Planeación <?= $Numero ?></h5></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-                                            <div class="modal-body"><div class="table-responsive"><table class="table align-middle SgceTablePro"><thead><tr><th>Versión</th><th>Fecha</th><th>Estado</th><th>Archivo</th><th></th></tr></thead><tbody>
-                                            <?php foreach ($VersionesActuales as $VersionHist): ?>
-                                                <tr><td><strong>V<?= (int)$VersionHist['VersionArchivo'] ?></strong></td><td><?= HPlan(date('d/m/Y H:i', strtotime((string)$VersionHist['FechaSubida']))) ?></td><td><span class="PlaneacionEstadoBadge <?= PlaneacionEstadoClase((string)$VersionHist['Estado']) ?>"><?= HPlan($VersionHist['Estado']) ?></span><?php if (!empty($VersionHist['NotaRevision'])): ?><div class="PlaneacionHistoryNote"><?= HPlan($VersionHist['NotaRevision']) ?></div><?php endif; ?></td><td><?= HPlan($VersionHist['ArchivoOriginal']) ?></td><td><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?VersionId=<?= (int)$VersionHist['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar</a></td></tr>
+                                    <div class="modal fade SgceModal" id="HistorialPlaneacion<?= (int)$Registro['Id'] ?>" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="HistorialDocenteTitulo<?= (int)$Registro['Id'] ?>" aria-hidden="true">
+                                        <div class="modal-dialog modal-dialog-centered SgceModalDialog"><div class="modal-content PlaneacionHistoryModal SgceModalContent">
+                                            <div class="modal-header PlaneacionHistoryHeader SgceModalHeader"><span class="PlaneacionHistoryIcon SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span><div class="SgceModalHeading"><span class="SgceModalEyebrow">Planeaciones</span><h5 class="modal-title SgceModalTitle" id="HistorialDocenteTitulo<?= (int)$Registro['Id'] ?>">Historial de entregas</h5><span class="SgceModalContext"><?= HPlan($Materia) ?> · Planeación <?= (int)$Numero ?></span></div><button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+                                            <div class="modal-body PlaneacionHistoryList SgceModalBody">
+                                            <?php foreach ($VersionesActuales as $IndiceVersion => $VersionHist): ?>
+                                                <article class="PlaneacionHistoryItem <?= PlaneacionEstadoClase((string)$VersionHist['Estado']) ?>">
+                                                    <div class="PlaneacionHistoryItemHead"><strong>Versión <?= (int)$VersionHist['VersionArchivo'] ?></strong><span class="PlaneacionEstadoBadge <?= PlaneacionEstadoClase((string)$VersionHist['Estado']) ?>"><?= HPlan($VersionHist['Estado'] === 'SUBIDA' ? 'EN REVISIÓN' : $VersionHist['Estado']) ?></span><time><i class="fa-regular fa-calendar" aria-hidden="true"></i> <?= HPlan(date('d/m/Y H:i', strtotime((string)$VersionHist['FechaSubida']))) ?></time></div>
+                                                    <div class="PlaneacionHistoryMeta"><span><i class="fa-solid fa-user-check" aria-hidden="true"></i> <strong>Revisor:</strong> <?= HPlan($VersionHist['RevisorNombre'] ?? '—') ?></span><span><i class="fa-solid fa-file-lines" aria-hidden="true"></i> <?= HPlan($VersionHist['ArchivoOriginal']) ?></span><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?VersionId=<?= (int)$VersionHist['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar</a></div>
+                                                    <?php if (!empty($VersionHist['NotaRevision'])): ?><details class="PlaneacionHistoryDetails" <?= $IndiceVersion === 0 ? 'open' : '' ?>><summary>Ver observaciones de revisión</summary><div class="PlaneacionHistoryNote"><?= HPlan($VersionHist['NotaRevision']) ?></div></details><?php endif; ?>
+                                                </article>
                                             <?php endforeach; ?>
-                                            </tbody></table></div></div>
+                                            <?php if (!$VersionesActuales): ?><div class="SgceModalEmpty"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><p>No hay versiones registradas para esta planeación.</p></div><?php endif; ?>
+                                            </div>
+                                            <div class="SgceModalFooter"><button type="button" class="SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button></div>
                                         </div></div>
                                     </div>
-                                    <?php endif; ?>
                                 <?php else: ?>
-                                    <p class="PlaneacionPendienteTexto">Todavía no se ha subido esta planeación.</p>
+                                    <p class="PlaneacionPendienteTexto">Sin archivo enviado.</p>
                                 <?php endif; ?>
                                 <?php if (!empty($PermisoActual['Permitida'])): ?>
                                     <form method="post" enctype="multipart/form-data" class="PlaneacionUploadForm">
@@ -291,7 +308,7 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                         <button type="submit" name="SubirPlaneacion" value="1" class="BtnPrimary PlaneacionUploadBtn"><span class="SgceColorIcon" aria-hidden="true">☁️</span> <?= $Registro ? 'Subir nueva versión' : 'Subir planeación' ?></button>
                                     </form>
                                 <?php else: ?>
-                                    <div class="PlaneacionUploadLocked"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>La carga de archivos no está habilitada en este momento.</span></div>
+                                    <div class="PlaneacionUploadLocked"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Carga no disponible.</span></div>
                                 <?php endif; ?>
                             </article>
                         <?php endfor; ?>

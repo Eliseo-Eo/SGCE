@@ -63,7 +63,7 @@ function SgceValidarParcial($Orden) {
 
 
 function SgcePromedioAcademico(array $Calificaciones, int $Precision = 2): ?float {
-    return \Sgce\Support\AcademicCalculator::average($Calificaciones, $Precision);
+    return \Sgce\Support\AcademicCalculator::average($Calificaciones, $Precision, 0.0, 100.0);
 }
 
 function SgcePromedioDesdeFilas(array $Filas, string $Campo = 'Calificacion', int $Precision = 2): ?float {

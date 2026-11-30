@@ -17,6 +17,27 @@
                 </select>
             </div>
             <?= CampoCsrf() ?><input type="hidden" name="GuardarNotes">
+            <?php
+            $ConteoNotas = array_fill_keys(range(5, 10), 0);
+            $OtrasNotas = 0;
+            $SinNota = 0;
+            foreach ($Alumnos as $AlumnoResumen) {
+                $NotaResumen = $AlumnoResumen['Calificacion'];
+                if ($NotaResumen === null || $NotaResumen === '') { $SinNota++; continue; }
+                $NotaNumero = (float)$NotaResumen;
+                if ($NotaNumero >= 5 && $NotaNumero <= 10 && floor($NotaNumero) === $NotaNumero) {
+                    $ConteoNotas[(int)$NotaNumero]++;
+                } else { $OtrasNotas++; }
+            }
+            ?>
+            <div class="SgceCalificacionesResumen" aria-label="Resumen de calificaciones guardadas del periodo">
+                <span class="SgceCalificacionesResumenTitulo">Calificaciones guardadas</span>
+                <?php foreach ($ConteoNotas as $Nota => $Cantidad): ?>
+                    <span><strong><?= (int)$Cantidad ?></strong> con <?= (int)$Nota ?></span>
+                <?php endforeach; ?>
+                <?php if ($OtrasNotas > 0): ?><span><strong><?= (int)$OtrasNotas ?></strong> otras calificaciones</span><?php endif; ?>
+                <span><strong><?= (int)$SinNota ?></strong> sin calificar</span>
+            </div>
             <div class="table-responsive"><table class="table align-middle mb-0 SgceTable SgceGradesMobileTable">
                 <thead><tr><th>Alumno</th><th class="text-center SgceCalificacionValorCol">Calificación</th></tr></thead>
                 <tbody>

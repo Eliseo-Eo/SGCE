@@ -44,3 +44,50 @@ Los cuatro módulos contienen reglas históricas adicionales con distintos míni
 La homologación de escritorio conserva 56px como altura de referencia y usa 800px de altura mínima de tarjeta para permitir nueve filas, cabecera y paginación. La tarjeta crece si el contenido necesita más espacio, y el área de tabla no tiene máximo vertical. Los valores de paginación PHP y JavaScript permanecen iguales. En pantallas de hasta 992px se mantiene el diseño responsive existente.
 
 En escritorio ambas columnas se estiran a la altura de la fila y la tarjeta de importación ocupa el espacio restante. La tarjeta de tabla tiene un mínimo de 800px y puede crecer para mostrar todo su contenido.
+
+
+## Auditoría de las 18 pantallas — en curso
+
+La referencia es `modules/admin/AdminVista.php:11`: `#contenido-principal.SgcePageWrap.SgceModuleWrap.SgceAdminShell.container-fluid.px-4.py-4`; el shell declarado en `assets/css/sgce-release.css` tiene máximo 1360px, ancho `min(1360px, 100% - 36px)`, margen `24px auto 34px`, padding superior y lateral 24px y separación inferior del encabezado de 24px. A 992px o menos declara ancho 100%, margen superior 16px y padding lateral 16px; a 576px baja a 12px y a 480px a 10px. Los valores son reglas estáticas, no estilos computados: hay bundles y estilos inline de tema por verificar.
+
+| Pantalla | Archivo / wrapper | Estado de auditoría |
+|---|---|---|
+| Panel principal | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Referencia; encabezado dinámico |
+| Maestros | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido |
+| Grupos | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido |
+| Materias | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido |
+| Alumnos | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido |
+| Expedientes | `modules/admin/AdminVista.php` y `views/admin/expedientes.php` | Igual por wrapper compartido; desbordamiento pendiente |
+| Asignaciones | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido; desbordamiento pendiente |
+| Bitácora | `modules/admin/AdminVista.php`, `.SgceAdminShell` | Igual por wrapper compartido; desbordamiento pendiente |
+| Avisos | `views/admin/avisos/Index.php`, `.AvisosWrap.SgceAdminShell` | No comprobada: reglas específicas heredadas |
+| Ciclos y periodos | `modules/PeriodosAdmin.php`, `#PanelPeriodos.SgceAdminShell` | No comprobada: encabezado `.SgcePeriodosHero` |
+| Conducta | `modules/ConductaAdmin.php`, `.ConductaAdminPage.container-fluid` | Diferente: sin clase compartida y con padding heredado |
+| Reportes | `reports/ReportesAdmin.php` | No comprobada: wrapper propio y directorio distinto |
+| Actividad | `views/admin/actividad/Index.php`, `.SgceActivityPage.SgceAdminShell` | Clase compartida aplicada; cascada y encabezado pendientes de comprobar |
+| Planeaciones | `modules/PlaneacionesAdmin.php`, `.SgcePageWrap.container-fluid` | Diferente: falta clase compartida; tablas con desbordamiento por revisar |
+| Usuarios | `views/admin/usuarios/Index.php`, `.MainWrap.SgceUsersPage` | Diferente: wrapper y encabezado propios |
+| Respaldos | `modules/RestaurarBD.php`, `.container.SgceRestoreWrap` | Diferente: Bootstrap container y encabezado propio |
+| Migración | `modules/MigracionAdmin.php`, `.SgcePageWrap.container-fluid` | No comprobada: falta clase compartida |
+| Configuración | `views/admin/configuracion/Index.php`, `.SgcePageWrap.container-fluid` | No comprobada: falta clase compartida |
+
+Pendiente: auditar medidas efectivas y reglas del encabezado en cada página; centralizar la aplicación del shell en el layout; resolver anchos, padding, margen y tablas internas; comprobar los cuatro puntos de corte y documentar medición en 1920px. No se han validado medidas calculadas ni ausencia de scroll horizontal. No se modificaron vistas docentes, públicas, cuenta ni instalador. Actividad usa `.SgceActivityTableWrap` con `overflow-x:auto` en `assets/css/modules/actividad-admin.css:32`.
+
+
+## Shell: Administración, Avisos, Periodos y Conducta
+
+La referencia declarada en `assets/css/sgce-release.css`, bloque `.SgceAdminShell`, tiene `width:min(1360px, calc(100% - 36px))`, máximo 1360px, margen `24px auto 34px`, padding `24px` y separación inferior del hero 24px. El padding compartido usa `!important` porque Bootstrap `.px-4/.py-4` y el bundle de Conducta usan esa prioridad. El hero base en `assets/css/sgce-bundle.min.css:1` usa radio 24px, padding 26px 28px, título `clamp(1.55rem,2vw,2.35rem)` y subtítulo heredado; no establece altura mínima: su altura depende del texto y de los botones. El encabezado de Periodos usa ahora el mismo marcado `.SgceHero` y `.SgceHeroActions`; Avisos necesitó prioridad para contrarrestar su margen `22px !important`. No se cambiaron los bundles.
+
+| Pantalla | Shell a viewport 1920px | Padding superior / lateral | Hero: alto |
+|---|---|---|---|
+| Administración | 1360px, centrado | 24px / 24px | Automático según contenido |
+| Avisos | 1360px, centrado | 24px / 24px | Automático según contenido |
+| Periodos | 1360px, centrado | 24px / 24px | Automático según contenido |
+| Conducta | 1360px, centrado | 24px / 24px | Automático según contenido |
+
+A 1920px se espera, con box-sizing de Bootstrap y sin otra regla dinámica, shell left 280px y top 24px; encabezado left 304px, top 48px y ancho 1312px. El alto no se puede deducir como cifra única: depende del texto, de los estilos y del ajuste de línea. A 1280px el shell declarado mide 1244px y el hero 1196px; a 992px y 768px shell 100%, padding lateral 16px; a 375px shell 100%, padding 10px. Estas son predicciones de la cascada, no mediciones ejecutadas; la ausencia de desbordamiento y el alto efectivo siguen pendientes de comprobación en cliente. `tools/medir-shell.js` permite comparar viewport, top, left, ancho y alto desde consola; es herramienta de desarrollo, no debe distribuirse en producción.
+
+
+## Reportes, Usuarios, Respaldos y Migración
+
+Las cuatro vistas usan ahora `.SgceAdminShell` y el encabezado `.SgceHero` de Administración. Reportes y Respaldos conservan sus clases funcionales, pero su máximo heredado se neutraliza en el shell; Migración ya no limita el contenido a 1180px. A viewport de 1920px se prevé shell de 1360px, borde izquierdo 280px y encabezado de 1312px con borde izquierdo 304px y superior 48px. Su altura continúa siendo automática según texto y dispositivo. Son valores previstos por CSS, pendientes de medición visual; `tools/medir-shell.js` permite verificarlos. El diseño de tablas y formularios no se modificó intencionalmente.

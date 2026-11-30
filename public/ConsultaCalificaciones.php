@@ -166,7 +166,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <?php if($UsaProgramasPublico): ?>
                         <div class="mb-3">
                             <label>Programa educativo</label>
-                            <select name="ProgramaId" class="form-select" required>
+                            <select name="ProgramaId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar programa educativo..." aria-label="Seleccionar programa educativo" required>
                                 <option value="">PROGRAMA EDUCATIVO</option>
                                 <?php foreach($ProgramasDisponibles as $Prog): ?>
                                     <option value="<?= (int)$Prog['Id'] ?>" <?= $ProgramaId === (int)$Prog['Id'] ? 'selected' : '' ?>><?= HCC($Prog['Nombre']) ?></option>
@@ -177,7 +177,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label><?= HCC($EtiquetaEtapaPublica) ?></label>
-                            <select name="Grado" class="form-select" required>
+                            <select name="Grado" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar año o etapa..." aria-label="Seleccionar año o etapa" required>
                                 <option value=""><?= HCC(SgceNormalizarMayusculas($EtiquetaEtapaPublica)) ?></option>
                                 <?php foreach($GradosDisponibles as $G): ?>
                                     <option value="<?= HCC($G['Grado']) ?>" <?= $Grado === $G['Grado'] ? 'selected' : '' ?>><?= HCC($G['Grado']) ?></option>
@@ -186,7 +186,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                         </div>
                         <div class="col-md-4">
                             <label>Grupo</label>
-                            <select name="Grupo" class="form-select" required>
+                            <select name="Grupo" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar grupo..." aria-label="Seleccionar grupo" required>
                                 <option value="">GRUPO</option>
                                 <?php foreach($GruposDisponibles as $G): ?>
                                     <option value="<?= HCC($G['Grupo']) ?>" <?= $Grupo === $G['Grupo'] ? 'selected' : '' ?>><?= HCC($G['Grupo']) ?></option>
@@ -195,7 +195,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                         </div>
                         <div class="col-md-4">
                             <label>Turno</label>
-                            <select name="Turno" class="form-select" required>
+                            <select name="Turno" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar turno..." aria-label="Seleccionar turno" required>
                                 <option value="">TURNO</option>
                                 <option value="MATUTINO" <?= $Turno === 'MATUTINO' ? 'selected' : '' ?>>MATUTINO</option>
                                 <option value="VESPERTINO" <?= $Turno === 'VESPERTINO' ? 'selected' : '' ?>>VESPERTINO</option>
@@ -266,7 +266,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                         </div>
                     </div>
                 <?php else: ?>
-                    <div class="text-center py-5">
+                    <div class="text-center SgceCalificacionesEmpty">
                         <div class="EstadoIcon mb-3"><span class="SgceColorIcon" aria-hidden="true">📈</span></div>
                         <h3 class="fw-bold">Resultado de la consulta</h3>
                         <p class="text-muted mb-0">Aquí aparecerán las calificaciones y la opción para descargar la boleta.</p>
@@ -277,6 +277,6 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
     </div>
 </main>
 
-<?= SgceLayoutSharedJs(['assets/js/ConsultaPadre.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'], true, true) ?>
 </body>
 </html>

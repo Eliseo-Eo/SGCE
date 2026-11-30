@@ -48,30 +48,23 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         </div>
                     </div>
 
-                    <div class="card card-custom MaestrosSideCard GruposSideCard MaestrosImportCard GruposImportCard">
+                    <div class="card card-custom MaestrosSideCard GruposSideCard MaestrosImportCard GruposImportCard SgceImportCard">
                         <div class="card-header-custom MaestrosCardTitle MaestrosImportTitle GruposCardTitle GruposImportTitle">
-                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">📥</span> Importar CSV / Excel
+                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true"><i class="fa-solid fa-file-import"></i></span> IMPORTAR DATOS
                         </div>
 
-                        <div class="card-body">
-                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="MaestrosFormStack GruposFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR DOCENTES" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE DOCENTES?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar docentes. Revisa que el formato sea NOMBRE, USUARIO, CONTRASEÑA antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR DOCENTES" data-sgce-confirm-loading="IMPORTANDO DOCENTES..." data-sgce-confirm-icon="fa-file-excel">
+                        <div class="card-body SgceImportBody">
+                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="SgceImportForm MaestrosFormStack GruposFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR DOCENTES" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE DOCENTES?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar docentes. Revisa que el formato sea NOMBRE, USUARIO, CONTRASEÑA antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR DOCENTES" data-sgce-confirm-loading="IMPORTANDO DOCENTES..." data-sgce-confirm-icon="fa-file-excel">
                     <?php echo CampoCsrf(); ?>
                                 <input type="hidden" name="ImportarDocentes" value="1">
                                 <input type="hidden" name="Tab" value="maestros">
 
-                                <p class="MaestrosHelpText GruposHelpText">
-                                    Columnas en orden: nombre, usuario y contraseña.
-                                </p>
+                                <div class="SgceImportFormat"><span class="SgceImportFormatLabel">FORMATO</span><div class="SgceImportChips"><span>NOMBRE</span><span>USUARIO</span><span>CONTRASEÑA</span></div><p><strong>EJEMPLO</strong> ANA LÓPEZ, ana, contraseña</p></div>
 
-                                <div class="MaestrosFieldGroup GruposFieldGroup">
-                                    <label for="AltaDocenteArchivo">Archivo CSV o Excel</label>
-                                    <input type="file" id="AltaDocenteArchivo" name="CsvDocentes" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required>
-                                </div>
+                                <div class="SgceImportDrop"><input type="file" id="AltaDocenteArchivo" name="CsvDocentes" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput" accept=".csv,.xlsx" required></div>
 
                                 <div class="SgceImportActions">
-<button type="submit" class="MaestroBoton MaestroImportar w-100">
-                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i> Importar archivo
-                                    </button>
+<button type="submit" class="MaestroBoton MaestroImportar w-100 SgceSemanticBtn SgceBtnUtility SgceImportMainBtn"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span>IMPORTAR ARCHIVO</span></button>
                                 </div>
                             </form>
                         </div>
@@ -121,7 +114,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                                 <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                             </button>
 
-                                            <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿Desactivar la cuenta de <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>?" data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
+                                            <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿Desactivar la cuenta de <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>?" data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
                     <?php echo CampoCsrf(); ?>
                                                 <input type="hidden" name="Tab" value="maestros">
                                                 <button type="submit" name="DelMaestro" value="<?= (int)$M['Id'] ?>" class="SgceAccionFila SgceAccionBaja">

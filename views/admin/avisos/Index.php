@@ -122,19 +122,20 @@
     $AvisoId = (int)$A['Id'];
 ?>
 
-<div class="modal fade AvisoModal AvisoModalEdicion" id="ModalEditarAviso<?= $AvisoId ?>" tabindex="-1" aria-hidden="true" aria-labelledby="TituloEditarAviso<?= $AvisoId ?>">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form method="POST" class="modal-content AvisoModalPanel">
+<div class="modal fade AvisoModal AvisoModalEdicion SgceModal" role="dialog" aria-modal="true" id="ModalEditarAviso<?= $AvisoId ?>" tabindex="-1" aria-hidden="true" aria-labelledby="TituloEditarAviso<?= $AvisoId ?>">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable SgceModalDialog">
+        <form method="POST" class="modal-content AvisoModalPanel SgceModalContent">
             <?= CampoCsrf() ?>
             <input type="hidden" name="EditarAviso" value="1">
             <input type="hidden" name="AvisoId" value="<?= $AvisoId ?>">
 
-            <div class="modal-header AvisoModalHeader">
-                <span class="AvisoModalIcono"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span>
-                <h2 id="TituloEditarAviso<?= $AvisoId ?>" class="modal-title">Editar aviso</h2>
+            <div class="modal-header AvisoModalHeader SgceModalHeader">
+                <span class="AvisoModalIcono SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span>
+                <div class="SgceModalHeading"><span class="SgceModalEyebrow">Avisos y comunicados</span><h2 id="TituloEditarAviso<?= $AvisoId ?>" class="modal-title SgceModalTitle">Editar aviso</h2><span class="SgceModalContext">Actualiza el contenido y público del aviso.</span></div>
+                <button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
 
-            <div class="modal-body AvisoModalBody">
+            <div class="modal-body AvisoModalBody SgceModalBody">
                 <div class="AvisoModalCampos">
                     <div class="AvisoModalCampo">
                         <label for="EditarAvisoTitulo<?= $AvisoId ?>">Título</label>
@@ -155,13 +156,13 @@
                 </div>
             </div>
 
-            <div class="modal-footer AvisoModalFooter">
+            <div class="modal-footer AvisoModalFooter SgceModalFooter">
                 <div class="AccionesModalAviso">
-                    <button type="button" class="SgceSemanticBtn BtnAvisoCancelar" data-bs-dismiss="modal">
+                    <button type="button" class="SgceSemanticBtn BtnAvisoCancelar SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         <span>CANCELAR</span>
                     </button>
-                    <button type="submit" class="SgceSemanticBtn BtnAvisoGuardar">
+                    <button type="submit" class="SgceSemanticBtn BtnAvisoGuardar SgceModalButton SgceModalButton--primary">
                         <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
                         <span>GUARDAR</span>
                     </button>
@@ -171,31 +172,32 @@
     </div>
 </div>
 
-<div class="modal fade AvisoModal AvisoModalBorrado" id="ModalEliminarAviso<?= $AvisoId ?>" tabindex="-1" aria-hidden="true" aria-labelledby="TituloEliminarAviso<?= $AvisoId ?>" aria-describedby="DetalleEliminarAviso<?= $AvisoId ?>">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form method="POST" class="modal-content AvisoModalPanel">
+<div class="modal fade AvisoModal AvisoModalBorrado SgceModal SgceModal--small SgceModal--danger" role="dialog" aria-modal="true" id="ModalEliminarAviso<?= $AvisoId ?>" tabindex="-1" aria-hidden="true" aria-labelledby="TituloEliminarAviso<?= $AvisoId ?>" aria-describedby="DetalleEliminarAviso<?= $AvisoId ?>">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable SgceModalDialog">
+        <form method="POST" class="modal-content AvisoModalPanel SgceModalContent">
             <?= CampoCsrf() ?>
             <input type="hidden" name="EliminarAviso" value="<?= $AvisoId ?>">
 
-            <div class="modal-header AvisoModalHeader">
-                <span class="AvisoModalIcono"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></span>
-                <h2 id="TituloEliminarAviso<?= $AvisoId ?>" class="modal-title">Eliminar aviso</h2>
+            <div class="modal-header AvisoModalHeader SgceModalHeader">
+                <span class="AvisoModalIcono SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-trash"></i></span>
+                <div class="SgceModalHeading"><span class="SgceModalEyebrow">Avisos y comunicados</span><h2 id="TituloEliminarAviso<?= $AvisoId ?>" class="modal-title SgceModalTitle">Eliminar aviso</h2><span class="SgceModalContext">Revisa el aviso antes de confirmar.</span></div>
+                <button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
 
-            <div class="modal-body AvisoModalBody">
+            <div class="modal-body AvisoModalBody SgceModalBody">
                 <div id="DetalleEliminarAviso<?= $AvisoId ?>" class="AvisoModalDetalle">
-                    <strong class="AvisoModalNombre"><?= HGlobal($A['Titulo']) ?></strong>
-                    <p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p>
+                    <div class="SgceModalBanner"><i class="fa-solid fa-triangle-exclamation SgceModalBannerIcon" aria-hidden="true"></i><div><strong>Eliminar aviso</strong><p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p></div></div>
+                    <div class="SgceModalRecord"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><strong class="AvisoModalNombre"><?= HGlobal($A['Titulo']) ?></strong></div>
                 </div>
             </div>
 
-            <div class="modal-footer AvisoModalFooter">
+            <div class="modal-footer AvisoModalFooter SgceModalFooter">
                 <div class="AccionesModalAviso">
-                    <button type="button" class="SgceSemanticBtn BtnAvisoCancelar" data-bs-dismiss="modal">
+                    <button type="button" class="SgceSemanticBtn BtnAvisoCancelar SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal">
                         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                         <span>CANCELAR</span>
                     </button>
-                    <button type="submit" class="SgceSemanticBtn BtnAvisoEliminar">
+                    <button type="submit" class="SgceSemanticBtn BtnAvisoEliminar SgceModalButton SgceModalButton--primary">
                         <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                         <span>SÍ, ELIMINAR</span>
                     </button>

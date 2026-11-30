@@ -199,6 +199,17 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $StmtTotal->execute($Params);
     $TotalUsuarios = (int)$StmtTotal->fetchColumn();
 
+    // El resumen usa los mismos filtros que el listado, antes de paginar.
+    $StmtResumen = $Pdo->prepare("SELECT
+        COALESCE(SUM(Rol = 'admin'), 0) AS Administradores,
+        COALESCE(SUM(Rol = 'administrativo'), 0) AS Administrativos,
+        COALESCE(SUM(Rol = 'maestro'), 0) AS Maestros,
+        COALESCE(SUM(Activo = 1), 0) AS Activos,
+        COALESCE(SUM(Activo = 0), 0) AS Inactivos
+        FROM Usuarios $WhereSql");
+    $StmtResumen->execute($Params);
+    $ResumenUsuarios = $StmtResumen->fetch(PDO::FETCH_ASSOC) ?: [];
+
     $Stmt = $Pdo->prepare("SELECT Id, Username, NombreCompleto, Rol, Activo, Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta FROM Usuarios $WhereSql ORDER BY Activo DESC, FIELD(Rol,'admin','administrativo','maestro'), NombreCompleto ASC LIMIT $Limit OFFSET $Offset");
     $Stmt->execute($Params);
     $Usuarios = $Stmt->fetchAll();
@@ -216,5 +227,5 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
         $Stats[$Key] = (int)($StatsRaw[$Key] ?? 0);
     }
 
-    return compact('Roles', 'CicloActivoUsuarios', 'CicloActivoUsuariosId', 'Mensaje', 'Error', 'AccesoTemporal', 'FiltroRol', 'FiltroEstado', 'Buscar', 'Pagina', 'PorPagina', 'Offset', 'Limit', 'TotalUsuarios', 'Usuarios', 'Stats');
+    return compact('Roles', 'CicloActivoUsuarios', 'CicloActivoUsuariosId', 'Mensaje', 'Error', 'AccesoTemporal', 'FiltroRol', 'FiltroEstado', 'Buscar', 'Pagina', 'PorPagina', 'Offset', 'Limit', 'TotalUsuarios', 'Usuarios', 'Stats', 'ResumenUsuarios');
 }

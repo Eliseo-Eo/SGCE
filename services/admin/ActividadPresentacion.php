@@ -12,7 +12,7 @@ function SgceActividadOpciones(array $Q): array {
         'CalificacionesEstado'=>$pick($Q['CalificacionesEstado']??'', ['', 'SIN_CALENDARIO','AL_DIA','VENCIDAS'], ''),
         'Orden'=>$pick($Q['Orden']??'', ['NombreCompleto','UltimaConexion','SegundosActivos','AsistenciaPct','PlaneacionesPct','CalificacionesPct'], 'NombreCompleto'),
         'Direccion'=>$pick($Q['Direccion']??'', ['asc','desc'], 'asc'),
-        'PorPagina'=>(int)$pick($Q['PorPagina']??'', ['25','50','100','250'], '25'),
+        'PorPagina'=>(int)$pick($Q['PorPagina']??'', ['7','25','50','100','250'], '7'),
         'Pagina'=>max(1, min(100000, (int)($Q['Pagina']??1))),
         'Grafica'=>$pick($Q['Grafica']??'', ['24h','7d','30d'], '24h'),
     ];

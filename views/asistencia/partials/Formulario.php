@@ -14,6 +14,13 @@
             <?= CampoCsrf() ?>
             <input type="hidden" name="asignacion_id" value="<?= (int)$AsignacionId ?>">
             <input type="hidden" name="Fecha" value="<?= HGlobal($FechaConsulta) ?>">
+            <div class="SgceAsistenciaResumen" aria-label="Resumen de estados en la lista">
+                <span class="SgceAsistenciaResumenTitulo">Resumen de la lista</span>
+                <span class="SgceResumenA"><strong id="ResumenListaAsistencia"><?= (int)$ResumenAsistencia['A'] ?></strong> asistencias</span>
+                <span class="SgceResumenF"><strong id="ResumenListaFalta"><?= (int)$ResumenAsistencia['F'] ?></strong> faltas</span>
+                <span class="SgceResumenR"><strong id="ResumenListaRetardo"><?= (int)$ResumenAsistencia['R'] ?></strong> retardos</span>
+                <span class="SgceResumenJ"><strong id="ResumenListaJustificante"><?= (int)$ResumenAsistencia['J'] ?></strong> justificantes</span>
+            </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0 SgceTable SgceAttendanceMobileTable SgceConductaTable">
                     <thead class="table-light">
@@ -51,7 +58,8 @@
                                 </div>
                             </td>
                             <td>
-                                <select name="estado[<?= $AlumnoIdFila ?>]" class="form-select EstadoSelect">
+                                <label class="visually-hidden" for="EstadoAsistencia<?= $AlumnoIdFila ?>">Asistencia de <?= HGlobal($a['NombreCompleto']) ?></label>
+                                <select id="EstadoAsistencia<?= $AlumnoIdFila ?>" name="estado[<?= $AlumnoIdFila ?>]" class="form-select EstadoSelect" data-sgce-select="neutral" data-sgce-search-panel-width="220">
                                     <option value="A" <?= $EstadoActual==='A'?'selected':'' ?>>✅ Asistencia</option>
                                     <option value="F" <?= $EstadoActual==='F'?'selected':'' ?>>❌ Falta</option>
                                     <option value="R" <?= $EstadoActual==='R'?'selected':'' ?>>⏰ Retardo</option>
@@ -88,24 +96,20 @@
                 </table>
             </div>
 
-            <div class="modal fade" id="ModalConductaPaseLista" tabindex="-1" aria-labelledby="ModalConductaPaseListaTitulo" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down SgceConductaModalDialog">
-                    <div class="modal-content SgceConductaModalContent">
-                        <div class="modal-header SgceConductaModalHeader">
-                            <div class="SgceConductaModalTitleWrap">
-                                <div class="SgceConductaModalIcon" aria-hidden="true"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></div>
-                                <div class="SgceConductaModalTitleText">
-                                    <h5 class="modal-title" id="ModalConductaPaseListaTitulo">Reporte de conducta</h5>
-                                    <div class="SgceConductaModalSubtitulo">Control de conducta y disciplina</div>
-                                    <div class="SgceConductaAlumnoPill" aria-live="polite">
-                                        <div class="SgceConductaAlumnoLabel small" id="ModalConductaAlumnoNombre">Selecciona un alumno.</div>
-                                        <div class="SgceConductaContextLabel small" id="ModalConductaClaseContexto"></div>
-                                    </div>
-                                </div>
+            <div class="modal fade SgceModal SgceModal--large" id="ModalConductaPaseLista" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ModalConductaPaseListaTitulo" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg SgceConductaModalDialog SgceModalDialog">
+                    <div class="modal-content SgceConductaModalContent SgceModalContent">
+                        <div class="modal-header SgceConductaModalHeader SgceModalHeader">
+                            <div class="SgceConductaModalIcon SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
+                            <div class="SgceConductaModalTitleText SgceModalHeading">
+                                <span class="SgceModalEyebrow">Conducta y disciplina</span>
+                                <h5 class="modal-title SgceModalTitle" id="ModalConductaPaseListaTitulo">Reporte de conducta</h5>
+                                <div class="SgceConductaAlumnoPill SgceModalContext" aria-live="polite"><span class="SgceConductaAlumnoLabel" id="ModalConductaAlumnoNombre">Selecciona un alumno.</span> <span class="SgceConductaContextLabel" id="ModalConductaClaseContexto"></span></div>
                             </div>
+                            <button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
                         </div>
-                        <div class="modal-body">
-                            <div class="SgceConductaModalNotice small" id="ModalConductaAviso">
+                        <div class="modal-body SgceModalBody">
+                            <div class="SgceConductaModalNotice small SgceModalBanner" id="ModalConductaAviso">
                                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                                 <span>La conducta normal no se captura. Usa este formulario solo cuando exista una incidencia o reconocimiento.</span>
                             </div>
@@ -154,12 +158,10 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="modal-footer d-flex justify-content-between gap-2 flex-wrap">
-                            <button type="button" class="btn SgceConductaRemoveBtn" id="ModalConductaQuitar"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Quitar reporte</span></button>
-                            <div class="SgceConductaFooterActions ms-auto">
-                                <button type="button" class="btn SgceConductaCancelBtn" id="ModalConductaCancelar" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Cancelar</span></button>
-                                <button type="button" class="btn SgceConductaSaveBtn" id="ModalConductaGuardar"><i class="fa-solid fa-check" aria-hidden="true"></i><span>Guardar en lista</span></button>
-                            </div>
+                        <div class="modal-footer SgceModalFooter">
+                            <button type="button" class="btn SgceConductaRemoveBtn SgceModalButton SgceModalButton--danger" id="ModalConductaQuitar"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Quitar reporte</span></button>
+                            <button type="button" class="btn SgceConductaCancelBtn SgceModalButton SgceModalButton--cancel" id="ModalConductaCancelar" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Cancelar</span></button>
+                            <button type="button" class="btn SgceConductaSaveBtn SgceModalButton SgceModalButton--save" id="ModalConductaGuardar"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar en lista</span></button>
                         </div>
                     </div>
                 </div>

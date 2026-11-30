@@ -61,6 +61,9 @@ document.addEventListener("DOMContentLoaded", function() {
             if (Contadores[Clave]) {
                 Contadores[Clave].textContent = Totales[Clave];
             }
+            const ResumenId = { A: 'ResumenListaAsistencia', F: 'ResumenListaFalta', R: 'ResumenListaRetardo', J: 'ResumenListaJustificante' }[Clave];
+            const Resumen = document.getElementById(ResumenId);
+            if (Resumen) Resumen.textContent = Totales[Clave];
         });
     }
 

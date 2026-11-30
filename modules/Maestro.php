@@ -59,7 +59,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 <?= SgceLayoutHeadBase($NombreEscuelaMaestro . ' - Portal docente', $Pdo) ?>
 </head>
 
-<body>
+<body class="SgcePortalDocentePage">
 
 <div class="SgcePageWrap SgceModuleWrap container py-4">
 
@@ -275,7 +275,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                                            class="btn BtnExport ExportAsisExcel w-100">
 
                                             <span class="SgceEmojiIcon" aria-hidden="true">📗</span>
-                                            Asist. Excel
+                                            Asist. hoy Excel
 
                                         </a>
 
@@ -288,7 +288,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                                            class="btn BtnExport ExportAsisPdf w-100">
 
                                             <span class="SgceEmojiIcon" aria-hidden="true">📕</span>
-                                            Asist. PDF
+                                            Asist. hoy PDF
 
                                         </a>
 

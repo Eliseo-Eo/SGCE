@@ -45,31 +45,23 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         </div>
                     </div>
 
-                    <div class="card card-custom MaestrosSideCard GruposSideCard MateriasSideCard MateriasImportCard">
+                    <div class="card card-custom MaestrosSideCard GruposSideCard MateriasSideCard MateriasImportCard SgceImportCard">
                         <div class="card-header-custom MaestrosCardTitle MaestrosImportTitle GruposCardTitle GruposImportTitle MateriasCardTitle MateriasImportTitle">
-                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">📥</span> Importar CSV / Excel
+                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true"><i class="fa-solid fa-file-import"></i></span> IMPORTAR DATOS
                         </div>
 
-                        <div class="card-body">
-                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="MaestrosFormStack GruposFormStack MateriasFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR MATERIAS" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE MATERIAS?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar materias por grupo. Revisa materia, etapa, grupo, turno y horas antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR MATERIAS" data-sgce-confirm-loading="IMPORTANDO MATERIAS..." data-sgce-confirm-icon="fa-file-excel">
+                        <div class="card-body SgceImportBody">
+                            <form action="Importar.php" method="POST" enctype="multipart/form-data" class="SgceImportForm MaestrosFormStack GruposFormStack MateriasFormStack" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR MATERIAS" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE ARCHIVO DE MATERIAS?" data-sgce-confirm-detail="Se procesará el archivo seleccionado para registrar materias por grupo. Revisa materia, etapa, grupo, turno y horas antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR MATERIAS" data-sgce-confirm-loading="IMPORTANDO MATERIAS..." data-sgce-confirm-icon="fa-file-excel">
                                 <?php echo CampoCsrf(); ?>
                                 <input type="hidden" name="ImportarMateriasGrupo" value="1">
                                 <input type="hidden" name="Tab" value="materias">
 
-                                <p class="MaestrosHelpText GruposHelpText MateriasHelpText">
-                                    FORMATO CSV O EXCEL: <code>MATERIA, AÑO, GRUPO, TURNO, HORAS</code><br>
-                                    EJEMPLO: <code>ESPAÑOL, 1,C, MATUTINO, 5</code>
-                                </p>
+                                <div class="SgceImportFormat"><span class="SgceImportFormatLabel">FORMATO</span><div class="SgceImportChips"><span>MATERIA</span><span>AÑO</span><span>GRUPO</span><span>TURNO</span><span>HORAS</span></div><p><strong>EJEMPLO</strong> ESPAÑOL, 1, C, MATUTINO, 5</p></div>
 
-                                <div class="MaestrosFieldGroup GruposFieldGroup MateriasFieldGroup">
-                                    <label>Archivo CSV o Excel</label>
-                                    <input type="file" name="CsvMaterias" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput MateriasInput" accept=".csv,.xlsx" required>
-                                </div>
+                                <div class="SgceImportDrop"><input type="file" name="CsvMaterias" class="form-control form-control-sm MaestrosInput MaestrosFileInput GruposInput MateriasInput" accept=".csv,.xlsx" required></div>
 
                                 <div class="SgceImportActions">
-<button type="submit" id="BtnImportarMateriaAzulMetalico" class="BtnMateriaImportarMetalico SgceImportMainBtn">
-                                        <i class="fa-solid fa-file-import" aria-hidden="true"></i><span>Importar archivo</span>
-                                    </button>
+<button type="submit" id="BtnImportarMateriaAzulMetalico" class="BtnMateriaImportarMetalico SgceImportMainBtn SgceSemanticBtn SgceBtnUtility"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span>IMPORTAR ARCHIVO</span></button>
                                 </div>
                             </form>
                         </div>
@@ -164,11 +156,11 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                                 <button class="ActionBtn ActionEdit BtnMateriaEdit SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EMat<?= (int)$Mat['Id'] ?>">
                                                     <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
                                                 </button>
-                                                <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-title="DESACTIVAR MATERIA" data-sgce-confirm-subtitle="CATÁLOGO DE MATERIAS" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA MATERIA DEL GRUPO?" data-sgce-confirm-detail="La materia dejará de estar disponible para nuevas asignaciones del grupo seleccionado." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-book-skull">
+                                                <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($Mat['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR MATERIA" data-sgce-confirm-subtitle="CATÁLOGO DE MATERIAS" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA MATERIA DEL GRUPO?" data-sgce-confirm-detail="La materia dejará de estar disponible para nuevas asignaciones del grupo seleccionado." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-circle-exclamation">
                                                     <?php echo CampoCsrf(); ?>
                                                     <input type="hidden" name="Tab" value="materias">
                                                     <button type="submit" name="DelMateriaGrupo" value="<?= (int)$Mat['Id'] ?>" class="ActionBtn ActionDelete BtnMateriaDelete SgceAccionFila SgceAccionBaja">
-                                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
+                                                        <i class="fa-solid fa-circle-minus" aria-hidden="true"></i><span>Desactivar</span>
                                                     </button>
                                                 </form>
                                             </div>

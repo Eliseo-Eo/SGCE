@@ -1,4 +1,49 @@
 document.addEventListener('DOMContentLoaded', function () {
+    var MenuAbierto = null;
+    document.querySelectorAll('.PlaneacionOpciones').forEach(function (Contenedor) {
+        var Menu = Contenedor.querySelector('.PlaneacionAdminActions');
+        var Boton = Contenedor.querySelector('.PlaneacionOpcionesTrigger');
+        if (!Menu || !Boton) return;
+        function Posicionar() {
+            var Rect = Boton.getBoundingClientRect();
+            var Ancho = Math.min(220, window.innerWidth - 24);
+            var Izquierda = Math.max(12, Math.min(Rect.right - Ancho, window.innerWidth - Ancho - 12));
+            var Arriba = Rect.bottom + 6;
+            if (Arriba + Menu.offsetHeight > window.innerHeight - 12 && Rect.top - Menu.offsetHeight - 6 >= 12) Arriba = Rect.top - Menu.offsetHeight - 6;
+            Menu.style.left = Math.round(Izquierda) + 'px';
+            Menu.style.top = Math.round(Arriba) + 'px';
+            Menu.style.width = Ancho + 'px';
+        }
+        function Cerrar() {
+            if (MenuAbierto !== Cerrar) return;
+            MenuAbierto = null;
+            Boton.setAttribute('aria-expanded', 'false');
+            Menu.classList.remove('show', 'PlaneacionMenuFlotante');
+            Menu.removeAttribute('style');
+            Contenedor.appendChild(Menu);
+            window.removeEventListener('resize', Posicionar);
+            window.removeEventListener('scroll', Posicionar, true);
+        }
+        Boton.addEventListener('click', function () {
+            if (MenuAbierto === Cerrar) { Cerrar(); return; }
+            if (MenuAbierto) MenuAbierto();
+            document.body.appendChild(Menu);
+            Menu.classList.add('show', 'PlaneacionMenuFlotante');
+            Boton.setAttribute('aria-expanded', 'true');
+            MenuAbierto = Cerrar;
+            Posicionar();
+            window.addEventListener('resize', Posicionar);
+            window.addEventListener('scroll', Posicionar, true);
+        });
+        document.addEventListener('click', function (Evento) {
+            if (MenuAbierto === Cerrar && !Contenedor.contains(Evento.target) && !Menu.contains(Evento.target)) Cerrar();
+            else if (MenuAbierto === Cerrar && Menu.contains(Evento.target)) Cerrar();
+        });
+        document.addEventListener('keydown', function (Evento) {
+            if (Evento.key === 'Escape' && MenuAbierto === Cerrar) { Cerrar(); Boton.focus(); }
+        });
+    });
+
     /* Calendario progresivo: una sola planeación por operación. */
     var CalendarModal = document.getElementById('PlaneacionesCalendarioModal');
     if (CalendarModal) {

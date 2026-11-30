@@ -357,14 +357,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?= SgceLayoutHeadBase('SGCE | Respaldos e importación', $Pdo, ['assets/css/respaldos-botones-metalicos.css']) ?>
 </head>
 <body class="SgceRestorePage">
-<div class="container py-4 SgceModuleWrap SgceRestoreWrap">
-    <div class="Top mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-        <div>
-            <h1 class="fw-black mb-1"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">🗄️</span> RESPALDOS E IMPORTACIÓN</h1>
-            <p class="mb-0 opacity-75">Respalda, restaura o limpia los datos del sistema desde un solo lugar.</p>
-        </div>
-        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
-    </div>
+<div class="SgcePageWrap SgceModuleWrap SgceAdminShell SgceRestoreWrap">
+    <section class="SgceHero mb-4">
+        <div class="SgceHeroInfo"><div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">🗄️</span></div><div><h1>Respaldos e importación</h1><p>Respalda, restaura o limpia los datos del sistema desde un solo lugar.</p></div></div>
+        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
+    </section>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HRest($TipoMensaje) ?> border-0 shadow-sm rounded-4 fw-semibold"><?= HRest($Mensaje) ?></div>
@@ -376,7 +373,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="SgceRestoreCardHead"><div class="IconBox"><span class="SgceColorIcon" aria-hidden="true">📤</span></div><div><h4>Exportar respaldos</h4><p>Usa este respaldo para restaurar desde esta misma pantalla. No toca la estructura de la base de datos.</p></div></div>
                 <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><strong>Recomendado:</strong> “Solo datos” es el respaldo correcto para volver a importar desde esta pantalla.</span></div>
                 <div class="d-grid gap-3">
-                    <a id="BtnExportarSoloDatosVerdeMetalico" href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><span class="SgceColorIcon" aria-hidden="true">📤</span> EXPORTAR SOLO DATOS</a>
+                    <a id="BtnExportarSoloDatosVerdeMetalico" href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><i class="fa-solid fa-file-export" aria-hidden="true"></i> EXPORTAR SOLO DATOS</a>
                     <a href="RespaldoCompleto.php" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> RESPALDO COMPLETO ZIP</a>
                 </div>
                 <div class="SgceRestoreInfo mt-3 mb-0"><i class="fa-solid fa-hard-drive" aria-hidden="true"></i><span>El ZIP completo añade la base de datos y los archivos físicos históricos de <strong>storage/planeaciones</strong>. Es un respaldo de contingencia; conserva también tus copias de seguridad de VM/Hestia.</span></div>
@@ -394,13 +391,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                     <div class="mb-3">
                         <label class="fw-bold mb-2">Modo de importación</label>
-                        <select name="ModoImportacion" class="form-select FormControl">
+                        <select name="ModoImportacion" class="form-select FormControl" data-sgce-select="neutral" aria-label="Modo de importación">
                             <option value="fusionar">Fusionar/agregar datos sin borrar primero</option>
                             <option value="reemplazar_escolar">Borrar datos escolares y luego importar, conservando usuarios</option>
                             <option value="reemplazar_todo">Borrar TODO y luego importar, incluyendo usuarios</option>
                         </select>
                     </div>
-                    <button id="BtnImportarRespaldoAzulMetalico" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility w-100 border-0" name="ImportarRespaldo" value="1" type="submit"><span class="SgceColorIcon" aria-hidden="true">📥</span> IMPORTAR RESPALDO</button>
+                    <button id="BtnImportarRespaldoAzulMetalico" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility w-100 border-0" name="ImportarRespaldo" value="1" type="submit"><i class="fa-solid fa-file-import" aria-hidden="true"></i> IMPORTAR RESPALDO</button>
                 </form>
             </div>
         </div>
@@ -415,13 +412,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <input type="text" name="Confirmar" class="form-control FormControl" placeholder="Escribe: BORRAR DATOS ESCOLARES">
                     </div>
                     <div class="col-lg-4">
-                        <button id="BtnBorrarDatosRojoFijo" class="ActionBtn BtnRespaldosBorrarRojoFijo w-100 border-0" type="submit" name="VaciarEscolar" value="1"><span class="SgceColorIcon" aria-hidden="true">🗑️</span> BORRAR DATOS</button>
+                        <button id="BtnBorrarDatosRojoFijo" class="ActionBtn BtnRespaldosBorrarRojoFijo w-100 border-0" type="submit" name="VaciarEscolar" value="1"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> BORRAR DATOS</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
-<?= SgceLayoutSharedJs([], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js'], true, true) ?>
 </body>
 </html>

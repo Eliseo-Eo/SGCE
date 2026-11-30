@@ -471,16 +471,26 @@ function RateLimitClave($Contexto, $Identificador = '') {
     return hash('sha256', $Contexto . '|' . ObtenerIpCliente() . '|' . trim((string)$Identificador));
 }
 
-function RateLimitDisponible($Pdo, $Contexto, $Identificador = '') {
+function RateLimitDisponible($Pdo, $Contexto, $Identificador = '', $ModoEstricto = false) {
     try {
         $Stmt = $Pdo->prepare('SELECT BloqueadoHasta FROM IntentosSeguridad WHERE Contexto = ? AND ClaveHash = ? LIMIT 1');
         $Stmt->execute([$Contexto, RateLimitClave($Contexto, $Identificador)]);
         $Row = $Stmt->fetch();
         return !$Row || empty($Row['BloqueadoHasta']) || strtotime($Row['BloqueadoHasta']) <= time();
-    } catch (Exception $E) { return true; }
+    } catch (Exception $E) {
+        if ($ModoEstricto) { throw $E; }
+        return true;
+    }
 }
 
-function RateLimitRegistrarFallo($Pdo, $Contexto, $Identificador = '', $MaxIntentos = 5, $VentanaMinutos = 15) {
+
+/* Confirma que el almacenamiento de intentos admite escritura antes de autenticar. */
+function RateLimitComprobarEscritura($Pdo, $Contexto, $Identificador = '') {
+    $Stmt = $Pdo->prepare('INSERT INTO IntentosSeguridad (Contexto, ClaveHash, Intentos, BloqueadoHasta, UltimoIntento) VALUES (?, ?, 0, NULL, NOW()) ON DUPLICATE KEY UPDATE ClaveHash = VALUES(ClaveHash)');
+    $Stmt->execute([$Contexto, RateLimitClave($Contexto, $Identificador)]);
+}
+
+function RateLimitRegistrarFallo($Pdo, $Contexto, $Identificador = '', $MaxIntentos = 5, $VentanaMinutos = 15, $ModoEstricto = false) {
     try {
         $ClaveHash = RateLimitClave($Contexto, $Identificador);
         $Stmt = $Pdo->prepare('SELECT Intentos, UltimoIntento FROM IntentosSeguridad WHERE Contexto = ? AND ClaveHash = ? LIMIT 1');
@@ -490,7 +500,9 @@ function RateLimitRegistrarFallo($Pdo, $Contexto, $Identificador = '', $MaxInten
         $BloqueadoHasta = $Intentos >= $MaxIntentos ? date('Y-m-d H:i:s', time() + ($VentanaMinutos * 60)) : null;
         $Upsert = $Pdo->prepare('INSERT INTO IntentosSeguridad (Contexto, ClaveHash, Intentos, BloqueadoHasta, UltimoIntento) VALUES (?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE Intentos = VALUES(Intentos), BloqueadoHasta = VALUES(BloqueadoHasta), UltimoIntento = NOW()');
         $Upsert->execute([$Contexto, $ClaveHash, $Intentos, $BloqueadoHasta]);
-    } catch (Exception $E) {}
+    } catch (Exception $E) {
+        if ($ModoEstricto) { throw $E; }
+    }
 }
 
 function RateLimitLimpiar($Pdo, $Contexto, $Identificador = '') {

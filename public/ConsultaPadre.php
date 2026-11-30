@@ -126,7 +126,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
 <head>
 <?= SgceLayoutHeadBase($NombreEscuelaConsulta . ' | Consulta de asistencia y conducta', $Pdo, ['assets/css/consulta-publica-botones-metalicos.css']) ?>
 </head>
-<body class="ConsultaPublicaBody">
+<body class="ConsultaPublicaBody SgceConsultaAsistenciaPage">
 
 <main class="ConsultaPublicaWrap">
 
@@ -181,7 +181,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i><?= HCP($Error) ?></div>
                 <?php endif; ?>
 
-                <form method="POST" autocomplete="off">
+                <form method="POST" autocomplete="off" class="SgceConsultaCompactForm">
                     <?php echo CampoCsrf(); ?>
                     <?php echo SgcePublicoCampoHoneypot(); ?>
                     <div class="mb-3">
@@ -192,7 +192,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <?php if($UsaProgramasPublico): ?>
                         <div class="mb-3">
                             <label>Programa educativo</label>
-                            <select name="ProgramaId" class="form-select" required>
+                            <select name="ProgramaId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar programa educativo..." aria-label="Seleccionar programa educativo" required>
                                 <option value="">PROGRAMA EDUCATIVO</option>
                                 <?php foreach($ProgramasDisponibles as $Prog): ?>
                                     <option value="<?= (int)$Prog['Id'] ?>" <?= $ProgramaId === (int)$Prog['Id'] ? 'selected' : '' ?>><?= HCP($Prog['Nombre']) ?></option>
@@ -204,7 +204,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label><?= HCP($EtiquetaEtapaPublica) ?></label>
-                            <select name="Grado" class="form-select" required>
+                            <select name="Grado" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar año o etapa..." aria-label="Seleccionar año o etapa" required>
                                 <option value=""><?= HCP(SgceNormalizarMayusculas($EtiquetaEtapaPublica)) ?></option>
                                 <?php foreach($GradosDisponibles as $G): ?>
                                     <option value="<?= HCP($G['Grado']) ?>" <?= $Grado === $G['Grado'] ? 'selected' : '' ?>><?= HCP($G['Grado']) ?></option>
@@ -213,7 +213,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         </div>
                         <div class="col-md-4">
                             <label>Grupo</label>
-                            <select name="Grupo" class="form-select" required>
+                            <select name="Grupo" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar grupo..." aria-label="Seleccionar grupo" required>
                                 <option value="">GRUPO</option>
                                 <?php foreach($GruposDisponibles as $G): ?>
                                     <option value="<?= HCP($G['Grupo']) ?>" <?= $Grupo === $G['Grupo'] ? 'selected' : '' ?>><?= HCP($G['Grupo']) ?></option>
@@ -222,7 +222,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         </div>
                         <div class="col-md-4">
                             <label>Turno</label>
-                            <select name="Turno" class="form-select" required>
+                            <select name="Turno" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar turno..." aria-label="Seleccionar turno" required>
                                 <option value="">TURNO</option>
                                 <option value="MATUTINO" <?= $Turno === 'MATUTINO' ? 'selected' : '' ?>>MATUTINO</option>
                                 <option value="VESPERTINO" <?= $Turno === 'VESPERTINO' ? 'selected' : '' ?>>VESPERTINO</option>
@@ -339,7 +339,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         </div>
                     </div>
                 <?php else: ?>
-                    <div class="text-center py-5">
+                    <div class="text-center SgceConsultaEmpty">
                         <div class="EstadoIcon mb-3"><span class="SgceColorIcon" aria-hidden="true">📋</span></div>
                         <h3 class="fw-bold">Resultado de la consulta</h3>
                         <p class="text-muted mb-0">Aquí aparecerá la asistencia del alumno consultado.</p>
@@ -350,6 +350,6 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
     </div>
 </main>
 
-<?= SgceLayoutSharedJs(['assets/js/ConsultaPadre.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'], true, true) ?>
 </body>
 </html>

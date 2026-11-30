@@ -1,6 +1,68 @@
 window.SgceAdminEditModals = (function(){
     function DecorarModalesEdicion(Root) {
-        (Root || document).querySelectorAll('.modal[id^="EM"], .modal[id^="EG"], .modal[id^="EAl"], .modal[id^="EAsg"]').forEach(function(Modal){
+        (Root || document).querySelectorAll('.modal.MaestroEdicion').forEach(function(Modal){
+            const Content = Modal.querySelector('.modal-content');
+            const Dialog = Modal.querySelector('.modal-dialog');
+            const Body = Modal.querySelector('.modal-body');
+            const Header = Content && Content.querySelector('.MaestroCabecera');
+            const Title = Header && Header.querySelector('h2, h4, h5');
+            const Footer = Content && Content.querySelector('.MaestroPie');
+            if (!Content || !Dialog || !Body || !Header || !Title || !Footer || Modal.dataset.sgceModalDecorated === '1') return;
+            const EsMateria = Modal.id.indexOf('EMat') === 0;
+            const EsDocente = !EsMateria && Modal.id.indexOf('EM') === 0;
+            const EsGrupo = Modal.id.indexOf('EG') === 0;
+            const EsAlumno = Modal.id.indexOf('EAl') === 0;
+            const Contexto = EsMateria ? 'CATÁLOGO DE MATERIAS' : EsDocente ? 'CONTROL DE DOCENTES' : EsGrupo ? 'CATÁLOGO DE GRUPOS' : EsAlumno ? 'CONTROL DE ALUMNOS' : 'ASIGNACIONES ACADÉMICAS';
+            Modal.classList.add('SgceModal');
+            Dialog.classList.add('SgceModalDialog');
+            Content.classList.add('SgceModalContent');
+            Header.classList.add('SgceModalHeader');
+            Body.classList.add('SgceModalBody');
+            Footer.classList.add('SgceModalFooter');
+            Modal.setAttribute('role', 'dialog');
+            Modal.setAttribute('aria-modal', 'true');
+            if (!Title.id) Title.id = Modal.id + '-titulo';
+            Modal.setAttribute('aria-labelledby', Title.id);
+            const Icono = Header.querySelector('i');
+            if (Icono) { Icono.classList.add('SgceModalIcon'); Icono.setAttribute('aria-hidden', 'true'); }
+            const Texto = document.createElement('div');
+            Texto.className = 'SgceModalHeading';
+            const Etiqueta = document.createElement('p');
+            Etiqueta.className = 'SgceModalEyebrow';
+            Etiqueta.textContent = Contexto;
+            const Subtitulo = document.createElement('p');
+            Subtitulo.className = 'SgceModalContext';
+            Subtitulo.textContent = 'Revisa los datos antes de guardar los cambios.';
+            Title.classList.add('SgceModalTitle');
+            Header.insertBefore(Texto, Title);
+            Texto.appendChild(Etiqueta);
+            Texto.appendChild(Title);
+            Texto.appendChild(Subtitulo);
+            const Cerrar = document.createElement('button');
+            Cerrar.type = 'button';
+            Cerrar.className = 'SgceModalClose';
+            Cerrar.setAttribute('data-bs-dismiss', 'modal');
+            Cerrar.setAttribute('aria-label', 'Cerrar');
+            Cerrar.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+            Header.appendChild(Cerrar);
+            Footer.querySelectorAll('button').forEach(function(Boton){
+                Boton.classList.add('SgceModalButton');
+                const Cancelar = Boton.getAttribute('data-bs-dismiss') === 'modal';
+                Boton.classList.add(Cancelar ? 'SgceModalButton--cancel' : 'SgceModalButton--primary');
+                if (!Boton.querySelector('i')) {
+                    const IconoBoton = document.createElement('i');
+                    IconoBoton.className = Cancelar ? 'fa-solid fa-xmark' : 'fa-solid fa-floppy-disk';
+                    IconoBoton.setAttribute('aria-hidden', 'true');
+                    Boton.insertBefore(IconoBoton, Boton.firstChild);
+                }
+            });
+            Modal.dataset.sgceModalDecorated = '1';
+        });
+        DecorarModalesLegadas(Root);
+    }
+
+    function DecorarModalesLegadas(Root) {
+        (Root || document).querySelectorAll('.modal:not(.MaestroEdicion)[id^="EM"], .modal:not(.MaestroEdicion)[id^="EG"], .modal:not(.MaestroEdicion)[id^="EAl"], .modal:not(.MaestroEdicion)[id^="EAsg"]').forEach(function(Modal){
             const Content = Modal.querySelector('.modal-content');
             const Body = Modal.querySelector('.modal-body');
             const Title = Body ? Body.querySelector('h5, h6') : null;
@@ -47,6 +109,18 @@ window.SgceAdminEditModals = (function(){
             }
         });
     }
+
+
+    document.addEventListener('shown.bs.modal', function(Evento){
+        const Modal = Evento.target;
+        if (!Modal || !Modal.matches || !Modal.matches('.MaestroEdicion.SgceModal')) return;
+        let Campo = Modal.querySelector('.modal-body input:not([type="hidden"]):not([disabled]), .modal-body select:not([disabled]), .modal-body textarea:not([disabled])');
+        if (Campo && Campo.classList.contains('SgceNativeSelectHidden')) {
+            const Wrapper = Campo.nextElementSibling;
+            Campo = Wrapper && Wrapper.querySelector('.SgceSearchableSelectButton');
+        }
+        if (Campo && typeof Campo.focus === 'function') Campo.focus({preventScroll:true});
+    });
 
     function DesenfocarSiEstaEnModalOculta() {
         var Activo = document.activeElement;

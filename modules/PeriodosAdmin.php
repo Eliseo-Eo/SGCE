@@ -175,7 +175,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 </head>
 <body>
 <div id="PanelPeriodos" class="SgceModuleWrap SgceAdminShell SgcePeriodosWrap">
-    <div class="Top SgcePeriodosHero">
+    <div class="SgceHero SgcePeriodosHero">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>
             <div>
@@ -183,7 +183,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                 <p>Administra ciclos activos y periodos para separar calificaciones por evaluación.</p>
             </div>
         </div>
-        <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
+        <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </div>
 
     <?php if ($Mensaje): ?>

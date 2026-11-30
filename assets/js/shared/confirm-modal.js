@@ -17,25 +17,36 @@ document.addEventListener('DOMContentLoaded', function(){
         }
 
         var Modal = document.createElement('div');
-        Modal.className = 'modal fade SgceConfirmModal';
+        Modal.className = 'modal fade SgceConfirmModal SgceModal SgceModal--small';
         Modal.id = 'SgceConfirmModalGlobal';
         Modal.tabIndex = -1;
         Modal.setAttribute('aria-hidden', 'true');
+        Modal.setAttribute('role', 'dialog');
+        Modal.setAttribute('aria-modal', 'true');
+        Modal.setAttribute('aria-labelledby', 'SgceConfirmTitle');
         Modal.innerHTML = '' +
-            '<div class="modal-dialog modal-dialog-centered SgceConfirmDialog">' +
-                '<div class="modal-content SgceConfirmContent">' +
-                    '<div class="SgceConfirmHeader">' +
-                        '<div class="SgceConfirmIcon"><i class="fa-solid fa-triangle-exclamation"></i></div>' +
-                        '<h4 id="SgceConfirmTitle">CONFIRMAR ACCIÓN</h4>' +
-                        '<p id="SgceConfirmSubtitle">REVISIÓN NECESARIA</p>' +
-                    '</div>' +
-                    '<div class="SgceConfirmBody">' +
-                        '<p class="SgceConfirmMessage" id="SgceConfirmMessage">¿DESEAS CONTINUAR?</p>' +
-                        '<div class="SgceConfirmDetail"><i class="fa-solid fa-circle-info"></i><span id="SgceConfirmDetail">Revisa la información antes de confirmar.</span></div>' +
-                        '<div class="SgceConfirmActions">' +
-                            '<button type="button" class="SgceConfirmCancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i> CANCELAR</button>' +
-                            '<button type="button" class="SgceConfirmAccept" id="SgceConfirmAccept"><i class="fa-solid fa-check"></i> CONFIRMAR</button>' +
+            '<div class="modal-dialog modal-dialog-centered SgceConfirmDialog SgceModalDialog">' +
+                '<div class="modal-content SgceConfirmContent SgceModalContent">' +
+                    '<div class="SgceConfirmHeader SgceModalHeader">' +
+                        '<div class="SgceConfirmIcon SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></div>' +
+                        '<div class="SgceModalHeading">' +
+                            '<p class="SgceModalEyebrow" id="SgceConfirmSubtitle">REVISIÓN NECESARIA</p>' +
+                            '<h4 class="SgceModalTitle" id="SgceConfirmTitle">CONFIRMAR ACCIÓN</h4>' +
+                            '<p class="SgceModalContext">Revisa la información antes de continuar</p>' +
                         '</div>' +
+                        '<button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>' +
+                    '</div>' +
+                    '<div class="SgceConfirmBody SgceModalBody">' +
+                        '<div class="SgceModalBanner">' +
+                            '<i class="fa-solid fa-triangle-exclamation SgceModalBannerIcon" aria-hidden="true"></i>' +
+                            '<div><p class="SgceConfirmMessage" id="SgceConfirmMessage">¿DESEAS CONTINUAR?</p></div>' +
+                        '</div>' +
+                        '<div class="SgceModalRecord" hidden><i class="fa-solid fa-file-lines" aria-hidden="true"></i><strong></strong></div>' +
+                        '<div class="SgceConfirmDetail SgceModalNote"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span id="SgceConfirmDetail">Revisa la información antes de confirmar.</span></div>' +
+                    '</div>' +
+                    '<div class="SgceConfirmActions SgceModalFooter">' +
+                        '<button type="button" class="SgceConfirmCancel SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>CANCELAR</span></button>' +
+                        '<button type="button" class="SgceConfirmAccept SgceModalButton SgceModalButton--primary" id="SgceConfirmAccept"><i class="fa-solid fa-check" aria-hidden="true"></i> CONFIRMAR</button>' +
                     '</div>' +
                 '</div>' +
             '</div>';
@@ -51,6 +62,12 @@ document.addEventListener('DOMContentLoaded', function(){
         var EsPeligroso = TiposPeligrosos.indexOf(TipoConfirmacion) !== -1;
         Modal.classList.toggle('SgceConfirmModalLogout', EsLogout);
         Modal.classList.toggle('SgceConfirmModalDanger', EsPeligroso && !EsLogout);
+        Modal.classList.toggle('SgceModal--danger', EsPeligroso && !EsLogout);
+        var Registro = Modal.querySelector('.SgceModalRecord');
+        var NombreRegistro = TextoSeguro(Elemento.dataset.sgceConfirmRecord, '');
+        Registro.hidden = !NombreRegistro;
+        Registro.querySelector('strong').textContent = NombreRegistro;
+        Modal.querySelector('.SgceConfirmCancel span').textContent = TextoSeguro(Elemento.dataset.sgceConfirmCancel, 'CANCELAR');
         var Icono = TextoSeguro(Elemento.dataset.sgceConfirmIcon, Elemento.dataset.sgceConfirm === 'logout' ? 'fa-right-from-bracket' : 'fa-file-import');
         var Titulo = TextoSeguro(Elemento.dataset.sgceConfirmTitle, 'CONFIRMAR ACCIÓN');
         var Subtitulo = TextoSeguro(Elemento.dataset.sgceConfirmSubtitle, Elemento.dataset.sgceConfirm === 'logout' ? 'SALIDA DEL SISTEMA' : 'IMPORTACIÓN DE DATOS');
@@ -72,6 +89,52 @@ document.addEventListener('DOMContentLoaded', function(){
         return Modal;
     }
 
+    function AbrirConfirmacionSinBootstrap(ModalElemento) {
+        var Disparador = document.activeElement;
+        var Fondo = document.createElement('div');
+        Fondo.className = 'modal-backdrop fade show SgceModalFallbackBackdrop';
+        document.body.appendChild(Fondo);
+        var BodyYaBloqueado = document.body.classList.contains('modal-open');
+        document.body.classList.add('modal-open', 'SgceModalFallbackOpen');
+        ModalElemento.classList.add('SgceModalFallback');
+        ModalElemento.style.display = 'block';
+        ModalElemento.classList.add('show');
+        ModalElemento.removeAttribute('aria-hidden');
+        ModalElemento.setAttribute('aria-modal', 'true');
+        var Cerrada = false;
+        function Cerrar() {
+            if (Cerrada) return;
+            Cerrada = true;
+            ModalElemento.classList.remove('show', 'SgceModalFallback');
+            ModalElemento.style.display = 'none';
+            ModalElemento.setAttribute('aria-hidden', 'true');
+            ModalElemento.removeAttribute('aria-modal');
+            ModalElemento.removeEventListener('keydown', Teclado);
+            ModalElemento.removeEventListener('click', Cancelar);
+            Fondo.remove();
+            document.body.classList.remove('SgceModalFallbackOpen');
+            if (!BodyYaBloqueado) document.body.classList.remove('modal-open');
+            if (Disparador && Disparador.isConnected && !Disparador.disabled && typeof Disparador.focus === 'function') Disparador.focus({preventScroll:true});
+        }
+        function Cancelar(Evento) {
+            if (Evento.target.closest && Evento.target.closest('[data-bs-dismiss="modal"]')) Cerrar();
+        }
+        function Teclado(Evento) {
+            if (Evento.key === 'Escape') { Evento.preventDefault(); Cerrar(); return; }
+            if (Evento.key !== 'Tab') return;
+            var Controles = Array.from(ModalElemento.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(function(Control){ return Control.getClientRects().length > 0; });
+            if (!Controles.length) { Evento.preventDefault(); ModalElemento.focus(); return; }
+            var Indice = Controles.indexOf(document.activeElement);
+            if (Evento.shiftKey && Indice <= 0) { Evento.preventDefault(); Controles[Controles.length - 1].focus(); }
+            else if (!Evento.shiftKey && (Indice < 0 || Indice === Controles.length - 1)) { Evento.preventDefault(); Controles[0].focus(); }
+        }
+        ModalElemento.addEventListener('click', Cancelar);
+        ModalElemento.addEventListener('keydown', Teclado);
+        ModalActual = {hide: Cerrar};
+        var BotonCancelar = ModalElemento.querySelector('.SgceConfirmCancel');
+        if (BotonCancelar) BotonCancelar.focus();
+    }
+
     function AbrirConfirmacion(Elemento) {
         var ModalElemento = ConfigurarModalDesde(Elemento);
 
@@ -80,13 +143,20 @@ document.addEventListener('DOMContentLoaded', function(){
             ModalElemento.addEventListener('hidden.bs.modal', function(){
                 document.body.classList.remove('SgceConfirmBackdropHelper');
             }, { once: true });
+            var Disparador = document.activeElement;
+            ModalElemento.addEventListener('shown.bs.modal', function(){
+                var Cancelar = ModalElemento.querySelector('.SgceConfirmCancel');
+                if (Cancelar) { Cancelar.focus(); }
+            }, { once: true });
+            ModalElemento.addEventListener('hidden.bs.modal', function(){
+                if (Disparador && Disparador.isConnected && typeof Disparador.focus === 'function' && !Disparador.disabled) {
+                    Disparador.focus({ preventScroll: true });
+                }
+            }, { once: true });
             ModalActual = bootstrap.Modal.getOrCreateInstance(ModalElemento, { backdrop: 'static', keyboard: true });
             ModalActual.show();
         } else {
-            var Mensaje = TextoSeguro(Elemento.dataset.sgceConfirmMessage, '¿DESEAS CONTINUAR?');
-            if (window.confirm(Mensaje)) {
-                ConfirmarAccion();
-            }
+            AbrirConfirmacionSinBootstrap(ModalElemento);
         }
     }
 

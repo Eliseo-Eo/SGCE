@@ -66,7 +66,7 @@ function SgceKardexCongelarAlumnoCiclo(PDO $Pdo, int $AlumnoId, int $CicloId, in
         $PromedioMateria = SgcePromedioAcademico($CalificacionesMateria, 2);
         if ($PromedioMateria === null) { continue; }
         foreach ($CalificacionesMateria as $CalificacionMateria) {
-            if (\Sgce\Support\AcademicCalculator::normalizeScore($CalificacionMateria) !== null) { $TodasCalificaciones[] = $CalificacionMateria; }
+            if (\Sgce\Support\AcademicCalculator::normalizeScore($CalificacionMateria, 0.0, 100.0) !== null) { $TodasCalificaciones[] = $CalificacionMateria; }
         }
         $D['Promedio'] = $PromedioMateria;
         $Detalles[] = $D;

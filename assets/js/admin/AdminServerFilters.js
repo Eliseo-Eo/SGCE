@@ -114,9 +114,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 
     function SgceReiniciarComponentesParciales(Region) {
-        if (window.SgceAdminCore) window.SgceAdminCore.DecorarModalesEdicion(document);
-        if (window.SgceAdminCore) window.SgceAdminCore.InicializarSoloLetras(Region || document);
-        if (window.SgceAdminCore) window.SgceAdminCore.InicializarEntradasGenerales(Region || document);
+        if (window.SgceAdminCore && typeof window.SgceAdminCore.Inicializar === 'function') window.SgceAdminCore.Inicializar(document);
         if (window.SgceInicializarSearchableSelects) window.SgceInicializarSearchableSelects(document);
         InicializarServerFilters(Region || document);
     }
