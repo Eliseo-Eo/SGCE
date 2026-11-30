@@ -34,7 +34,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['GuardarNotes'])) {
     if (!is_array($Notas)) { header('Location: ' . $UrlError); exit; }
     try {
         $Pdo->beginTransaction();
-        SgceCalificacionesExigirCaptura($Pdo, $PeriodoId, $CicloClaseId, true);
         SgceCalificarGuardarCalificaciones($Pdo, $AsignacionId, $PeriodoId, (int)$InfoClase['GrupoId'], $CicloClaseId, $Notas);
         $Pdo->commit();
         RegistrarBitacora($Pdo, $UserSession, 'GUARDAR_CALIFICACIONES', 'Calificaciones', $AsignacionId, 'CALIFICACIONES ACTUALIZADAS EN PERIODO ID ' . $PeriodoId);

@@ -7,11 +7,9 @@ require_once dirname(__DIR__).'/includes/SGCE_Reportes.php';
 $UserSession=VerificarSesionCookie($Pdo);
 if (!$UserSession || !SgcePuedeVerActividad($UserSession)) { http_response_code(403); exit('Solo el administrador puede exportar actividad.'); }
 $Texto=static fn($K,$Def='')=>isset($_GET[$K])&&is_string($_GET[$K])?mb_substr($_GET[$K],0,100,'UTF-8'):$Def;
-$D=SgceActividadAdminDatos($Pdo,$Texto('Desde'),$Texto('Hasta'),'');
-$D['Buscar']=$Texto('Buscar');
-$D=SgceActividadPreparar($D,$_GET);
-$Formato=SgceReporteFormato($Texto('Formato','Pdf'));
 $Seccion=$Texto('Seccion','docentes');
+$D = SgceActividadAdminDatos($Pdo, $Texto('Desde'), $Texto('Hasta'), $_GET, !in_array($Seccion, ['resumen', 'servidor'], true));
+$Formato=SgceReporteFormato($Texto('Formato','Pdf'));
 $Columnas=[]; $Filas=[];
 if ($Seccion==='resumen' || $Seccion==='completo') {
     $ResumenServidor=SgceActividadResumenServidor($Pdo,$D['Opciones']['Grafica']);

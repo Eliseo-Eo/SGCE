@@ -117,41 +117,32 @@ function SgceMateriaGrupoCrearOReactivar(PDO $Pdo, int $GrupoId, string $Materia
     }
 }
 
-function SgceMateriaGrupoListar(PDO $Pdo, int $CicloId = 0, bool $SoloActivas = true): array {
-    if (!SgceDbTablaExiste($Pdo, 'MateriasGrupo')) { return []; }
-    if ($CicloId <= 0) { $Ciclo = SgceCicloActivo($Pdo); $CicloId = (int)($Ciclo['Id'] ?? 0); }
-    if ($CicloId <= 0) { return []; }
-    $Where = ['MG.CicloId = ?'];
-    $Params = [$CicloId];
-    if ($SoloActivas) { $Where[] = 'MG.Activo = 1'; }
-    $Stmt = $Pdo->prepare("SELECT MG.*, G.Grado, G.Grupo, G.Turno, PE.Nombre AS ProgramaNombre,
-        OE.TipoPeriodizacion, EA.Nombre AS EtapaNombre, EA.Orden AS EtapaOrden, EA.EsTerminal,
-        (SELECT COUNT(*) FROM Asignaciones A WHERE A.MateriaGrupoId = MG.Id AND A.Activo = 1) AS TieneAsignacion
-        FROM MateriasGrupo MG
-        INNER JOIN Grupos G ON G.Id = MG.GrupoId AND G.CicloId = MG.CicloId
-        INNER JOIN ProgramasEducativos PE ON PE.Id = MG.ProgramaId
-        LEFT JOIN OfertasEducativas OE ON OE.Id = G.OfertaId
-        LEFT JOIN EtapasAcademicas EA ON EA.Id = G.EtapaId
-        WHERE " . implode(' AND ', $Where) . "
-        ORDER BY PE.Nombre, G.Turno, COALESCE(EA.Orden, CAST(G.Grado AS UNSIGNED)), G.Grado, G.Grupo, MG.MateriaNombre");
-    $Stmt->execute($Params);
-    return $Stmt->fetchAll();
-}
-
-function SgceMateriaGrupoListarDisponiblesAsignacion(PDO $Pdo, int $CicloId = 0): array {
+function SgceMateriaGrupoListarDisponiblesAsignacion(PDO $Pdo, int $CicloId = 0, string $Buscar = '', ?int $Limite = null, int $Offset = 0): array {
     if ($CicloId <= 0) { $Ciclo = SgceCicloActivo($Pdo); $CicloId = (int)($Ciclo['Id'] ?? 0); }
     if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'MateriasGrupo')) { return []; }
-    $Stmt = $Pdo->prepare("SELECT MG.*, G.Grado, G.Grupo, G.Turno, PE.Nombre AS ProgramaNombre,
-        OE.TipoPeriodizacion, EA.Nombre AS EtapaNombre, EA.Orden AS EtapaOrden, EA.EsTerminal
+    $Parametros = [$CicloId];
+    $Filtro = '';
+    if ($Buscar !== '') {
+        $Filtro = " AND (CONCAT_WS(' ', MG.MateriaNombre, G.Grado, EA.Nombre, G.Grupo, G.Turno, PE.Nombre) LIKE ? ESCAPE '!'
+            OR CONCAT(G.Grado, G.Grupo) LIKE ? ESCAPE '!')";
+        $Like = SgceLikeContieneLiteral($Buscar);
+        array_push($Parametros, $Like, $Like);
+    }
+    $Sql = "SELECT MG.Id, MG.MateriaNombre, MG.HorasSemana, G.Grado, G.Grupo, G.Turno,
+        PE.Nombre AS ProgramaNombre, OE.TipoPeriodizacion, EA.Nombre AS EtapaNombre, EA.Orden AS EtapaOrden
         FROM MateriasGrupo MG
         INNER JOIN Grupos G ON G.Id = MG.GrupoId AND G.CicloId = MG.CicloId AND G.Activo = 1
         INNER JOIN ProgramasEducativos PE ON PE.Id = MG.ProgramaId
         LEFT JOIN OfertasEducativas OE ON OE.Id = G.OfertaId
         LEFT JOIN EtapasAcademicas EA ON EA.Id = G.EtapaId
         LEFT JOIN Asignaciones A ON A.MateriaGrupoId = MG.Id AND A.Activo = 1
-        WHERE MG.CicloId = ? AND MG.Activo = 1 AND A.Id IS NULL
-        ORDER BY PE.Nombre, G.Turno, COALESCE(EA.Orden, CAST(G.Grado AS UNSIGNED)), G.Grado, G.Grupo, MG.MateriaNombre");
-    $Stmt->execute([$CicloId]);
+        WHERE MG.CicloId = ? AND MG.Activo = 1 AND A.Id IS NULL {$Filtro}
+        ORDER BY PE.Nombre, G.Turno, COALESCE(EA.Orden, CAST(G.Grado AS UNSIGNED)), G.Grado, G.Grupo, MG.MateriaNombre, MG.Id";
+    if ($Limite !== null) { $Sql .= ' LIMIT ? OFFSET ?'; }
+    $Stmt = $Pdo->prepare($Sql);
+    foreach ($Parametros as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    if ($Limite !== null) { SgceBindLimitOffset($Stmt, count($Parametros) + 1, $Limite, $Offset); }
+    $Stmt->execute();
     return $Stmt->fetchAll();
 }
 
@@ -202,4 +193,3 @@ function SgceMateriaGrupoActualizarSeguro(PDO $Pdo, int $MateriaGrupoId, int $Gr
         throw $E;
     }
 }
-

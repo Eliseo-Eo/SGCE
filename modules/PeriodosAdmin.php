@@ -148,16 +148,18 @@ $OfertasPeriodos = $OfertasPeriodos->fetchAll();
 
 $PaginaCiclos = SgcePaginaActual('PagCiclos', 1);
 $PorPaginaCiclos = 4;
-[$OffsetCiclos, $LimitCiclos] = SgceLimitOffset($PaginaCiclos, $PorPaginaCiclos);
 $TotalCiclos = (int)$Pdo->query("SELECT COUNT(*) FROM CiclosEscolares")->fetchColumn();
+$PaginaCiclos = SgcePaginaAcotada($PaginaCiclos, $TotalCiclos, $PorPaginaCiclos);
+[$OffsetCiclos, $LimitCiclos] = SgceLimitOffset($PaginaCiclos, $PorPaginaCiclos);
 $StmtCiclos = $Pdo->prepare("SELECT Id, Nombre, FechaInicio, FechaFin, Activo, FechaCreacion FROM CiclosEscolares ORDER BY FechaInicio DESC, Id DESC LIMIT $LimitCiclos OFFSET $OffsetCiclos");
 $StmtCiclos->execute();
 $Ciclos = $StmtCiclos->fetchAll();
 
 $PaginaPeriodos = SgcePaginaActual('PagPeriodos', 1);
 $PorPaginaPeriodos = 3;
-[$OffsetPeriodos, $LimitPeriodos] = SgceLimitOffset($PaginaPeriodos, $PorPaginaPeriodos);
 $TotalPeriodos = (int)$Pdo->query("SELECT COUNT(*) FROM PeriodosEvaluacion")->fetchColumn();
+$PaginaPeriodos = SgcePaginaAcotada($PaginaPeriodos, $TotalPeriodos, $PorPaginaPeriodos);
+[$OffsetPeriodos, $LimitPeriodos] = SgceLimitOffset($PaginaPeriodos, $PorPaginaPeriodos);
 $StmtPeriodos = $Pdo->prepare("\n    SELECT P.*, C.Nombre AS CicloNombre, OE.Nombre AS OfertaNombre\n    FROM PeriodosEvaluacion P\n    JOIN CiclosEscolares C ON P.CicloId = C.Id\n    LEFT JOIN OfertasEducativas OE ON OE.Id = P.OfertaId\n    ORDER BY C.FechaInicio DESC, OE.Nombre ASC, P.Orden ASC, P.Id ASC\n    LIMIT $LimitPeriodos OFFSET $OffsetPeriodos\n");
 $StmtPeriodos->execute();
 $Periodos = $StmtPeriodos->fetchAll();

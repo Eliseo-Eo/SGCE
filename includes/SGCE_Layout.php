@@ -200,6 +200,7 @@ function SgceLayoutSharedJsList(): array {
     return [
         'assets/js/shared/notifications.js',
         'assets/js/shared/bootstrap-modals.js',
+        'assets/js/shared/operacion.js',
         'assets/js/shared/confirm-modal.js',
         'assets/js/shared/responsive-tables.js',
     ];
@@ -228,13 +229,8 @@ function SgceLayoutSharedJs(array $JsModulo = [], bool $ConBootstrap = true, boo
 
 function SgceLayoutAdminApplicationList(string $Tab): array {
     $Editables = ['maestros', 'grupos', 'alumnos', 'materias', 'asignaciones'];
-    $PaginacionCliente = ['maestros', 'grupos', 'expedientes'];
-    $PaginacionServidor = ['alumnos', 'materias', 'asignaciones', 'bitacora'];
+    $PaginacionServidor = ['maestros', 'grupos', 'expedientes', 'alumnos', 'materias', 'asignaciones', 'bitacora'];
     $Scripts = [];
-
-    if (in_array($Tab, $PaginacionCliente, true)) {
-        $Scripts[] = 'assets/js/admin/AdminUtils.js';
-    }
     if (in_array($Tab, ['grupos', 'alumnos', 'asignaciones', 'bitacora', 'expedientes'], true)) {
         $Scripts[] = 'assets/js/admin/AdminTableLayout.js';
     }
@@ -248,9 +244,6 @@ function SgceLayoutAdminApplicationList(string $Tab): array {
     }
     if (in_array($Tab, ['grupos', 'alumnos', 'materias', 'asignaciones', 'expedientes', 'bitacora'], true)) {
         $Scripts[] = 'assets/js/admin/AdminSearchableSelects.js';
-    }
-    if (in_array($Tab, $PaginacionCliente, true)) {
-        $Scripts[] = 'assets/js/admin/AdminClientPagination.js';
     }
     if (in_array($Tab, $PaginacionServidor, true)) {
         $Scripts[] = 'assets/js/admin/AdminServerFilters.js';

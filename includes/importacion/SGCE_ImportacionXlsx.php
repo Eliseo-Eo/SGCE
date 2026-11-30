@@ -260,12 +260,16 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
     $MaxFilasImportacion = 10000;
     $MaxColumnasImportacion = 80;
     $Filas = [];
-    preg_match_all('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>/is', $XmlHoja, $RowMatches);
-    foreach ($RowMatches[1] ?? [] as $ContenidoFila) {
+    $Posicion = 0;
+    while (preg_match('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*?(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
+        $XmlHoja, $FilaXml, PREG_OFFSET_CAPTURE, $Posicion) === 1) {
+        $Posicion = $FilaXml[0][1] + strlen($FilaXml[0][0]);
+        $ContenidoFila = $FilaXml[1][0] ?? '';
+        if ($ContenidoFila === '') { continue; }
         $Fila = [];
         $IndiceAutomatico = 0;
 
-        preg_match_all('/<(?:[A-Za-z0-9_]+:)?c\b([^>]*)>(.*?)<\/(?:[A-Za-z0-9_]+:)?c>/is', $ContenidoFila, $CellMatches, PREG_SET_ORDER);
+        preg_match_all('/<(?:[A-Za-z0-9_]+:)?c\b([^>]*?)(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?c>)/is', $ContenidoFila, $CellMatches, PREG_SET_ORDER);
         foreach ($CellMatches as $CeldaMatch) {
             $AtributosCelda = (string)($CeldaMatch[1] ?? '');
             $ContenidoCelda = (string)($CeldaMatch[2] ?? '');
@@ -274,6 +278,10 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
             $Indice = ColumnaExcelAIndice($Referencia);
             if ($Indice === null) { $Indice = $IndiceAutomatico; }
             $IndiceAutomatico = max($IndiceAutomatico, $Indice + 1);
+            if ($ContenidoCelda === '') { continue; }
+            if ($Indice >= $MaxColumnasImportacion) {
+                throw new RuntimeException('El XLSX supera el máximo de columnas permitido para importación.');
+            }
 
             if ($Tipo === 'inlineStr') {
                 $Valor = SgceConcatenarContenidoEtiquetaXmlImportacion($ContenidoCelda, 't');

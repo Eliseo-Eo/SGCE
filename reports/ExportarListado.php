@@ -57,14 +57,30 @@ switch ($Entidad) {
         $Titulo='USUARIOS Y ROLES';$Archivo='SGCE_Usuarios';$Hoja='Usuarios';$Extra=count($Filas).' cuenta(s) · correos enmascarados';
         break;
     case 'bitacora':
-        $Data=SgceRepoReporteBitacora($Pdo,$_GET,5000);
-        foreach($Data as $R){$Filas[]=['Fecha'=>date('d/m/Y H:i',strtotime((string)$R['FechaRegistro'])),'Usuario'=>(string)$R['Usuario'],'Rol'=>strtoupper((string)$R['Rol']),'Accion'=>(string)$R['Accion'],'Tabla'=>(string)$R['TablaAfectada'],'Registro'=>(string)$R['RegistroId'],'Detalle'=>(string)$R['Detalle'],'IP'=>(string)$R['Ip']];}
+        $TopeId = (int)$Pdo->query('SELECT COALESCE(MAX(Id), 0) FROM BitacoraMovimientos')->fetchColumn() + 1;
+        RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', 'BITACORA', null, strtoupper($Formato) . ' · Bitácora de movimientos');
+        $Pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $Pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+        $FiltrosBitacora = SgceRepoBitacoraFiltros($_GET);
+        $TotalBitacora = SgceRepoBitacoraContar($Pdo, $FiltrosBitacora, $TopeId);
+        $Filas = (static function () use ($Pdo, $TopeId): Generator {
+            $AntesId = $TopeId;
+            do {
+                $Lote = SgceRepoReporteBitacora($Pdo, $_GET, 500, $AntesId);
+                foreach ($Lote as $R) {
+                    $AntesId = (int)$R['Id'];
+                    yield ['Fecha'=>date('d/m/Y H:i', strtotime((string)$R['FechaRegistro'])),
+                        'Usuario'=>(string)$R['Usuario'], 'Rol'=>strtoupper((string)$R['Rol']), 'Accion'=>(string)$R['Accion'],
+                        'Tabla'=>(string)$R['TablaAfectada'], 'Registro'=>(string)$R['RegistroId'],
+                        'Detalle'=>(string)$R['Detalle'], 'IP'=>(string)$R['Ip']];
+                }
+            } while (count($Lote) === 500);
+        })();
         $Columnas=[['key'=>'Fecha','label'=>'Fecha','pdf_width'=>80,'excel_width'=>19],['key'=>'Usuario','label'=>'Usuario','pdf_width'=>120,'excel_width'=>32],['key'=>'Rol','label'=>'Rol','pdf_width'=>65,'excel_width'=>15],['key'=>'Accion','label'=>'Acción','pdf_width'=>95,'excel_width'=>24],['key'=>'Tabla','label'=>'Tabla','pdf_width'=>75,'excel_width'=>20],['key'=>'Registro','label'=>'Registro','pdf_width'=>55,'excel_width'=>12],['key'=>'Detalle','label'=>'Detalle','pdf_width'=>170,'excel_width'=>50],['key'=>'IP','label'=>'IP','pdf_width'=>60,'excel_width'=>18]];
-        $Titulo='BITÁCORA DE MOVIMIENTOS';$Archivo='SGCE_Bitacora';$Hoja='Bitacora';$Extra=count($Filas).' movimiento(s)';
+        $Titulo='BITÁCORA DE MOVIMIENTOS';$Archivo='SGCE_Bitacora';$Hoja='Bitacora';$Extra=$TotalBitacora.' movimiento(s)';
         break;
 }
 
-if($Formato==='Pdf' && count($Filas)>1800){http_response_code(413);exit('El reporte es demasiado grande para PDF. Usa Excel o reduce los filtros.');}
 $CicloSubId=max(0,(int)($_GET['CicloIdFiltro']??0));
 $Sub=SgceReporteSubtituloCiclo($Pdo,$Extra,$CicloSubId);
-SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,$Sub,$Columnas,$Filas,$Archivo,$Orientacion,$Hoja,strtoupper($Entidad));
+SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,$Sub,$Columnas,$Filas,$Archivo,$Orientacion,$Hoja,strtoupper($Entidad), Total: $TotalBitacora ?? null);

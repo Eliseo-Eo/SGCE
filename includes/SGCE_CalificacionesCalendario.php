@@ -48,16 +48,6 @@ function SgceCalificacionesCalendarioConfiguracion(PDO $Pdo, bool $Bloquear = fa
     ];
 }
 
-function SgceCalificacionesCalendarioActivo(PDO $Pdo): bool {
-    return SgceCalificacionesCalendarioConfiguracion($Pdo, false)['Activo'];
-}
-
-function SgceCalificacionesVentanaObtener(PDO $Pdo, int $CicloId, int $OfertaId, int $PeriodoId, bool $Bloquear = false): ?array {
-    $Config = SgceCalificacionesCalendarioConfiguracion($Pdo, $Bloquear);
-    $Clave = SgceCalificacionesVentanaClave($CicloId, $OfertaId, $PeriodoId);
-    return $Config['Ventanas'][$Clave] ?? null;
-}
-
 function SgceCalificacionesEstadoVentana(?array $Ventana, ?string $FechaHoy = null): string {
     if (!$Ventana || empty($Ventana['FechaApertura']) || empty($Ventana['FechaCierre'])) { return 'SIN_CONFIGURAR'; }
     $Hoy = $FechaHoy ?: date('Y-m-d');
@@ -125,60 +115,6 @@ function SgceCalificacionesExigirCaptura(PDO $Pdo, int $PeriodoId, int $CicloEsp
         throw new RuntimeException((string)$Permiso['InfoVentana']['Mensaje']);
     }
     return $Permiso;
-}
-
-function SgceCalificacionesCalendarioMutar(PDO $Pdo, callable $Mutador): void {
-    $Lock = false;
-    $TransaccionPropia = !$Pdo->inTransaction();
-    try {
-        $StmtLock = $Pdo->query("SELECT GET_LOCK('sgce:calificaciones:calendario', 5)");
-        $Lock = ((string)$StmtLock->fetchColumn() === '1');
-        if (!$Lock) { throw new RuntimeException('Otro administrador está modificando el calendario. Intenta nuevamente.'); }
-        if ($TransaccionPropia) { $Pdo->beginTransaction(); }
-        $Insert = $Pdo->prepare('INSERT IGNORE INTO ConfiguracionSistema (Clave, Valor) VALUES (?, ?)');
-        $Insert->execute(['CalendarioCalificacionesActivo', '0']);
-        $Insert->execute(['CalendarioCalificacionesJson', '{}']);
-        $Config = SgceCalificacionesCalendarioConfiguracion($Pdo, true);
-        $Ventanas = $Mutador($Config['Ventanas']);
-        if (!is_array($Ventanas)) { throw new RuntimeException('No fue posible preparar el calendario.'); }
-        $Json = json_encode($Ventanas, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        SgceGuardarConfiguracion($Pdo, ['CalendarioCalificacionesJson'=>$Json]);
-        if ($TransaccionPropia) { $Pdo->commit(); }
-    } catch (Throwable $E) {
-        if ($TransaccionPropia && $Pdo->inTransaction()) { $Pdo->rollBack(); }
-        throw $E;
-    } finally {
-        if ($Lock) { try { $Pdo->query("SELECT RELEASE_LOCK('sgce:calificaciones:calendario')"); } catch (Throwable $Ignore) {} }
-    }
-}
-
-function SgceCalificacionesVentanaGuardar(PDO $Pdo, int $CicloId, int $OfertaId, int $PeriodoId, string $Apertura, string $Cierre, int $UsuarioId): void {
-    if (!SgceFechaYmdValida($Apertura) || !SgceFechaYmdValida($Cierre) || $Apertura > $Cierre) {
-        throw new InvalidArgumentException('Las fechas de captura no son válidas. La apertura debe ser anterior o igual al cierre.');
-    }
-    $Stmt = $Pdo->prepare('SELECT P.Id, C.FechaInicio, C.FechaFin FROM PeriodosEvaluacion P INNER JOIN CiclosEscolares C ON C.Id = P.CicloId WHERE P.Id = ? AND P.CicloId = ? AND P.OfertaId = ? AND P.Activo = 1 LIMIT 1');
-    $Stmt->execute([$PeriodoId, $CicloId, $OfertaId]);
-    $Periodo = $Stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$Periodo) { throw new RuntimeException('El periodo no pertenece al ciclo y oferta seleccionados.'); }
-    if ($Apertura < (string)$Periodo['FechaInicio'] || $Cierre > (string)$Periodo['FechaFin']) {
-        throw new InvalidArgumentException('Las fechas de captura deben estar dentro del ciclo escolar.');
-    }
-    SgceCalificacionesCalendarioMutar($Pdo, static function(array $Ventanas) use ($CicloId,$OfertaId,$PeriodoId,$Apertura,$Cierre,$UsuarioId): array {
-        $Clave = SgceCalificacionesVentanaClave($CicloId,$OfertaId,$PeriodoId);
-        $Ventanas[$Clave] = [
-            'CicloId'=>$CicloId, 'OfertaId'=>$OfertaId, 'PeriodoId'=>$PeriodoId,
-            'FechaApertura'=>$Apertura, 'FechaCierre'=>$Cierre,
-            'ConfiguradoPor'=>$UsuarioId, 'FechaActualizacion'=>date('Y-m-d H:i:s'),
-        ];
-        return $Ventanas;
-    });
-}
-
-function SgceCalificacionesVentanaEliminar(PDO $Pdo, int $CicloId, int $OfertaId, int $PeriodoId): void {
-    SgceCalificacionesCalendarioMutar($Pdo, static function(array $Ventanas) use ($CicloId,$OfertaId,$PeriodoId): array {
-        unset($Ventanas[SgceCalificacionesVentanaClave($CicloId,$OfertaId,$PeriodoId)]);
-        return $Ventanas;
-    });
 }
 
 function SgceCalificacionesCalendarioGuardarCompleto(PDO $Pdo, array $Entradas, bool $Activo, int $UsuarioId): array {

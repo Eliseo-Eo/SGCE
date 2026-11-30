@@ -16,7 +16,7 @@ function SgceCapturarPartialAdmin(string $Ruta, array $Variables = []): string {
     return (string)ob_get_clean();
 }
 
-function SgceAdminApiResponder(string $TabEsperada, string $VistaArchivo): void {
+function SgceAdminApiResponder(string $TabEsperada): void {
     require_once dirname(__DIR__, 2) . '/config/Conexion.php';
     require_once dirname(__DIR__, 2) . '/services/SGCE_ServiceLoader.php';
 
@@ -52,6 +52,17 @@ function SgceAdminApiResponder(string $TabEsperada, string $VistaArchivo): void 
         SgceApiJson(['ok' => false, 'message' => 'No se pudo generar la actualización parcial.'], 500);
     }
 
+    $EstadoPagina = [
+        'maestros' => ['PagMaestros', $PagMaestros ?? 1],
+        'grupos' => ['PagGrupos', $PagGrupos ?? 1],
+        'expedientes' => ['PagExpedientes', $PagExpedientes ?? 1],
+        'alumnos' => ['PagAlumnos', $PagAlumnos ?? 1],
+        'materias' => ['PagMaterias', $PagMaterias ?? 1],
+        'asignaciones' => ['PagAsig', $PagAsig ?? 1],
+        'bitacora' => ['PagBitacora', $PagBitacora ?? 1],
+    ];
+    [$ClavePagina, $PaginaActual] = $EstadoPagina[$TabEsperada];
+    if (isset($_GET[$ClavePagina]) || $PaginaActual > 1) { $_GET[$ClavePagina] = $PaginaActual; }
     $AdminUrl = 'Admin.php?' . http_build_query($_GET);
     SgceApiJson([
         'ok' => true,

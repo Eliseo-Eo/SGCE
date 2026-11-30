@@ -2,6 +2,17 @@
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 
+function SgceRedirigirOperacion(string $Ruta): void {
+    if (($_SERVER['HTTP_X_SGCE_OPERACION'] ?? '') === '1') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['redirect' => $Ruta], JSON_UNESCAPED_SLASHES);
+    } else {
+        header('Location: ' . $Ruta);
+    }
+    exit;
+}
+
 function SgceVersion(): string {
     return defined('SGCE_VERSION') ? (string)SGCE_VERSION : (class_exists('Sgce\\Foundation\\Version') ? \Sgce\Foundation\Version::current() : '0.0.0');
 }
@@ -56,6 +67,11 @@ function SgcePaginaActual($Nombre, $Default = 1) {
 }
 
 
+function SgcePaginaAcotada(int $Pagina, int $TotalRegistros, int $PorPagina): int {
+    $UltimaPagina = intdiv(max(0, $TotalRegistros - 1), max(1, $PorPagina)) + 1;
+    return min(max(1, $Pagina), $UltimaPagina);
+}
+
 function SgceLimitOffset($Pagina, $PorPagina) {
     $Pagina = max(1, (int)$Pagina);
     $PorPagina = max(1, min(100, (int)$PorPagina));
@@ -86,7 +102,45 @@ function SgcePagerResumenTexto($PaginaActual, $TotalRegistros, $PorPagina, $Fila
 }
 
 
-function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagina, $ParametrosExtra = [], $MostrarResumen = true) {
+function SgceCursorHistorialLeer($Valor, string $Contexto, int $Pagina, bool $Asistencia = false): ?array {
+    if (!is_string($Valor) || strlen($Valor) > 100 || $Pagina <= 1) { return null; }
+    $Partes = explode('|', $Valor);
+    if (count($Partes) !== ($Asistencia ? 6 : 5)) { return null; }
+    [$Ambito, $Destino, $Sentido, $Fecha, $Id] = $Partes;
+    if ($Ambito !== $Contexto || $Destino !== (string)$Pagina || !in_array($Sentido, ['a', 's'], true)
+        || !preg_match('/\A[1-9][0-9]{0,19}\z/', $Id)) { return null; }
+    if ($Asistencia) {
+        if (!SgceFechaYmdValida($Fecha) || !preg_match('/\A[1-9][0-9]{0,9}\z/', $Partes[5])) { return null; }
+    } elseif (!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\z/', $Fecha)
+        || !SgceFechaYmdValida(substr($Fecha, 0, 10))
+        || substr($Fecha, 11, 2) > '23' || substr($Fecha, 14, 2) > '59' || substr($Fecha, 17, 2) > '59') {
+        return null;
+    }
+    return ['antes' => $Sentido === 'a', 'fecha' => $Fecha, 'id' => $Id, 'asignacion' => $Partes[5] ?? null];
+}
+
+function SgceCursorHistorialVentana(?array $Cursor, int $Pagina, int $Total, int $PorPagina): array {
+    $Restantes = $Total - ($Pagina - 1) * $PorPagina;
+    if ($Cursor === null && $Pagina > 1 && $Restantes > 0 && $Restantes <= $PorPagina) {
+        return [['antes' => true], $Restantes];
+    }
+    return [$Cursor, $PorPagina];
+}
+
+function SgceCursorHistorialEnlaces(array $Filas, string $Nombre, string $Contexto, int $Pagina, int $Ultima, bool $Asistencia = false): array {
+    if (!$Filas) { return []; }
+    $Enlaces = [];
+    foreach ([$Pagina - 1 => 'a', $Pagina + 1 => 's'] as $Destino => $Sentido) {
+        if ($Destino <= 1 || $Destino > $Ultima) { continue; }
+        $Fila = $Sentido === 'a' ? $Filas[0] : $Filas[count($Filas) - 1];
+        $Partes = [$Contexto, $Destino, $Sentido, $Fila[$Asistencia ? 'FechaDia' : 'FechaIncidente'], $Fila['Id']];
+        if ($Asistencia) { $Partes[] = $Fila['AsignacionId']; }
+        $Enlaces[$Destino] = [$Nombre => implode('|', $Partes)];
+    }
+    return $Enlaces;
+}
+
+function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagina, $ParametrosExtra = [], $MostrarResumen = true, array $ParametrosPagina = []) {
     $TotalRegistros = max(0, (int)$TotalRegistros);
     $PorPagina = max(1, (int)$PorPagina);
     $TotalPaginas = max(1, (int)ceil($TotalRegistros / $PorPagina));
@@ -102,8 +156,8 @@ function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagi
         else { $Base[$K] = $V; }
     }
 
-    $CrearUrl = static function(int $Pagina) use ($Base, $NombrePagina): string {
-        $Params = $Base;
+    $CrearUrl = static function(int $Pagina) use ($Base, $NombrePagina, $ParametrosPagina): string {
+        $Params = array_replace($Base, $ParametrosPagina[$Pagina] ?? []);
         $Params[$NombrePagina] = max(1, $Pagina);
         return '?' . HGlobal(http_build_query($Params));
     };
@@ -259,4 +313,3 @@ function SgceEtiquetaEtapaPorTipo(string $Tipo): string {
     if ($Tipo === 'MODULAR') { return 'MÓDULO'; }
     return 'AÑO';
 }
-

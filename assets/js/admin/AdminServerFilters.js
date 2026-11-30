@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
     function SgceServerRegion(Elemento) {
         if (!Elemento) return null;
-        return Elemento.closest('.AlumnosTableCard, .MateriasTableCard, .AsignacionesTableCard, .SgceBitacoraCard');
+        return Elemento.closest('[data-sgce-server-region], .AlumnosTableCard, .MateriasTableCard, .AsignacionesTableCard, .SgceBitacoraCard');
     }
 
     function SgceServerTab(Form) {
@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', function(){
 
     function SgceAdminEndpointPorTab(Tab) {
         const Mapa = {
+            maestros: 'api/admin/maestros.php',
+            grupos: 'api/admin/grupos.php',
+            expedientes: 'api/admin/expedientes.php',
             alumnos: 'api/admin/alumnos.php',
             materias: 'api/admin/materias.php',
             asignaciones: 'api/admin/asignaciones.php',
@@ -131,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function(){
         window.setTimeout(Refrescar, 90);
     }
 
-    function SgceAplicarRespuestaParcial(Json, RegionActual, AdminUrl, FocusInfo) {
+    function SgceAplicarRespuestaParcial(Json, RegionActual, AdminUrl, FocusInfo, Signal) {
         if (!Json || Json.ok !== true || !RegionActual) {
             window.location.href = AdminUrl.toString();
             return;
@@ -145,6 +148,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
         RegionActual.classList.add('SgceServerFilterUpdating');
         window.requestAnimationFrame(function(){
+            if (Signal.aborted) return;
             if (Tbody) Tbody.innerHTML = Json.tbody || '';
             if (Pager) Pager.innerHTML = Json.pager || '';
             if (Count && Json.count) Count.outerHTML = Json.count;
@@ -206,27 +210,28 @@ document.addEventListener('DOMContentLoaded', function(){
             SgceServerFilterAbort.abort();
         }
         SgceServerFilterAbort = new AbortController();
+        const Signal = SgceServerFilterAbort.signal;
         Region.classList.add('SgceServerFilterLoading');
 
         fetch(ApiUrl.toString(), {
             method: 'GET',
             credentials: 'same-origin',
             headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
-            signal: SgceServerFilterAbort.signal
+            signal: Signal
         })
         .then(function(Respuesta){
             if (!Respuesta.ok) throw new Error('HTTP ' + Respuesta.status);
             return Respuesta.json();
         })
         .then(function(Json){
-            SgceAplicarRespuestaParcial(Json, Region, AdminUrl, FocusInfo);
+            if (!Signal.aborted) SgceAplicarRespuestaParcial(Json, Region, AdminUrl, FocusInfo, Signal);
         })
         .catch(function(Error){
-            if (Error && Error.name === 'AbortError') return;
+            if (Signal.aborted || (Error && Error.name === 'AbortError')) return;
             window.location.href = AdminUrl.toString();
         })
         .finally(function(){
-            Region.classList.remove('SgceServerFilterLoading');
+            if (!Signal.aborted) Region.classList.remove('SgceServerFilterLoading');
         });
     }
 
@@ -274,7 +279,7 @@ document.addEventListener('DOMContentLoaded', function(){
             });
         });
 
-        (Root || document).querySelectorAll('.SgceClearFiltersBtn').forEach(function(Enlace){
+        (Root || document).querySelectorAll('.SgceClearFiltersBtn:not([data-sgce-full-navigation])').forEach(function(Enlace){
             if (Enlace.dataset.sgceClearAjaxBound === '1') return;
             Enlace.dataset.sgceClearAjaxBound = '1';
             Enlace.addEventListener('click', function(Evento){

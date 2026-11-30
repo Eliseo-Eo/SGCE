@@ -13,12 +13,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     <input type="hidden" name="Tab" value="asignaciones">
                     <input type="hidden" name="Id" value="<?= (int)$Asg['Id'] ?>">
                     <label class="small text-muted">Docente</label>
-                    <select data-sgce-select="neutral" name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
-                        <?php foreach($Maestros as $M): ?>
-                            <option value="<?= (int)$M['Id'] ?>" <?= (int)$M['Id'] === (int)$Asg['MaestroId'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>
-                            </option>
-                        <?php endforeach; ?>
+                    <select data-sgce-select="neutral" name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required data-sgce-remote-options="asignaciones-docentes">
+                        <?php if ((int)($Asg['MaestroId'] ?? 0) > 0): ?>
+                                <option value="<?= (int)$Asg['MaestroId'] ?>" selected><?= HGlobal($Asg['Maestro']) ?></option>
+                                <?php endif; ?>
                     </select>
                     <label class="small text-muted">Motivo del relevo/interinato</label>
                     <input type="text" name="MotivoRelevo" class="form-control mb-3" maxlength="255" placeholder="Escribe el motivo del cambio docente, relevo o interinato." autocomplete="off" required>

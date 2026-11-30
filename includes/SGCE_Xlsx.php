@@ -13,7 +13,7 @@ function SgceXlsxColumnaLetra(int $Numero): string {
 }
 
 function SgceXlsxXml(string $Texto): string {
-    return htmlspecialchars($Texto, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars($Texto, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE | ENT_DISALLOWED, 'UTF-8');
 }
 
 function SgceXlsxNombreHoja(string $Nombre): string {
@@ -25,13 +25,14 @@ function SgceXlsxNombreHoja(string $Nombre): string {
 }
 
 function SgceXlsxAnchoSeguro($Ancho): float {
-    return max(8, min(60, (float)$Ancho));
+    return max(9, min(96, (float)$Ancho));
 }
 
 function SgceXlsxCelda(string $Ref, $Valor, int $Estilo = 0): string {
     if ($Valor === null) { return '<c r="' . $Ref . '" s="' . $Estilo . '"/>'; }
     if (is_int($Valor) || is_float($Valor)) {
-        $Numero = is_float($Valor) ? rtrim(rtrim(number_format($Valor, 6, '.', ''), '0'), '.') : (string)$Valor;
+        $Numero = is_float($Valor) && is_finite($Valor) ? (string)json_encode($Valor) : (string)(is_float($Valor) ? '' : $Valor);
+        if ($Numero === '') { return '<c r="' . $Ref . '" s="' . $Estilo . '"/>'; }
         return '<c r="' . $Ref . '" s="' . $Estilo . '"><v>' . $Numero . '</v></c>';
     }
     if (is_bool($Valor)) {
@@ -42,7 +43,40 @@ function SgceXlsxCelda(string $Ref, $Valor, int $Estilo = 0): string {
     return '<c r="' . $Ref . '" s="' . $Estilo . '" t="inlineStr"><is><t xml:space="preserve">' . SgceXlsxXml($Texto) . '</t></is></c>';
 }
 
-function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, array $Columnas, array $Filas, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
+// Divide únicamente texto que no puede verse en una sola fila por el límite de altura de Excel.
+function SgceXlsxPartesVisibles($Valor, float $Ancho, int $LineasMaximas = 26): array {
+    if (!is_string($Valor) || $Valor === '') { return [[$Valor, 1]]; }
+    $Valor = mb_scrub(str_replace(["\r\n", "\r"], "\n", $Valor), 'UTF-8');
+    $Capacidad = max(4, (int)floor($Ancho * .82) - 2);
+    if (!str_contains($Valor, "\n") && mb_strwidth($Valor, 'UTF-8') <= $Capacidad) { return [[$Valor, 1]]; }
+    $Partes = [];
+    $Texto = '';
+    $Lineas = 1;
+    $Ocupado = 0;
+    preg_match_all('/\n|[^\S\n]+|[^\s]+/u', $Valor, $Tokens);
+    foreach ($Tokens[0] as $Token) {
+        if ($Token !== "\n" && mb_strwidth($Token, 'UTF-8') > $Capacidad) {
+            $Piezas = preg_split('//u', $Token, -1, PREG_SPLIT_NO_EMPTY);
+        } else { $Piezas = [$Token]; }
+        foreach ($Piezas as $Pieza) {
+            $AnchoPieza = mb_strwidth($Pieza, 'UTF-8');
+            if ($Pieza === "\n" || $Ocupado + $AnchoPieza > $Capacidad) {
+                if ($Lineas === $LineasMaximas) {
+                    $Partes[] = [$Texto, $Lineas];
+                    $Texto = '';
+                    $Lineas = 1;
+                } else { $Lineas++; }
+                $Ocupado = 0;
+            }
+            $Texto .= $Pieza;
+            if ($Pieza !== "\n") { $Ocupado += $AnchoPieza; }
+        }
+    }
+    $Partes[] = [$Texto, $Lineas];
+    return $Partes;
+}
+
+function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
     if (!class_exists('ZipArchive')) { throw new RuntimeException('El servidor requiere la extensión PHP zip para generar archivos Excel .xlsx.'); }
     if (!$Columnas) { throw new RuntimeException('El reporte no contiene columnas para exportar.'); }
 
@@ -59,7 +93,10 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
     $UltimaCol = SgceXlsxColumnaLetra($TotalColumnas);
     $HeaderRow = 5;
     $PrimeraData = 6;
-    $UltimaData = max($HeaderRow, $HeaderRow + count($Filas));
+    if ($TotalColumnas > 16384) { throw new RuntimeException('El número de columnas supera el límite de Excel.'); }
+    $Anchos = array_map(static fn($Col) => SgceXlsxAnchoSeguro($Col['excel_width'] ?? $Col['width'] ?? 18), $Columnas);
+    $Horizontal = count($Anchos) > 5 || array_sum($Anchos) > 110;
+    $MuyAncho = count($Anchos) > 14 || array_sum($Anchos) > 220;
 
     $ContentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -81,7 +118,11 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
 
     $Workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        . '<sheets><sheet name="' . SgceXlsxXml($Hoja) . '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+        . '<sheets><sheet name="' . SgceXlsxXml($Hoja) . '" sheetId="1" r:id="rId1"/></sheets>'
+        . '<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'
+        . SgceXlsxXml("'" . str_replace("'", "''", $Hoja) . "'!\$5:\$5"
+            . ($MuyAncho ? ",'" . str_replace("'", "''", $Hoja) . "'!\$A:\$A" : ''))
+        . '</definedName></definedNames></workbook>';
 
     $WorkbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
@@ -102,9 +143,9 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
         . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
         . '<cellXfs count="7">'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
-        . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+        . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'
@@ -112,49 +153,71 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
         . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         . '</styleSheet>';
 
-    $ColXml = '<cols>';
-    foreach ($Columnas as $I => $Col) {
-        $Ancho = SgceXlsxAnchoSeguro($Col['excel_width'] ?? $Col['width'] ?? 18);
+    $Temporal = tmpfile();
+    if ($Temporal === false) { throw new RuntimeException('No se pudo preparar la hoja de Excel.'); }
+    $Escribir = static function (string $Xml) use ($Temporal): void {
+        if (fwrite($Temporal, $Xml) !== strlen($Xml)) { throw new RuntimeException('No se pudo escribir la hoja de Excel.'); }
+    };
+    $Escribir('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        . '<sheetPr><pageSetUpPr fitToPage="' . ($MuyAncho ? '0' : '1') . '"/></sheetPr>'
+        . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        . '<sheetFormatPr defaultRowHeight="15"/><cols>');
+    foreach ($Anchos as $I => $Ancho) {
         $N = $I + 1;
-        $ColXml .= '<col min="' . $N . '" max="' . $N . '" width="' . number_format($Ancho, 2, '.', '') . '" customWidth="1"/>';
+        $Escribir('<col min="' . $N . '" max="' . $N . '" width="' . number_format($Ancho, 2, '.', '') . '" customWidth="1"/>');
     }
-    $ColXml .= '</cols>';
-
-    $RowsXml = '';
-    $RowsXml .= '<row r="1" ht="24" customHeight="1">' . SgceXlsxCelda('A1', $Titulo, 1) . '</row>';
-    $RowsXml .= '<row r="2" ht="18" customHeight="1">' . SgceXlsxCelda('A2', $Subtitulo, 2) . '</row>';
-    $RowsXml .= '<row r="3" ht="18" customHeight="1">' . SgceXlsxCelda('A3', 'Generado por SGCE · ' . date('d/m/Y H:i'), 3) . '</row>';
-    $RowsXml .= '<row r="4"/>';
-    $RowsXml .= '<row r="5" ht="28" customHeight="1">';
+    $Escribir('</cols><sheetData>');
+    $AnchoUnido = array_sum($Anchos);
+    foreach ([$Titulo, $Subtitulo, 'Generado por SGCE · ' . date('d/m/Y H:i')] as $I => $Texto) {
+        $N = $I + 1;
+        $Partes = SgceXlsxPartesVisibles($Texto, $N === 1 ? $AnchoUnido * .65 : $AnchoUnido, 26);
+        $Lineas = array_sum(array_column($Partes, 1));
+        $Altura = min(409, 6 + $Lineas * ($N === 1 ? 21 : 15));
+        $Escribir('<row r="' . $N . '" ht="' . $Altura . '" customHeight="1">' . SgceXlsxCelda('A' . $N, $Texto, $N) . '</row>');
+    }
+    $Celdas = '';
+    $LineasCabecera = 1;
     foreach ($Columnas as $I => $Col) {
-        $RowsXml .= SgceXlsxCelda(SgceXlsxColumnaLetra($I + 1) . '5', (string)($Col['label'] ?? $Col['key'] ?? ''), 4);
+        $Texto = (string)($Col['label'] ?? $Col['key'] ?? '');
+        $LineasCabecera = max($LineasCabecera, array_sum(array_column(SgceXlsxPartesVisibles($Texto, $Anchos[$I]), 1)));
+        $Celdas .= SgceXlsxCelda(SgceXlsxColumnaLetra($I + 1) . '5', $Texto, 4);
     }
-    $RowsXml .= '</row>';
-
-    foreach ($Filas as $RI => $Fila) {
-        $R = $PrimeraData + $RI;
-        $Style = ($RI % 2 === 0) ? 5 : 6;
-        $RowsXml .= '<row r="' . $R . '" ht="24" customHeight="1">';
+    $Escribir('<row r="4"/><row r="5" ht="' . min(409, max(25, $LineasCabecera * 15 + 6)) . '" customHeight="1">' . $Celdas . '</row>');
+    $R = $PrimeraData;
+    $Style = 5;
+    $Letras = array_map(static fn($I) => SgceXlsxColumnaLetra($I + 1), array_keys($Columnas));
+    foreach ($Filas as $Fila) {
+        $PartesFila = [];
+        $Cantidad = 1;
         foreach ($Columnas as $CI => $Col) {
-            $Key = (string)($Col['key'] ?? $CI);
-            $Valor = is_array($Fila) ? ($Fila[$Key] ?? ($Fila[$CI] ?? '')) : '';
-            $RowsXml .= SgceXlsxCelda(SgceXlsxColumnaLetra($CI + 1) . $R, $Valor, $Style);
+            $Key = $Col['key'] ?? $CI;
+            $Valor = $Fila[$Key] ?? ($Fila[$CI] ?? '');
+            $PartesFila[$CI] = SgceXlsxPartesVisibles($Valor, $Anchos[$CI]);
+            $Cantidad = max($Cantidad, count($PartesFila[$CI]));
         }
-        $RowsXml .= '</row>';
+        for ($Parte = 0; $Parte < $Cantidad; $Parte++, $R++) {
+            if ($R > 1048576) { throw new RuntimeException('El reporte supera el máximo de filas por hoja de Excel.'); }
+            $Celdas = '';
+            $Lineas = 1;
+            foreach ($PartesFila as $CI => $Partes) {
+                [$Valor, $LineasCelda] = $Partes[$Parte] ?? [null, 1];
+                $Lineas = max($Lineas, $LineasCelda);
+                $Celdas .= SgceXlsxCelda($Letras[$CI] . $R, $Valor, $Style);
+            }
+            $Escribir('<row r="' . $R . '" ht="' . ($Lineas * 15 + 6) . '" customHeight="1">' . $Celdas . '</row>');
+        }
+        $Style = $Style === 5 ? 6 : 5;
     }
 
     $Merge = $TotalColumnas > 1
         ? '<mergeCells count="3"><mergeCell ref="A1:' . $UltimaCol . '1"/><mergeCell ref="A2:' . $UltimaCol . '2"/><mergeCell ref="A3:' . $UltimaCol . '3"/></mergeCells>'
         : '';
-
-    $Sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-        . '<sheetFormatPr defaultRowHeight="15"/>' . $ColXml
-        . '<sheetData>' . $RowsXml . '</sheetData>' . $Merge
-        . '<autoFilter ref="A5:' . $UltimaCol . $UltimaData . '"/>'
+    $Escribir('</sheetData><autoFilter ref="A5:' . $UltimaCol . max($HeaderRow, $R - 1) . '"/>' . $Merge
         . '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
-        . '</worksheet>';
+        . '<pageSetup paperSize="1" orientation="' . ($Horizontal ? 'landscape' : 'portrait') . '" '
+        . ($MuyAncho ? 'scale="90"' : 'fitToWidth="1" fitToHeight="0"') . '/></worksheet>');
+    fflush($Temporal);
 
     $Ahora = gmdate('Y-m-d\TH:i:s\Z');
     $Core = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -168,13 +231,16 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
     $Zip->addFromString('xl/workbook.xml', $Workbook);
     $Zip->addFromString('xl/_rels/workbook.xml.rels', $WorkbookRels);
     $Zip->addFromString('xl/styles.xml', $Styles);
-    $Zip->addFromString('xl/worksheets/sheet1.xml', $Sheet);
+    if (!$Zip->addFile(stream_get_meta_data($Temporal)['uri'], 'xl/worksheets/sheet1.xml')) {
+        throw new RuntimeException('No se pudo incorporar la hoja al libro de Excel.');
+    }
     $Zip->addFromString('docProps/core.xml', $Core);
     $Zip->addFromString('docProps/app.xml', $App);
-    $Zip->close();
+    if (!$Zip->close()) { throw new RuntimeException('No se pudo cerrar el libro de Excel.'); }
+    fclose($Temporal);
 }
 
-function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Columnas, array $Filas, string $Archivo, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
+function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
     $Base = function_exists('SgcePdfArchivoSeguro') ? SgcePdfArchivoSeguro($Archivo) : preg_replace('/[^A-Za-z0-9_-]+/', '_', $Archivo);
     $Tmp = tempnam(sys_get_temp_dir(), 'sgce_xlsx_');
     if ($Tmp === false) { throw new RuntimeException('No se pudo reservar un archivo temporal para Excel.'); }
@@ -187,7 +253,7 @@ function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Column
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header('Content-Disposition: attachment; filename="' . basename((string)$Base) . '.xlsx"');
         header('Content-Length: ' . filesize($Ruta));
-        header('Cache-Control: private, max-age=0, must-revalidate');
+        header('Cache-Control: private, no-store');
         readfile($Ruta);
     } finally {
         @unlink($Ruta);

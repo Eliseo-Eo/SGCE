@@ -38,31 +38,51 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
     foreach ($StmtBuscar->fetchAll(PDO::FETCH_ASSOC) as $FilaCalificacion) {
         $CalificacionesExistentes[(int)$FilaCalificacion['AlumnoId']] = (int)$FilaCalificacion['Id'];
     }
-    $StmtActualizar = $Pdo->prepare("UPDATE Calificaciones SET Calificacion = ? WHERE Id = ?");
-    $StmtInsertar = $Pdo->prepare("INSERT INTO Calificaciones (AlumnoId, AsignacionId, PeriodoId, Calificacion) VALUES (?, ?, ?, ?)");
-    $StmtEliminar = $Pdo->prepare("DELETE FROM Calificaciones WHERE AlumnoId = ? AND AsignacionId = ? AND PeriodoId = ?");
+    $Actualizar = [];
+    $Insertar = [];
+    $Eliminar = [];
     foreach ($Notas as $AlumnoId => $Calificacion) {
         $AlumnoId = (int)$AlumnoId;
         $Calificacion = trim((string)$Calificacion);
         if ($AlumnoId <= 0 || !isset($AlumnosValidos[$AlumnoId])) { continue; }
         if ($Calificacion === '') {
-            $StmtEliminar->execute([$AlumnoId, $AsignacionId, $PeriodoId]);
+            $Eliminar[] = $AlumnoId;
             continue;
         }
-        $CalificacionFloat = SgceCalificacionNormalizar($Pdo, $Calificacion);
-        if ($CalificacionFloat === null) {
+        $Nota = SgceCalificacionNormalizar($Pdo, $Calificacion);
+        if ($Nota === null) {
             $Cfg = SgceCalificacionConfig($Pdo);
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'Calificación "' . $Calificacion . '" fuera del rango permitido (' .
                 $Cfg['Minima'] . ' – ' . $Cfg['Maxima'] . ').'
             );
         }
-        $CalificacionId = $CalificacionesExistentes[$AlumnoId] ?? 0;
-        if ($CalificacionId > 0) {
-            $StmtActualizar->execute([$CalificacionFloat, $CalificacionId]);
-        } else {
-            $StmtInsertar->execute([$AlumnoId, $AsignacionId, $PeriodoId, $CalificacionFloat]);
-        }
+        $Id = $CalificacionesExistentes[$AlumnoId] ?? 0;
+        if ($Id > 0) { $Actualizar[$Id] = $Nota; }
+        else { $Insertar[$AlumnoId] = $Nota; }
+    }
+    foreach (array_chunk($Eliminar, 250) as $Ids) {
+        $Marcadores = implode(',', array_fill(0, count($Ids), '?'));
+        $Stmt = $Pdo->prepare("DELETE FROM Calificaciones
+            WHERE AsignacionId = ? AND PeriodoId = ? AND AlumnoId IN ({$Marcadores})");
+        $Stmt->execute(array_merge([$AsignacionId, $PeriodoId], $Ids));
+    }
+    foreach (array_chunk($Actualizar, 250, true) as $Lote) {
+        $Casos = implode(' ', array_fill(0, count($Lote), 'WHEN ? THEN ?'));
+        $Ids = array_keys($Lote);
+        $Marcadores = implode(',', array_fill(0, count($Lote), '?'));
+        $Parametros = [];
+        foreach ($Lote as $Id => $Nota) { array_push($Parametros, $Id, $Nota); }
+        $Stmt = $Pdo->prepare("UPDATE Calificaciones SET Calificacion = CASE Id {$Casos} ELSE Calificacion END
+            WHERE Id IN ({$Marcadores})");
+        $Stmt->execute(array_merge($Parametros, $Ids));
+    }
+    foreach (array_chunk($Insertar, 250, true) as $Lote) {
+        $Valores = implode(',', array_fill(0, count($Lote), '(?,?,?,?)'));
+        $Parametros = [];
+        foreach ($Lote as $AlumnoId => $Nota) { array_push($Parametros, $AlumnoId, $AsignacionId, $PeriodoId, $Nota); }
+        $Stmt = $Pdo->prepare("INSERT INTO Calificaciones (AlumnoId, AsignacionId, PeriodoId, Calificacion) VALUES {$Valores}");
+        $Stmt->execute($Parametros);
     }
     $StmtLimpiarDuplicados = $Pdo->prepare("\n        DELETE CalDuplicada\n        FROM Calificaciones CalDuplicada\n        INNER JOIN Calificaciones CalBase\n            ON CalBase.AlumnoId = CalDuplicada.AlumnoId\n            AND CalBase.AsignacionId = CalDuplicada.AsignacionId\n            AND CalBase.PeriodoId = CalDuplicada.PeriodoId\n            AND CalBase.Id > CalDuplicada.Id\n        WHERE CalDuplicada.AsignacionId = ?\n        AND CalDuplicada.PeriodoId = ?\n    ");
     $StmtLimpiarDuplicados->execute([$AsignacionId, $PeriodoId]);

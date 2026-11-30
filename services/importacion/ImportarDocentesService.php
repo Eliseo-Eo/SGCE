@@ -28,7 +28,10 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
         $UsuariosArchivo = [];
         $ErroresImportacion = [];
 
+        $TotalFilas = count($Filas);
+        $Leidas = 0;
         foreach ($Filas as $NumeroFila => $Data) {
+            SgcePublicarProgreso('Validando docentes', $Leidas++, $TotalFilas);
             if (EsFilaVacia($Data)) { continue; }
             if (EsEncabezadoDocente($Data)) { $Saltados++; continue; }
 
@@ -72,7 +75,10 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
 
             $Pdo->beginTransaction();
 
+            $Preparados = 0;
+            $TotalDocentes = count($Pendientes);
             foreach ($Pendientes as $Docente) {
+                SgcePublicarProgreso('Guardando docentes', $Preparados++, $TotalDocentes);
                 $UsuarioExistente = $Existentes[$Docente['Username']] ?? null;
                 $PasswordHash = HashPasswordImportacion($HashCache, $Docente['Password']);
 
@@ -104,7 +110,9 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
                 $Insertados++;
             }
 
+            SgcePublicarProgreso('Confirmando cambios en la base de datos…');
             $Pdo->commit();
+            SgcePublicarProgreso('Cambios guardados', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_DOCENTES', 'Usuarios', null, 'DOCENTES IMPORTADOS: ' . $Insertados);
 
         } catch (Exception $E) {

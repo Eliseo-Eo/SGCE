@@ -55,7 +55,7 @@ function SgceRepoAsignacionWhere(PDO $Pdo, array $Filtros, array &$Params): stri
 function SgceRepoAsignacionContar(PDO $Pdo, array $Filtros = []): int {
     $Params = [];
     $Where = SgceRepoAsignacionWhere($Pdo, $Filtros, $Params);
-    $Stmt = $Pdo->prepare("\n        SELECT COUNT(*)\n        FROM Asignaciones Asn\n        INNER JOIN Usuarios U ON U.Id = Asn.MaestroId\n        INNER JOIN Grupos G ON G.Id = Asn.GrupoId AND G.CicloId = Asn.CicloId\n        LEFT JOIN EtapasAcademicas EA ON EA.Id = G.EtapaId\n        WHERE {$Where}\n    ");
+    $Stmt = $Pdo->prepare("\n        SELECT COUNT(*)\n        FROM Asignaciones Asn\n        INNER JOIN Usuarios U ON U.Id = Asn.MaestroId\n        INNER JOIN Grupos G ON G.Id = Asn.GrupoId AND G.CicloId = Asn.CicloId\n        INNER JOIN ProgramasEducativos PE ON PE.Id = G.ProgramaId\n        INNER JOIN CiclosEscolares C ON C.Id = Asn.CicloId\n        LEFT JOIN EtapasAcademicas EA ON EA.Id = G.EtapaId\n        WHERE {$Where}\n    ");
     $Stmt->execute($Params);
     return (int)$Stmt->fetchColumn();
 }
@@ -69,4 +69,3 @@ function SgceRepoAsignacionListar(PDO $Pdo, array $Filtros, int $Limit, int $Off
     $Stmt->execute();
     return $Stmt->fetchAll();
 }
-

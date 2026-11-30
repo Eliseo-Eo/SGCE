@@ -27,7 +27,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <?php endforeach; ?>
                                     </select>
 
-                                    <select name="UsuarioIdFiltro" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect SgceBitacoraSelectUsuario" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar nombre de usuario..." aria-label="Filtrar bitácora por usuario">
+                                    <select name="UsuarioIdFiltro" data-sgce-remote-options="bitacora-usuarios" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect SgceBitacoraSelectUsuario" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar nombre de usuario..." aria-label="Filtrar bitácora por usuario">
                                         <option value="">Usuario</option>
                                         <?php foreach($BitacoraUsuariosFiltro as $UsuarioFiltroItem): ?>
                                             <option value="<?= (int)$UsuarioFiltroItem['Id'] ?>"<?= $SgceSelected($FiltroBitacora['usuario_id'] ?? '', (int)$UsuarioFiltroItem['Id']) ?>><?= htmlspecialchars($UsuarioFiltroItem['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -85,7 +85,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <th>Fecha</th>
                                         <th>Usuario</th>
                                         <th>Rol</th>
-                                        <th>Acción</th>
+                                        <th scope="col" class="SgceBitacoraAccionCol">Acción</th>
                                         <th>Tabla</th>
                                         <th>Registro</th>
                                         <th>Detalle</th>

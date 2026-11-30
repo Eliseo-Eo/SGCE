@@ -62,3 +62,54 @@ function SgceAsistenciaRepoEstadosRegistrados(PDO $Pdo, int $CicloId, int $Asign
     }
     return $Estados;
 }
+
+function SgceAsistenciaRepoPaginaHistorial(
+    PDO $Pdo, int $AlumnoId, int $CicloId, int $GrupoId, string $Desde, string $Hasta,
+    int $Limite, int $Offset, ?array $Cursor = null
+): array {
+    $Limite = max(1, min(100, $Limite));
+    $Offset = $Cursor === null ? max(0, $Offset) : 0;
+    $LimiteRama = $Offset + $Limite;
+    $Invertir = $Cursor['antes'] ?? false;
+    $Orden = $Invertir ? 'ASC' : 'DESC';
+    $Comparar = $Invertir ? '>' : '<';
+    $ParametrosRama = [$AlumnoId, $CicloId, $GrupoId, $Desde, $Hasta];
+    $Buscar = '';
+    if (isset($Cursor['fecha'])) {
+        $Fecha = $Cursor['fecha'];
+        $Asignacion = $Cursor['asignacion'];
+        $Buscar = "AND (Pase.FechaDia {$Comparar} ? OR (Pase.FechaDia = ? AND
+            (Pase.AsignacionId {$Comparar} CAST(? AS UNSIGNED) OR
+            (Pase.AsignacionId = CAST(? AS UNSIGNED) AND Pase.Id {$Comparar} CAST(? AS UNSIGNED)))))";
+        array_push($ParametrosRama, $Fecha, $Fecha, $Asignacion, $Asignacion, $Cursor['id']);
+    }
+
+    $Tablas = ['Asistencias'];
+    if (SgceDbTablaExiste($Pdo, 'AsistenciasArchivo')) { $Tablas[] = 'AsistenciasArchivo'; }
+    $Ramas = [];
+    $Parametros = [];
+    foreach ($Tablas as $Tabla) {
+        $SinCopia = $Tabla === 'AsistenciasArchivo' ? SgceAsistenciaExcluirCopiaArchivada('Pase') : '';
+        $Ramas[] = "(SELECT Pase.Id, Pase.FechaDia, Pase.AsignacionId, Pase.Estado,
+                DATE_FORMAT(Pase.FechaDia, '%d/%m/%Y') AS FechaTexto,
+                Asg.MateriaNombre, U.NombreCompleto AS Maestro
+            FROM {$Tabla} Pase
+            JOIN Asignaciones Asg ON Asg.Id = Pase.AsignacionId AND Asg.CicloId = Pase.CicloId
+            JOIN Usuarios U ON U.Id = Asg.MaestroId
+            WHERE Pase.AlumnoId = ? AND Pase.CicloId = ? AND Asg.GrupoId = ?
+              AND Pase.FechaDia BETWEEN ? AND ? {$Buscar} {$SinCopia}
+            ORDER BY Pase.FechaDia {$Orden}, Pase.AsignacionId {$Orden}, Pase.Id {$Orden}
+            LIMIT {$LimiteRama})";
+        array_push($Parametros, ...$ParametrosRama);
+    }
+    // El orden del cursor permite tomar solo los candidatos necesarios de cada tabla.
+    $Origen = implode(' UNION ALL ', $Ramas);
+    $Salto = $Offset > 0 ? "OFFSET {$Offset}" : '';
+    $Pagina = $Pdo->prepare("SELECT Id, FechaDia, AsignacionId, Estado, FechaTexto, MateriaNombre, Maestro
+        FROM ({$Origen}) AS Historial
+        ORDER BY FechaDia {$Orden}, AsignacionId {$Orden}, Id {$Orden}
+        LIMIT {$Limite} {$Salto}");
+    $Pagina->execute($Parametros);
+    $Filas = $Pagina->fetchAll(PDO::FETCH_ASSOC);
+    return $Invertir ? array_reverse($Filas) : $Filas;
+}

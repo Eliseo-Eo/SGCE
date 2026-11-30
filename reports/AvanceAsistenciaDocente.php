@@ -20,7 +20,7 @@ $DocenteStmt = $Pdo->prepare("SELECT NombreCompleto FROM Usuarios WHERE Id=? AND
 $DocenteStmt->execute([$MaestroId]);
 $Docente = $DocenteStmt->fetchColumn();
 if ($Ciclo === false || $Docente === false) { http_response_code(400); exit('El ciclo o el docente no son válidos.'); }
-$Tabla = SgceAsistenciaTablaParaCiclo($Pdo, $CicloId);
+$Tabla = SgceAsistenciaOrigenLectura($Pdo, $CicloId, Desde: $Desde, Hasta: $Hasta);
 $Stmt = $Pdo->prepare("SELECT A.Id, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, COUNT(DISTINCT S.FechaDia) AS Dias, MAX(S.FechaDia) AS Ultima
     FROM Asignaciones A JOIN Grupos G ON G.Id=A.GrupoId AND G.CicloId=A.CicloId
     LEFT JOIN {$Tabla} S ON S.CicloId=A.CicloId AND S.AsignacionId=A.Id AND S.FechaDia BETWEEN ? AND ?

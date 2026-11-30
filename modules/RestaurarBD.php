@@ -2,6 +2,7 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Progreso.php';
 IniciarSesionSegura();
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
@@ -51,8 +52,7 @@ function MensajeErrorSubidaRest($CodigoError) {
 function RedirectRestaurar($Mensaje, $Tipo = 'success') {
     $_SESSION['MensajeRestaurarBD'] = $Mensaje;
     $_SESSION['TipoRestaurarBD'] = $Tipo;
-    header('Location: RestaurarBD.php');
-    exit;
+    SgceRedirigirOperacion('RestaurarBD.php');
 }
 
 function QTablaRest($Tabla) { return '`' . str_replace('`','``',$Tabla) . '`'; }
@@ -193,8 +193,8 @@ function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $Al
     }
 }
 
-function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias = 250000): void {
-    if (!SgceFirmaArchivoRespaldoValida($RutaArchivo)) {
+function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias = 250000): int {
+    if (!SgceFirmaArchivoRespaldoValida($RutaArchivo, 'SgcePublicarProgreso')) {
         throw new Exception('El archivo no tiene una firma criptográfica SGCE válida para esta instalación.');
     }
 
@@ -220,17 +220,23 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
         }
     };
 
+    $TotalBytes = (int)(fstat($Handle)['size'] ?? 0);
+    SgcePublicarProgreso('Validando el contenido SQL', 0, $TotalBytes);
     while (!feof($Handle)) {
         $Chunk = fread($Handle, 1024 * 1024);
         if ($Chunk === false) { fclose($Handle); throw new Exception('No se pudo leer el respaldo SQL.'); }
-        if ($Chunk !== '') { SgceRestAgregarChunkAParser($Chunk, $Estado, $Validador); }
+        if ($Chunk !== '') {
+            SgceRestAgregarChunkAParser($Chunk, $Estado, $Validador);
+            SgcePublicarProgreso('Validando el contenido SQL', (int)ftell($Handle), $TotalBytes);
+        }
     }
     fclose($Handle);
     $Resto = trim($Estado['Actual']);
     if ($Resto !== '') { $Validador($Resto); }
+    return $Contador;
 }
 
-function ImportarSqlRestArchivo($Pdo, string $RutaArchivo): int {
+function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias): int {
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { throw new Exception('No se pudo abrir el respaldo SQL para importación.'); }
     SgceRestLeerSqlSinFirma($Handle);
@@ -242,12 +248,13 @@ function ImportarSqlRestArchivo($Pdo, string $RutaArchivo): int {
         'MaxSentenciaBytes' => 4 * 1024 * 1024,
     ];
     $Ejecutadas = 0;
-    $Ejecutar = static function (string $Sentencia) use ($Pdo, &$Ejecutadas): void {
+    SgcePublicarProgreso('Ejecutando sentencias SQL', 0, $TotalSentencias);
+    $Ejecutar = static function (string $Sentencia) use ($Pdo, &$Ejecutadas, $TotalSentencias): void {
         if (!SentenciaPermitidaRest($Sentencia)) {
             throw new Exception('El archivo no parece ser un respaldo de SOLO DATOS generado por este sistema. Sentencia no permitida: ' . substr($Sentencia, 0, 60));
         }
         $Pdo->exec($Sentencia);
-        $Ejecutadas++;
+        SgcePublicarProgreso('Ejecutando sentencias SQL', ++$Ejecutadas, $TotalSentencias);
     };
 
     while (!feof($Handle)) {
@@ -317,7 +324,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $Modo = 'fusionar';
         }
         try {
-            SgceRestValidarArchivoSqlSeguro((string)$ArchivoSql['tmp_name']);
+            $TotalSentencias = SgceRestValidarArchivoSqlSeguro((string)$ArchivoSql['tmp_name']);
         } catch (Exception $E) {
             RedirectRestaurar($E->getMessage(), 'danger');
         }
@@ -332,7 +339,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name']);
+            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name'], $TotalSentencias);
+            SgcePublicarProgreso('Confirmando la restauración en la base de datos…');
             GarantizarSesionDespuesRestaurar($Pdo, $UserSession);
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 
@@ -340,6 +348,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $Pdo->commit();
             }
 
+            SgcePublicarProgreso('Restauración confirmada', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_RESPALDO_DATOS', 'BASE_DE_DATOS', null, 'MODO: ' . $Modo . ' | SENTENCIAS: ' . $Ejecutadas);
             RedirectRestaurar('Importación terminada correctamente. Sentencias ejecutadas: ' . $Ejecutadas, 'success');
         } catch (Exception $E) {
@@ -373,8 +382,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="SgceRestoreCardHead"><div class="IconBox"><span class="SgceColorIcon" aria-hidden="true">📤</span></div><div><h4>Exportar respaldos</h4><p>Usa este respaldo para restaurar desde esta misma pantalla. No toca la estructura de la base de datos.</p></div></div>
                 <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><strong>Recomendado:</strong> “Solo datos” es el respaldo correcto para volver a importar desde esta pantalla.</span></div>
                 <div class="d-grid gap-3">
-                    <a id="BtnExportarSoloDatosVerdeMetalico" href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><i class="fa-solid fa-file-export" aria-hidden="true"></i> EXPORTAR SOLO DATOS</a>
-                    <a href="RespaldoCompleto.php" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> RESPALDO COMPLETO ZIP</a>
+                    <a id="BtnExportarSoloDatosVerdeMetalico" data-sgce-descarga href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><i class="fa-solid fa-file-export" aria-hidden="true"></i> EXPORTAR SOLO DATOS</a>
+                    <a data-sgce-descarga href="RespaldoCompleto.php" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> RESPALDO COMPLETO ZIP</a>
                 </div>
                 <div class="SgceRestoreInfo mt-3 mb-0"><i class="fa-solid fa-hard-drive" aria-hidden="true"></i><span>El ZIP completo añade la base de datos y los archivos físicos históricos de <strong>storage/planeaciones</strong>. Es un respaldo de contingencia; conserva también tus copias de seguridad de VM/Hestia.</span></div>
             </div>

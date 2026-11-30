@@ -50,25 +50,32 @@ document.addEventListener('DOMContentLoaded', function(){
                     '</div>' +
                 '</div>' +
             '</div>';
+        Modal.addEventListener('hide.bs.modal', function(Evento) {
+            if (Modal.dataset.sgceOperacionActiva === '1') Evento.preventDefault();
+        });
         document.body.appendChild(Modal);
         return Modal;
     }
 
     function ConfigurarModalDesde(Elemento) {
         var Modal = CrearModalConfirmacion();
+        Modal.dataset.sgceConfirmContext = Elemento.dataset.sgceConfirmContext || '';
+        Modal.querySelector('.SgceOperacionEstado')?.remove();
         var TipoConfirmacion = TextoSeguro(Elemento.dataset.sgceConfirm, 'normal').toLowerCase();
         var EsLogout = TipoConfirmacion === 'logout' || TipoConfirmacion === 'salir' || TipoConfirmacion === 'cerrar-sesion';
         var TiposPeligrosos = ['danger', 'delete', 'remove', 'trash', 'eliminar', 'borrar', 'destroy'];
         var EsPeligroso = TiposPeligrosos.indexOf(TipoConfirmacion) !== -1;
         Modal.classList.toggle('SgceConfirmModalLogout', EsLogout);
+        if (EsLogout) Modal.setAttribute('aria-describedby', 'SgceConfirmDetail');
+        else Modal.removeAttribute('aria-describedby');
         Modal.classList.toggle('SgceConfirmModalDanger', EsPeligroso && !EsLogout);
         Modal.classList.toggle('SgceModal--danger', EsPeligroso && !EsLogout);
         var Registro = Modal.querySelector('.SgceModalRecord');
         var NombreRegistro = TextoSeguro(Elemento.dataset.sgceConfirmRecord, '');
         Registro.hidden = !NombreRegistro;
         Registro.querySelector('strong').textContent = NombreRegistro;
-        Modal.querySelector('.SgceConfirmCancel span').textContent = TextoSeguro(Elemento.dataset.sgceConfirmCancel, 'CANCELAR');
-        var Icono = TextoSeguro(Elemento.dataset.sgceConfirmIcon, Elemento.dataset.sgceConfirm === 'logout' ? 'fa-right-from-bracket' : 'fa-file-import');
+        Modal.querySelector('.SgceConfirmCancel span').textContent = TextoSeguro(Elemento.dataset.sgceConfirmCancel, EsLogout ? 'Cancelar' : 'CANCELAR');
+        var Icono = TextoSeguro(Elemento.dataset.sgceConfirmIcon, EsLogout ? 'fa-right-from-bracket' : 'fa-file-import');
         var Titulo = TextoSeguro(Elemento.dataset.sgceConfirmTitle, 'CONFIRMAR ACCIÓN');
         var Subtitulo = TextoSeguro(Elemento.dataset.sgceConfirmSubtitle, Elemento.dataset.sgceConfirm === 'logout' ? 'SALIDA DEL SISTEMA' : 'IMPORTACIÓN DE DATOS');
         var Mensaje = TextoSeguro(Elemento.dataset.sgceConfirmMessage, '¿DESEAS CONTINUAR?');
@@ -76,14 +83,17 @@ document.addEventListener('DOMContentLoaded', function(){
         var Boton = TextoSeguro(Elemento.dataset.sgceConfirmButton, 'SÍ, CONTINUAR');
 
         Modal.querySelector('.SgceConfirmIcon i').className = 'fa-solid ' + Icono;
-        Modal.querySelector('#SgceConfirmTitle').textContent = Titulo;
-        Modal.querySelector('#SgceConfirmSubtitle').textContent = Subtitulo;
+        Modal.querySelector('#SgceConfirmTitle').textContent = EsLogout ? '¿Cerrar sesión?' : Titulo;
+        Modal.querySelector('#SgceConfirmSubtitle').textContent = EsLogout ? 'Sesión de SGCE' : Subtitulo;
         Modal.querySelector('#SgceConfirmMessage').textContent = Mensaje;
-        Modal.querySelector('#SgceConfirmDetail').textContent = Detalle;
+        Modal.querySelector('#SgceConfirmDetail').textContent = EsLogout ? 'Para volver a entrar a SGCE, inicia sesión de nuevo.' : Detalle;
 
         var BotonAceptar = Modal.querySelector('#SgceConfirmAccept');
         BotonAceptar.disabled = false;
-        BotonAceptar.innerHTML = '<i class="fa-solid fa-check"></i> ' + Boton;
+        var IconoAceptar = document.createElement('i');
+        IconoAceptar.className = EsLogout ? 'fa-solid fa-right-from-bracket' : 'fa-solid fa-check';
+        IconoAceptar.setAttribute('aria-hidden', 'true');
+        BotonAceptar.replaceChildren(IconoAceptar, ' ' + (EsLogout ? 'Cerrar sesión' : Boton));
         BotonAceptar.dataset.loadingText = TextoSeguro(Elemento.dataset.sgceConfirmLoading, 'PROCESANDO...');
 
         return Modal;
@@ -103,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function(){
         ModalElemento.setAttribute('aria-modal', 'true');
         var Cerrada = false;
         function Cerrar() {
-            if (Cerrada) return;
+            if (Cerrada || ModalElemento.dataset.sgceOperacionActiva === '1') return;
             Cerrada = true;
             ModalElemento.classList.remove('show', 'SgceModalFallback');
             ModalElemento.style.display = 'none';
@@ -230,6 +240,9 @@ document.addEventListener('DOMContentLoaded', function(){
         if (!FormularioPendiente) {
             return;
         }
+
+        const ModalElemento = document.getElementById('SgceConfirmModalGlobal');
+        if (window.SgceIniciarImportacion?.(FormularioPendiente, BotonSubmitPendiente, ModalElemento)) return;
 
         FormularioPendiente.dataset.sgceConfirmado = '1';
         AgregarSubmitter(FormularioPendiente, BotonSubmitPendiente);

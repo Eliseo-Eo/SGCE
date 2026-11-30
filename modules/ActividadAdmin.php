@@ -8,11 +8,7 @@ if(!$UserSession){header('Location: index.php');exit;}
 if(!SgcePuedeVerActividad($UserSession)){SgceDenegarAcceso('Solo el administrador puede consultar actividad y rendimiento.');}
 $Desde=trim((string)($_GET['Desde']??date('Y-m-d',strtotime('-29 days'))));
 $Hasta=trim((string)($_GET['Hasta']??date('Y-m-d')));
-$Buscar=trim((string)($_GET['Buscar']??''));
-if((function_exists('mb_strlen')?mb_strlen($Buscar,'UTF-8'):strlen($Buscar))>100){$Buscar=substr($Buscar,0,100);}
-$Datos=SgceActividadAdminDatos($Pdo,$Desde,$Hasta,'');
-$Datos['Buscar']=$Buscar;
-$Datos=SgceActividadPreparar($Datos,$_GET);
+$Datos = SgceActividadAdminDatos($Pdo, $Desde, $Hasta, $_GET);
 $Datos['SerieGrafica']=SgceActividadSerie($Pdo,$Datos['Opciones']['Grafica']);
 $Datos['ResumenServidor']=SgceActividadResumenServidor($Pdo,$Datos['Opciones']['Grafica']);
 $Datos['AlertasServidor']=SgceActividadAlertasServidor($Datos['UltimaMetrica']?:[],$Datos['SerieGrafica']);

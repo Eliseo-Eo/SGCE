@@ -56,9 +56,10 @@ function SgceRepoBitacoraWhere(array $Filtros, array &$Params): string {
     return implode(' AND ', $Where);
 }
 
-function SgceRepoBitacoraContar(PDO $Pdo, array $Filtros = []): int {
+function SgceRepoBitacoraContar(PDO $Pdo, array $Filtros = [], ?int $AntesId = null): int {
     $Params = [];
     $Where = SgceRepoBitacoraWhere($Filtros, $Params);
+    if ($AntesId !== null) { $Where .= ' AND B.Id < ?'; $Params[] = $AntesId; }
     $Stmt = $Pdo->prepare("SELECT COUNT(*) FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id = B.UsuarioId WHERE {$Where}");
     $Stmt->execute($Params);
     return (int)$Stmt->fetchColumn();

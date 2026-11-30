@@ -10,16 +10,18 @@ function SgceLikePrefijoBusqueda($Texto): string { return \Sgce\Support\Search::
 
 function SgceFullTextBusqueda($Texto): string { return \Sgce\Support\Search::booleanFullText($Texto); }
 
+function SgceParametroBusqueda(array $Entrada, string $Nombre): string {
+    $Valor = $Entrada[$Nombre] ?? '';
+    return is_string($Valor) ? mb_substr(trim($Valor), 0, 120, 'UTF-8') : '';
+}
+
+function SgceLikeContieneLiteral(string $Texto): string {
+    return '%' . strtr($Texto, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+}
+
 function SgceBindLimitOffset(PDOStatement $Stmt, int $Inicio, int $Limit, int $Offset): void {
     $Stmt->bindValue($Inicio, max(1, min(200, $Limit)), PDO::PARAM_INT);
     $Stmt->bindValue($Inicio + 1, max(0, $Offset), PDO::PARAM_INT);
-}
-
-function SgceMaestroListarTodosUsuariosParaFiltro(PDO $Pdo): array {
-    try {
-        $Stmt = $Pdo->query("SELECT Id, NombreCompleto, Rol FROM Usuarios ORDER BY NombreCompleto ASC LIMIT 500");
-        return $Stmt->fetchAll();
-    } catch (Throwable $E) { return []; }
 }
 
 function SgceBitacoraAccionesDisponibles(PDO $Pdo): array {
@@ -44,4 +46,21 @@ function SgceMateriaGrupoBasesFiltro(PDO $Pdo, int $CicloId): array {
         uasort($Opciones, static fn($A, $B) => strnatcasecmp((string)$A['Label'], (string)$B['Label']));
         return array_values($Opciones);
     } catch (Throwable $E) { return []; }
+}
+
+function SgceBitacoraUsuariosOpciones(PDO $Pdo, string $Buscar, int $Limite, int $Offset = 0, int $UsuarioId = 0): array {
+    $Where = [];
+    $Parametros = [];
+    if ($UsuarioId > 0) { $Where[] = 'Id = ?'; $Parametros[] = $UsuarioId; }
+    if ($Buscar !== '') {
+        $Where[] = "(NombreCompleto LIKE ? ESCAPE '!' OR Username LIKE ? ESCAPE '!')";
+        $Like = SgceLikeContieneLiteral($Buscar);
+        array_push($Parametros, $Like, $Like);
+    }
+    $Condicion = $Where ? ' WHERE ' . implode(' AND ', $Where) : '';
+    $Stmt = $Pdo->prepare("SELECT Id, NombreCompleto FROM Usuarios{$Condicion} ORDER BY NombreCompleto, Id LIMIT ? OFFSET ?");
+    foreach ($Parametros as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    SgceBindLimitOffset($Stmt, count($Parametros) + 1, $Limite, $Offset);
+    $Stmt->execute();
+    return $Stmt->fetchAll();
 }

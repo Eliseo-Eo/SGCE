@@ -487,8 +487,7 @@ html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones 
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
 }
 
-/* 1.0.227 QA: override explícito por formato para evitar que reglas históricas
-   de identidad cromática puedan imponerse durante hover/focus/active. */
+/* Conserva el contraste de los iconos sobre el fondo activo de cada formato. */
 .SgceReportExportOption.SgceReportExportExcel:hover .SgceReportExportOptionIcon,
 .SgceReportExportOption.SgceReportExportExcel:focus .SgceReportExportOptionIcon,
 .SgceReportExportOption.SgceReportExportExcel:focus-visible .SgceReportExportOptionIcon,

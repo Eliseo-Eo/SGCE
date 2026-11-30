@@ -13,3 +13,8 @@
 - En los selectores de público y en la tabla, identifica Todos en verde, Maestros en azul y Padres en naranja. Usa etiquetas de tamaño uniforme en la tabla y un desplegable de fondo claro con foco y selección visibles.
 - Publicar lleva verde. En las modales, recupera el degradado metálico azul para editar y rojo para eliminar. Centra los botones con Cancelar neutro a la izquierda y la confirmación a la derecha, azul para Guardar cambios en edición y roja para Eliminar.
 Para trabajo visual, lee primero UI-ESTADO.md.
+
+## Panel principal fijado por el usuario
+
+- Conserva el diseño restaurado de **Accesos rápidos** y **Resumen general** en el panel principal. Incluye icono centrado, título y subtítulo en los accesos, seis por fila en escritorio amplio y contador de módulos. El resumen lleva la fecha y el estado del día en la primera tarjeta, a la izquierda de Promedio general, en dos filas de cuatro en escritorio.
+- Cambia estos dos paneles únicamente cuando el usuario lo pida expresamente. Para cualquier otro ajuste en Inicio, delimita los cambios por componente.

@@ -1,40 +1,33 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-$PageSizeAdmin = 20;
+$PageSizeMaestros = 9;
+$PageSizeGrupos = 7;
+$PageSizeExpedientes = 7;
 $PageSizeAlumnos = SgcePageSizeSeguro($_GET['PageSizeAlumnos'] ?? 7, 7, 7, 100);
 $PageSizeMaterias = SgcePageSizeSeguro($_GET['PageSizeMaterias'] ?? 7, 7, 7, 100);
 $PageSizeAsignaciones = SgcePageSizeSeguro($_GET['PageSizeAsignaciones'] ?? 11, 11, 11, 100);
 $PageSizeBitacora = SgcePageSizeSeguro($_GET['PageSizeBitacora'] ?? 10, 10, 10, 100);
-$PagMaestros = SgcePaginaActual('PagMaestros');
-$PagGrupos = SgcePaginaActual('PagGrupos');
-$PagAlumnos = SgcePaginaActual('PagAlumnos');
-$PagMaterias = SgcePaginaActual('PagMaterias');
-$PagAsig = SgcePaginaActual('PagAsig');
-$PagBitacora = SgcePaginaActual('PagBitacora');
-[$OffsetMaestros, $LimitMaestros] = SgceLimitOffset($PagMaestros, $PageSizeAdmin);
-[$OffsetGrupos, $LimitGrupos] = SgceLimitOffset($PagGrupos, $PageSizeAdmin);
-[$OffsetAlumnos, $LimitAlumnos] = SgceLimitOffset($PagAlumnos, $PageSizeAlumnos);
-[$OffsetMaterias, $LimitMaterias] = SgceLimitOffset($PagMaterias, $PageSizeMaterias);
-[$OffsetAsig, $LimitAsig] = SgceLimitOffset($PagAsig, $PageSizeAsignaciones);
-[$OffsetBitacora, $LimitBitacora] = SgceLimitOffset($PagBitacora, $PageSizeBitacora);
+$BuscarMaestros = SgceParametroBusqueda($_GET, 'BuscarMaestros');
+$BuscarExpedientes = SgceParametroBusqueda($_GET, 'BuscarExpedientes');
+$FiltroGrupos = SgceGrupoFiltrosListado($_GET);
 $FiltroAlumnos = SgceRepoAlumnoFiltros($_GET);
-$FiltroMaterias = function_exists('SgceRepoMateriaFiltros') ? SgceRepoMateriaFiltros($_GET) : [];
+$FiltroMaterias = SgceRepoMateriaFiltros($_GET);
 $FiltroAsignaciones = SgceRepoAsignacionFiltros($_GET);
 $FiltroBitacora = SgceRepoBitacoraFiltros($_GET);
 
-$Maestros = [];
 $Grupos = [];
 $MaestrosTabla = [];
 $GruposTabla = [];
+$OpcionesGrupos = [];
 $Alumnos = [];
 $MateriasGrupo = [];
-$MateriasDisponiblesAsignacion = [];
 $Asignaciones = [];
 $AlumnosExpedientes = [];
 $GrupoExpedienteSeleccionado = null;
 $TotalMaestrosTabla = 0;
 $TotalGruposTabla = 0;
+$TotalExpedientesTabla = 0;
 $TotalAlumnosTabla = 0;
 $TotalMateriasTabla = 0;
 $TotalAsignacionesTabla = 0;
@@ -73,52 +66,61 @@ if ($TabActual === 'grupos' && $OfertaActivaId > 0) {
     }
 }
 
-$NecesitaGruposSelect = in_array($TabActual, ['expedientes', 'alumnos', 'materias', 'asignaciones'], true);
-$NecesitaMaestrosSelect = ($TabActual === 'asignaciones');
-
-if ($NecesitaMaestrosSelect) { $Maestros = SgceMaestroListarActivos($Pdo); }
-if ($NecesitaGruposSelect || in_array($TabActual, ['grupos','alumnos','materias','asignaciones'], true)) { $Grupos = SgceGrupoListarActivos($Pdo); }
+$EsPeticionParcialAdmin = isset($TabEsperada);
+if (in_array($TabActual, ['alumnos', 'materias'], true)
+    || (!$EsPeticionParcialAdmin && in_array($TabActual, ['expedientes', 'asignaciones'], true))) {
+    $Grupos = SgceGrupoListarActivos($Pdo);
+}
 
 if ($TabActual === 'maestros') {
-    $MaestrosTabla = SgceMaestroListarActivos($Pdo);
-    $TotalMaestrosTabla = count($MaestrosTabla);
+    $TotalMaestrosTabla = SgceMaestroContarFiltrados($Pdo, $BuscarMaestros);
+    $PagMaestros = SgcePaginaAcotada(SgcePaginaActual('PagMaestros'), $TotalMaestrosTabla, $PageSizeMaestros);
+    [$OffsetMaestros, $LimitMaestros] = SgceLimitOffset($PagMaestros, $PageSizeMaestros);
+    $MaestrosTabla = SgceMaestroPagina($Pdo, $BuscarMaestros, $LimitMaestros, $OffsetMaestros);
 }
 
 if ($TabActual === 'grupos') {
-    // La lista ya se cargó arriba para esta pestaña; reutilizarla evita repetir la consulta.
-    $GruposTabla = $Grupos;
-    $TotalGruposTabla = count($GruposTabla);
+    $TotalGruposTabla = SgceGrupoContarFiltrados($Pdo, $CicloActivoId, $FiltroGrupos);
+    $PagGrupos = SgcePaginaAcotada(SgcePaginaActual('PagGrupos'), $TotalGruposTabla, $PageSizeGrupos);
+    [$OffsetGrupos, $LimitGrupos] = SgceLimitOffset($PagGrupos, $PageSizeGrupos);
+    $GruposTabla = SgceGrupoPagina($Pdo, $CicloActivoId, $FiltroGrupos, $LimitGrupos, $OffsetGrupos);
+    if (!$EsPeticionParcialAdmin) { $OpcionesGrupos = SgceGrupoOpcionesFiltro($Pdo, $CicloActivoId); }
 }
 
 if ($TabActual === 'alumnos') {
-    $Alumnos = SgceAlumnoListarFiltrado($Pdo, $FiltroAlumnos, $LimitAlumnos, $OffsetAlumnos);
     $TotalAlumnosTabla = SgceAlumnoContarFiltrado($Pdo, $FiltroAlumnos);
+    $PagAlumnos = SgcePaginaAcotada(SgcePaginaActual('PagAlumnos'), $TotalAlumnosTabla, $PageSizeAlumnos);
+    [$OffsetAlumnos, $LimitAlumnos] = SgceLimitOffset($PagAlumnos, $PageSizeAlumnos);
+    $Alumnos = SgceAlumnoListarFiltrado($Pdo, $FiltroAlumnos, $LimitAlumnos, $OffsetAlumnos);
 }
 
 if ($TabActual === 'materias') {
-    if (function_exists('SgceMateriaGrupoListarFiltradas')) {
-        $MateriasGrupo = SgceMateriaGrupoListarFiltradas($Pdo, $FiltroMaterias, $LimitMaterias, $OffsetMaterias);
-        $TotalMateriasTabla = SgceMateriaGrupoContarFiltradas($Pdo, $FiltroMaterias);
-    } else {
-        $MateriasGrupo = SgceMateriaGrupoListar($Pdo, $CicloActivoId, true);
-        $TotalMateriasTabla = count($MateriasGrupo);
-    }
+    $TotalMateriasTabla = SgceMateriaGrupoContarFiltradas($Pdo, $FiltroMaterias);
+    $PagMaterias = SgcePaginaAcotada(SgcePaginaActual('PagMaterias'), $TotalMateriasTabla, $PageSizeMaterias);
+    [$OffsetMaterias, $LimitMaterias] = SgceLimitOffset($PagMaterias, $PageSizeMaterias);
+    $MateriasGrupo = SgceMateriaGrupoListarFiltradas($Pdo, $FiltroMaterias, $LimitMaterias, $OffsetMaterias);
 }
 
 if ($TabActual === 'asignaciones') {
-    $MateriasDisponiblesAsignacion = SgceMateriaGrupoListarDisponiblesAsignacion($Pdo, $CicloActivoId);
-    $Asignaciones = SgceAsignacionListarFiltradas($Pdo, $FiltroAsignaciones, $LimitAsig, $OffsetAsig);
     $TotalAsignacionesTabla = SgceAsignacionContarFiltradas($Pdo, $FiltroAsignaciones);
+    $PagAsig = SgcePaginaAcotada(SgcePaginaActual('PagAsig'), $TotalAsignacionesTabla, $PageSizeAsignaciones);
+    [$OffsetAsig, $LimitAsig] = SgceLimitOffset($PagAsig, $PageSizeAsignaciones);
+    $Asignaciones = SgceAsignacionListarFiltradas($Pdo, $FiltroAsignaciones, $LimitAsig, $OffsetAsig);
 }
 
+$ExpedienteGrupoId = 0;
 if ($TabActual === 'expedientes') {
-    $ExpedienteGrupoId = intval($_GET['ExpGrupoId'] ?? 0);
-    if ($ExpedienteGrupoId > 0) {
-        $GrupoExpedienteSeleccionado = SgceGrupoObtenerActivoPorId($Pdo, $ExpedienteGrupoId);
-        if ($GrupoExpedienteSeleccionado) { $AlumnosExpedientes = SgceAlumnoListarActivosPorGrupo($Pdo, $ExpedienteGrupoId); }
-        else { $ExpedienteGrupoId = 0; }
+    $GrupoSolicitado = max(0, (int)($_GET['ExpGrupoId'] ?? 0));
+    if ($GrupoSolicitado > 0) { $GrupoExpedienteSeleccionado = SgceGrupoObtenerActivoPorId($Pdo, $GrupoSolicitado); }
+    if ($GrupoExpedienteSeleccionado) {
+        $ExpedienteGrupoId = $GrupoSolicitado;
+        $FiltroExpedientes = ['grupo_id' => $ExpedienteGrupoId, 'ciclo_id' => $CicloActivoId, 'buscar' => $BuscarExpedientes];
+        $TotalExpedientesTabla = SgceAlumnoContarFiltrado($Pdo, $FiltroExpedientes);
+        $PagExpedientes = SgcePaginaAcotada(SgcePaginaActual('PagExpedientes'), $TotalExpedientesTabla, $PageSizeExpedientes);
+        [$OffsetExpedientes, $LimitExpedientes] = SgceLimitOffset($PagExpedientes, $PageSizeExpedientes);
+        $AlumnosExpedientes = SgceAlumnoListarFiltrado($Pdo, $FiltroExpedientes, $LimitExpedientes, $OffsetExpedientes);
     }
-} else { $ExpedienteGrupoId = 0; }
+}
 
 if ($TabActual === 'inicio') {
     $TotalAlumnosActivos = SgceAlumnoContarActivos($Pdo);
@@ -135,11 +137,19 @@ if ($TabActual === 'inicio') {
 }
 
 if ($TabActual === 'bitacora' && $PuedeVerBitacora) {
+    $PagBitacora = 1;
     try {
-        $BitacoraReciente = SgceReporteBitacoraPaginada($Pdo, $FiltroBitacora, $LimitBitacora, $OffsetBitacora);
         $TotalBitacoraTabla = SgceReporteBitacoraContar($Pdo, $FiltroBitacora);
-        $BitacoraUsuariosFiltro = SgceMaestroListarTodosUsuariosParaFiltro($Pdo);
-        $BitacoraAccionesFiltro = SgceBitacoraAccionesDisponibles($Pdo);
+        $PagBitacora = SgcePaginaAcotada(SgcePaginaActual('PagBitacora'), $TotalBitacoraTabla, $PageSizeBitacora);
+        [$OffsetBitacora, $LimitBitacora] = SgceLimitOffset($PagBitacora, $PageSizeBitacora);
+        $BitacoraReciente = SgceReporteBitacoraPaginada($Pdo, $FiltroBitacora, $LimitBitacora, $OffsetBitacora);
+        if (!$EsPeticionParcialAdmin) {
+            $UsuarioIdFiltro = (int)($FiltroBitacora['usuario_id'] ?? 0);
+            if ($UsuarioIdFiltro > 0) {
+                $BitacoraUsuariosFiltro = SgceBitacoraUsuariosOpciones($Pdo, '', 1, 0, $UsuarioIdFiltro);
+            }
+            $BitacoraAccionesFiltro = SgceBitacoraAccionesDisponibles($Pdo);
+        }
     } catch (Exception $E) {
         $BitacoraReciente = [];
         $TotalBitacoraTabla = 0;

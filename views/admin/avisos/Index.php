@@ -130,8 +130,8 @@
             <input type="hidden" name="AvisoId" value="<?= $AvisoId ?>">
 
             <div class="modal-header AvisoModalHeader SgceModalHeader">
-                <span class="AvisoModalIcono SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-pen-to-square"></i></span>
-                <div class="SgceModalHeading"><span class="SgceModalEyebrow">Avisos y comunicados</span><h2 id="TituloEditarAviso<?= $AvisoId ?>" class="modal-title SgceModalTitle">Editar aviso</h2><span class="SgceModalContext">Actualiza el contenido y público del aviso.</span></div>
+                <span class="AvisoModalIcono SgceModalIcon" aria-hidden="true"><i class="fa-solid fa-bullhorn"></i></span>
+                <div class="SgceModalHeading"><span class="SgceModalEyebrow">Avisos y comunicados</span><h2 id="TituloEditarAviso<?= $AvisoId ?>" class="modal-title SgceModalTitle">Editar aviso</h2><span class="SgceModalContext"><?= HGlobal($A['Titulo']) ?></span></div>
                 <button type="button" class="SgceModalClose" data-bs-dismiss="modal" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
 
@@ -186,7 +186,7 @@
 
             <div class="modal-body AvisoModalBody SgceModalBody">
                 <div id="DetalleEliminarAviso<?= $AvisoId ?>" class="AvisoModalDetalle">
-                    <div class="SgceModalBanner"><i class="fa-solid fa-triangle-exclamation SgceModalBannerIcon" aria-hidden="true"></i><div><strong>Eliminar aviso</strong><p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p></div></div>
+                    <div class="SgceModalBanner"><i class="fa-solid fa-triangle-exclamation SgceModalBannerIcon" aria-hidden="true"></i><p class="AvisoModalAdvertencia">El aviso se borrará permanentemente de la lista y de los comunicados.</p></div>
                     <div class="SgceModalRecord"><i class="fa-solid fa-file-lines" aria-hidden="true"></i><strong class="AvisoModalNombre"><?= HGlobal($A['Titulo']) ?></strong></div>
                 </div>
             </div>

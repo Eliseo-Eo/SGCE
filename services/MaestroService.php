@@ -14,3 +14,32 @@ function SgceMaestroExisteActivo(PDO $Pdo, int $MaestroId): bool {
     $Stmt->execute([$MaestroId]);
     return (int)$Stmt->fetchColumn() > 0;
 }
+
+function SgceMaestroWhereListado(string $Buscar, array &$Parametros): string {
+    $Where = "U.Rol = 'maestro' AND U.Activo = 1";
+    if ($Buscar !== '') {
+        $Where .= " AND (U.NombreCompleto LIKE ? ESCAPE '!' OR U.Username LIKE ? ESCAPE '!')";
+        $Like = SgceLikeContieneLiteral($Buscar);
+        array_push($Parametros, $Like, $Like);
+    }
+    return $Where;
+}
+
+function SgceMaestroContarFiltrados(PDO $Pdo, string $Buscar): int {
+    $Parametros = [];
+    $Where = SgceMaestroWhereListado($Buscar, $Parametros);
+    $Stmt = $Pdo->prepare("SELECT COUNT(*) FROM Usuarios U WHERE {$Where}");
+    $Stmt->execute($Parametros);
+    return (int)$Stmt->fetchColumn();
+}
+
+function SgceMaestroPagina(PDO $Pdo, string $Buscar, int $Limite, int $Offset): array {
+    $Parametros = [];
+    $Where = SgceMaestroWhereListado($Buscar, $Parametros);
+    $Stmt = $Pdo->prepare("SELECT U.Id, U.NombreCompleto, U.Username FROM Usuarios U
+        WHERE {$Where} ORDER BY U.NombreCompleto, U.Id LIMIT ? OFFSET ?");
+    foreach ($Parametros as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    SgceBindLimitOffset($Stmt, count($Parametros) + 1, $Limite, $Offset);
+    $Stmt->execute();
+    return $Stmt->fetchAll();
+}

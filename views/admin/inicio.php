@@ -4,17 +4,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
         <?php if ($TabActual === 'inicio'): ?>
 <div class="tab-pane fade show active SgceActivePane" id="inicio">
             <?php
-                $TarjetasInicio = [
-                    ['MAESTROS ACTIVOS', $TotalMaestrosActivos, 'fa-chalkboard-user', 'var(--SgceVerde)'],
-                    ['GRUPOS ACTIVOS', $TotalGruposActivos, 'fa-users-rectangle', 'var(--SgceAmarillo)'],
-                    ['ALUMNOS ACTIVOS', $TotalAlumnosActivos, 'fa-children', 'var(--SgceAzul)'],
-                    ['ASISTENCIAS HOY', $AsistenciasHoy, 'fa-calendar-check', 'var(--SgceGuinda)'],
-                    ['FALTAS HOY', $FaltasHoy, 'fa-circle-xmark', 'var(--SgceRojo)'],
-                    ['PROMEDIO GENERAL', $PromedioGeneral, 'fa-star', '#7C3AED']
-                ];
-            ?>
-
-            <?php
                 $DashboardFechaHoy = date('d/m/Y');
                 $DashboardCicloNombre = trim((string)($CicloActivo['Nombre'] ?? 'CICLO NO CONFIGURADO'));
                 $DashboardEstadoTexto = 'Sin pases de lista hoy';
@@ -45,6 +34,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <span class="DashboardSectionKicker"><i class="fa-solid fa-grip" aria-hidden="true"></i> Accesos rápidos</span>
                             <h2>Panel principal</h2>
                         </div>
+                        <span class="DashboardMiniBadge"><?= $EsAdmin ? '17 módulos' : '10 módulos' ?></span>
                     </div>
 
                     <div class="DashboardModuleGridPro ModulosRecomendados">
@@ -160,19 +150,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <span class="DashboardMiniBadge DashboardCycleBadge"><?= htmlspecialchars($DashboardCicloNombre, ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
 
-                    <div class="DashboardTodayStrip">
-                        <div class="DashboardTodayIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>
-                        <div class="DashboardTodayText">
-                            <span>Estado del día</span>
-                            <strong><?= htmlspecialchars($DashboardFechaHoy, ENT_QUOTES, 'UTF-8') ?></strong>
-                            <small>Resumen operativo del ciclo activo</small>
-                        </div>
-                        <div class="DashboardStatusPill <?= htmlspecialchars($DashboardEstadoClase, ENT_QUOTES, 'UTF-8') ?>">
-                            <?= htmlspecialchars($DashboardEstadoTexto, ENT_QUOTES, 'UTF-8') ?>
-                        </div>
-                    </div>
-
                     <div class="DashboardKpiGrid">
+                        <article class="DashboardKpiCard DashboardDateCard">
+                            <div class="DashboardKpiIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>
+                            <div class="DashboardKpiValue"><?= htmlspecialchars($DashboardFechaHoy, ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="DashboardKpiLabel">Estado del día</div>
+                            <div class="DashboardKpiHint DashboardDateStatus <?= htmlspecialchars($DashboardEstadoClase, ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($DashboardEstadoTexto, ENT_QUOTES, 'UTF-8') ?>
+                            </div>
+                        </article>
                         <?php foreach($DashboardKpis as $Kpi): ?>
                             <article class="DashboardKpiCard <?= htmlspecialchars($Kpi[3], ENT_QUOTES, 'UTF-8') ?>">
                                 <div class="DashboardKpiIcon"><span class="SgceColorIcon" aria-hidden="true"><?= htmlspecialchars($Kpi[2], ENT_QUOTES, 'UTF-8') ?></span></div>
@@ -227,21 +213,41 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 <tbody>
                                 <?php foreach($AlumnosRiesgo as $R): ?>
                                     <?php
-                                        $ClaseNivelRiesgo = 'bg-warning text-dark';
-                                        if ($R['NivelRiesgo'] === 'ALTO') { $ClaseNivelRiesgo = 'bg-danger'; }
-                                        if ($R['NivelRiesgo'] === 'MEDIO') { $ClaseNivelRiesgo = 'bg-warning text-dark'; }
-                                        if ($R['NivelRiesgo'] === 'BAJO') { $ClaseNivelRiesgo = 'bg-info text-dark'; }
+                                        $TurnoRiesgo = strtoupper(trim((string)$R['Turno']));
+                                        $ClaseTurno = match ($TurnoRiesgo) {
+                                            'MATUTINO' => 'DashboardRiskTag--azul',
+                                            'VESPERTINO' => 'DashboardRiskTag--violeta',
+                                            default => '',
+                                        };
+                                        $PromedioRiesgo = $R['Promedio'];
+                                        $ClasePromedio = match (true) {
+                                            $PromedioRiesgo === null => '',
+                                            (float)$PromedioRiesgo < 7 => 'DashboardRiskTag--rojo',
+                                            (float)$PromedioRiesgo < 9 => 'DashboardRiskTag--naranja',
+                                            default => 'DashboardRiskTag--verde',
+                                        };
+                                        $FaltasRiesgo = (int)$R['Faltas'];
+                                        $RetardosRiesgo = (int)$R['Retardos'];
+                                        // Un conteo alcanza rojo al aportar por sí solo los 10 puntos de riesgo alto.
+                                        $ClaseFaltas = $FaltasRiesgo === 0 ? 'DashboardRiskTag--verde' : ($FaltasRiesgo >= 4 ? 'DashboardRiskTag--rojo' : 'DashboardRiskTag--naranja');
+                                        $ClaseRetardos = $RetardosRiesgo === 0 ? 'DashboardRiskTag--verde' : ($RetardosRiesgo >= 10 ? 'DashboardRiskTag--rojo' : 'DashboardRiskTag--naranja');
+                                        $ClaseNivelRiesgo = match ($R['NivelRiesgo']) {
+                                            'ALTO' => 'DashboardRiskTag--rojo',
+                                            'MEDIO' => 'DashboardRiskTag--naranja',
+                                            'BAJO' => 'DashboardRiskTag--azul',
+                                            default => '',
+                                        };
                                     ?>
                                     <tr>
                                         <td class="fw-bold"><?= htmlspecialchars($R['NombreCompleto']) ?></td>
                                         <td><?= htmlspecialchars($R['Grado'].' '.$R['Grupo']) ?></td>
-                                        <td><span class="badge <?= $R['Turno']==='MATUTINO'?'bg-primary':'bg-warning text-dark' ?>"><?= htmlspecialchars($R['Turno']) ?></span></td>
-                                        <td><span class="badge <?= ($R['Promedio'] !== null && (float)$R['Promedio'] < 7) ? 'bg-danger' : 'bg-success' ?>"><?= $R['Promedio'] !== null ? htmlspecialchars($R['Promedio']) : 'S/C' ?></span></td>
-                                        <td><span class="badge bg-danger"><?= (int)$R['Faltas'] ?></span></td>
-                                        <td><span class="badge bg-warning text-dark"><?= (int)$R['Retardos'] ?></span></td>
-                                        <td><span class="badge <?= $ClaseNivelRiesgo ?>"><?= htmlspecialchars($R['NivelRiesgo']) ?></span></td>
-                                        <td><span class="badge bg-dark"><?= htmlspecialchars($R['MotivoRiesgo'] !== '' ? $R['MotivoRiesgo'] : 'SIN MOTIVO') ?></span></td>
-                                        <td><span class="badge bg-secondary"><?= htmlspecialchars($R['PuntajeRiesgo']) ?></span></td>
+                                        <td><span class="badge DashboardRiskTag <?= $ClaseTurno ?>"><?= htmlspecialchars($R['Turno']) ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClasePromedio ?>"><?= $PromedioRiesgo !== null ? htmlspecialchars($PromedioRiesgo) : 'S/C' ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClaseFaltas ?>"><?= $FaltasRiesgo ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClaseRetardos ?>"><?= $RetardosRiesgo ?></span></td>
+                                        <td><span class="badge DashboardRiskTag <?= $ClaseNivelRiesgo ?>"><?= htmlspecialchars($R['NivelRiesgo']) ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--motivo"><?= htmlspecialchars($R['MotivoRiesgo'] !== '' ? $R['MotivoRiesgo'] : 'SIN MOTIVO') ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--numero"><?= htmlspecialchars($R['PuntajeRiesgo']) ?></span></td>
                                     </tr>
                                 <?php endforeach; ?>
                                 </tbody>

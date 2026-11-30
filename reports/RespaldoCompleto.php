@@ -2,6 +2,7 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Progreso.php';
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
 SgceExigirPermiso($UserSession, 'respaldos', 'Solo el administrador puede generar respaldos completos.');
@@ -23,7 +24,8 @@ if ($TmpSql === false || $TmpZip === false) {
 
 $Zip = null;
 try {
-    if (!SgceCrearRespaldoSql($Pdo, $TmpSql, false)) {
+    SgcePublicarProgreso('Preparando tablas del respaldo…');
+    if (!SgceCrearRespaldoSql($Pdo, $TmpSql, false, 'SgcePublicarProgreso')) {
         throw new RuntimeException('No se pudo generar la copia SQL del sistema.');
     }
 
@@ -34,6 +36,7 @@ try {
 
     $Zip->addFile($TmpSql, 'database/Respaldo_SGCE.sql');
 
+    SgcePublicarProgreso('Recopilando documentos de planeaciones…');
     $BasePlaneaciones = realpath(SgceCarpetaPlaneaciones());
     $Archivos = 0;
     $Bytes = 0;
@@ -77,12 +80,19 @@ try {
     $Zip->addFromString('MANIFEST.json', json_encode($Manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $Zip->addFromString('LEEME_RESTAURACION.txt', "SGCE - RESPALDO COMPLETO DE CONTINGENCIA\n\nIncluye:\n- database/Respaldo_SGCE.sql: estructura + datos de la base.\n- planeaciones/: archivos físicos históricos de planeaciones.\n\nIMPORTANTE:\nLa opción Importar respaldo de datos dentro de SGCE utiliza archivos SOLO DATOS firmados, no este ZIP. Este paquete está pensado para contingencia/archivo externo y debe conservarse junto con los respaldos de tu servidor o VM.\nLos enlaces de activación/recuperación activos no se incluyen.\n");
 
+    SgcePublicarProgreso('Comprimiendo el archivo ZIP…');
+    if (method_exists($Zip, 'registerProgressCallback')) {
+        $Zip->registerProgressCallback(0.01, static function (float $Fraccion): void {
+            SgcePublicarProgreso('Compresión del archivo ZIP', (int)floor($Fraccion * 1000), 1000);
+        });
+    }
     if (!$Zip->close()) { throw new RuntimeException('No se pudo finalizar el respaldo ZIP.'); }
     $Zip = null;
 
     if (!is_file($TmpZip) || filesize($TmpZip) <= 0) { throw new RuntimeException('El respaldo ZIP quedó vacío.'); }
     RegistrarBitacora($Pdo, $UserSession, 'GENERAR_RESPALDO_COMPLETO', 'BASE_DE_DATOS', null, 'RESPALDO ZIP: BD + ' . $Archivos . ' DOCUMENTO(S) DE PLANEACIONES');
 
+    SgcePublicarProgreso('Archivo ZIP generado', 1, 1);
     $Nombre = 'Respaldo_Completo_SGCE_' . date('Ymd_His') . '.zip';
     if (ob_get_length()) { @ob_end_clean(); }
     header('Content-Type: application/zip');

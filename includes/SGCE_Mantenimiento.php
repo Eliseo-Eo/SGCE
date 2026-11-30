@@ -18,48 +18,94 @@ function SgceAsistenciasAsegurarArchivo(PDO $Pdo): void {
     $Pdo->exec("CREATE TABLE IF NOT EXISTS AsistenciasArchivo LIKE Asistencias");
 }
 
-function SgceAsistenciaTablaParaCiclo(PDO $Pdo, int $CicloId): string {
-    if ($CicloId <= 0) { return 'Asistencias'; }
-    static $Cache = [];
-    if (isset($Cache[$CicloId])) { return $Cache[$CicloId]; }
-    try {
-        if (!SgceDbTablaExiste($Pdo, 'AsistenciasArchivo')) { return $Cache[$CicloId] = 'Asistencias'; }
-        $Stmt = $Pdo->prepare('SELECT Activo FROM CiclosEscolares WHERE Id = ? LIMIT 1');
-        $Stmt->execute([$CicloId]);
-        $Activo = $Stmt->fetchColumn();
-        if ($Activo === false || (int)$Activo === 1) { return $Cache[$CicloId] = 'Asistencias'; }
-        $StmtArchivo = $Pdo->prepare('SELECT 1 FROM AsistenciasArchivo WHERE CicloId = ? LIMIT 1');
-        $StmtArchivo->execute([$CicloId]);
-        return $Cache[$CicloId] = ($StmtArchivo->fetchColumn() ? 'AsistenciasArchivo' : 'Asistencias');
-    } catch (Throwable $E) {
-        return $Cache[$CicloId] = 'Asistencias';
+function SgceAsistenciaExcluirCopiaArchivada(string $Alias): string {
+    return "AND NOT EXISTS (
+        SELECT 1 FROM Asistencias Duplicada
+        WHERE Duplicada.CicloId = {$Alias}.CicloId AND Duplicada.AsignacionId = {$Alias}.AsignacionId
+          AND Duplicada.AlumnoId = {$Alias}.AlumnoId AND Duplicada.FechaDia = {$Alias}.FechaDia
+    )";
+}
+
+function SgceAsistenciaOrigenLectura(
+    PDO $Pdo,
+    int $CicloId,
+    int $AlumnoId = 0,
+    int $AsignacionId = 0,
+    ?string $Desde = null,
+    ?string $Hasta = null,
+    bool $Hoy = false
+): string {
+    if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'AsistenciasArchivo')) { return 'Asistencias'; }
+
+    // Acota las dos ramas antes de unirlas para no materializar el histórico completo.
+    $Filtros = ['CicloId = ' . $CicloId];
+    if ($AlumnoId > 0) { $Filtros[] = 'AlumnoId = ' . $AlumnoId; }
+    if ($AsignacionId > 0) { $Filtros[] = 'AsignacionId = ' . $AsignacionId; }
+    if ($Hoy) {
+        $Filtros[] = 'FechaDia = CURDATE()';
+    } elseif ($Desde !== null && $Hasta !== null && SgceFechaYmdValida($Desde) && SgceFechaYmdValida($Hasta)) {
+        $Filtros[] = 'FechaDia BETWEEN ' . $Pdo->quote($Desde) . ' AND ' . $Pdo->quote($Hasta);
     }
+    $Activas = implode(' AND Viva.', $Filtros);
+    $Archivadas = implode(' AND Hist.', $Filtros);
+    $ExcluirCopia = SgceAsistenciaExcluirCopiaArchivada('Hist');
+    return "(
+        SELECT Viva.Id, Viva.CicloId, Viva.AsignacionId, Viva.AlumnoId, Viva.FechaDia, Viva.Estado
+        FROM Asistencias Viva
+        WHERE Viva.{$Activas}
+        UNION ALL
+        SELECT Hist.Id, Hist.CicloId, Hist.AsignacionId, Hist.AlumnoId, Hist.FechaDia, Hist.Estado
+        FROM AsistenciasArchivo Hist
+        WHERE Hist.{$Archivadas}
+          {$ExcluirCopia}
+    )";
 }
 
 function SgceAsistenciasArchivarCiclosCerrados(PDO $Pdo, int $Lote = 5000): int {
     $Lote = max(100, min(50000, $Lote));
     if (!SgceDbTablaExiste($Pdo, 'Asistencias')) { return 0; }
     SgceAsistenciasAsegurarArchivo($Pdo);
-    $Pdo->exec("INSERT IGNORE INTO AsistenciasArchivo
-        (Id, CicloId, AsignacionId, AlumnoId, Fecha, Estado, FechaRegistro)
-        SELECT Asi.Id, Asi.CicloId, Asi.AsignacionId, Asi.AlumnoId, Asi.Fecha, Asi.Estado, Asi.FechaRegistro
-        FROM Asistencias Asi
-        INNER JOIN CiclosEscolares C ON C.Id = Asi.CicloId AND C.Activo = 0
-        ORDER BY Asi.CicloId ASC, Asi.Id ASC
-        LIMIT {$Lote}");
-    $Copiados = (int)$Pdo->query('SELECT ROW_COUNT()')->fetchColumn();
-    $Pdo->exec("DELETE FROM Asistencias
-        WHERE Id IN (
-            SELECT Id FROM (
-                SELECT Asi.Id
-                FROM Asistencias Asi
-                INNER JOIN CiclosEscolares C ON C.Id = Asi.CicloId AND C.Activo = 0
-                INNER JOIN AsistenciasArchivo AA ON AA.Id = Asi.Id
-                ORDER BY Asi.CicloId ASC, Asi.Id ASC
-                LIMIT {$Lote}
-            ) SgceAsistenciasArchivadas
-        )");
-    return $Copiados;
+    $Pdo->beginTransaction();
+    try {
+        $Pdo->exec("INSERT IGNORE INTO AsistenciasArchivo
+            (Id, CicloId, AsignacionId, AlumnoId, Fecha, Estado, FechaRegistro)
+            SELECT Asi.Id, Asi.CicloId, Asi.AsignacionId, Asi.AlumnoId, Asi.Fecha, Asi.Estado, Asi.FechaRegistro
+            FROM Asistencias Asi
+            INNER JOIN CiclosEscolares C ON C.Id = Asi.CicloId AND C.Activo = 0
+            WHERE NOT EXISTS (
+                SELECT 1 FROM AsistenciasArchivo Otra
+                WHERE Otra.Id = Asi.Id AND (
+                    Otra.CicloId <> Asi.CicloId OR Otra.AsignacionId <> Asi.AsignacionId
+                    OR Otra.AlumnoId <> Asi.AlumnoId OR Otra.Fecha <> Asi.Fecha
+                    OR Otra.Estado <> Asi.Estado OR Otra.FechaRegistro <> Asi.FechaRegistro
+                )
+            ) AND NOT EXISTS (
+                SELECT 1 FROM AsistenciasArchivo Otra
+                WHERE Otra.CicloId = Asi.CicloId AND Otra.AsignacionId = Asi.AsignacionId
+                  AND Otra.AlumnoId = Asi.AlumnoId AND Otra.FechaDia = Asi.FechaDia AND Otra.Id <> Asi.Id
+            )
+            ORDER BY Asi.CicloId ASC, Asi.Id ASC
+            LIMIT {$Lote}");
+        $Movidas = $Pdo->exec("DELETE FROM Asistencias
+            WHERE Id IN (
+                SELECT Id FROM (
+                    SELECT Asi.Id
+                    FROM Asistencias Asi
+                    INNER JOIN CiclosEscolares C ON C.Id = Asi.CicloId AND C.Activo = 0
+                    INNER JOIN AsistenciasArchivo Copia ON Copia.Id = Asi.Id
+                        AND Copia.CicloId = Asi.CicloId AND Copia.AsignacionId = Asi.AsignacionId
+                        AND Copia.AlumnoId = Asi.AlumnoId AND Copia.Fecha = Asi.Fecha
+                        AND Copia.Estado = Asi.Estado AND Copia.FechaRegistro = Asi.FechaRegistro
+                    ORDER BY Asi.CicloId ASC, Asi.Id ASC
+                    LIMIT {$Lote}
+                ) SgceAsistenciasArchivadas
+            )");
+        $Pdo->commit();
+        return (int)$Movidas;
+    } catch (Throwable $Error) {
+        if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+        throw $Error;
+    }
 }
 
 

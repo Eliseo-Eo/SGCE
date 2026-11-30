@@ -44,7 +44,10 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
         try {
             $Pdo->beginTransaction();
 
+            $TotalFilas = count($Filas);
+            $Leidas = 0;
             foreach ($Filas as $NumeroFila => $Data) {
+                SgcePublicarProgreso('Procesando filas de grupos', $Leidas++, $TotalFilas);
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
 
                 if (EsFilaVacia($Data)) { continue; }
@@ -94,7 +97,9 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
                 else { $Insertados++; }
             }
 
+            SgcePublicarProgreso('Confirmando cambios en la base de datos…');
             $Pdo->commit();
+            SgcePublicarProgreso('Cambios guardados', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_GRUPOS', 'Grupos', null, 'GRUPOS IMPORTADOS: ' . $Insertados);
 
         } catch (Exception $E) {

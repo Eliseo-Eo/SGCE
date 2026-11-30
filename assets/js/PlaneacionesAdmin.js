@@ -6,13 +6,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!Menu || !Boton) return;
         function Posicionar() {
             var Rect = Boton.getBoundingClientRect();
-            var Ancho = Math.min(220, window.innerWidth - 24);
-            var Izquierda = Math.max(12, Math.min(Rect.right - Ancho, window.innerWidth - Ancho - 12));
+            var Ancho = Math.min(Math.max(164, Rect.width), window.innerWidth - 24);
+            Menu.style.width = Ancho + 'px';
+            var Izquierda = Math.max(12, Math.min(Rect.left, window.innerWidth - Ancho - 12));
             var Arriba = Rect.bottom + 6;
             if (Arriba + Menu.offsetHeight > window.innerHeight - 12 && Rect.top - Menu.offsetHeight - 6 >= 12) Arriba = Rect.top - Menu.offsetHeight - 6;
             Menu.style.left = Math.round(Izquierda) + 'px';
             Menu.style.top = Math.round(Arriba) + 'px';
-            Menu.style.width = Ancho + 'px';
         }
         function Cerrar() {
             if (MenuAbierto !== Cerrar) return;
@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
             Boton.setAttribute('aria-expanded', 'true');
             MenuAbierto = Cerrar;
             Posicionar();
+            Menu.querySelector('a, button')?.focus({preventScroll: true});
             window.addEventListener('resize', Posicionar);
             window.addEventListener('scroll', Posicionar, true);
         });
@@ -40,7 +41,20 @@ document.addEventListener('DOMContentLoaded', function () {
             else if (MenuAbierto === Cerrar && Menu.contains(Evento.target)) Cerrar();
         });
         document.addEventListener('keydown', function (Evento) {
-            if (Evento.key === 'Escape' && MenuAbierto === Cerrar) { Cerrar(); Boton.focus(); }
+            if (MenuAbierto !== Cerrar) return;
+            if (Evento.key === 'Escape') {
+                Evento.preventDefault();
+                Cerrar();
+                Boton.focus();
+            } else if (Evento.key === 'Tab' && Menu.contains(document.activeElement)) {
+                const Acciones = Array.from(Menu.querySelectorAll('a[href], button:not(:disabled)'));
+                const Borde = Evento.shiftKey ? Acciones[0] : Acciones[Acciones.length - 1];
+                if (document.activeElement === Borde) {
+                    Cerrar();
+                    Boton.focus({preventScroll: true});
+                    if (Evento.shiftKey) Evento.preventDefault();
+                }
+            }
         });
     });
 

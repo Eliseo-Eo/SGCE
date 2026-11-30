@@ -52,8 +52,6 @@ if (SgceTieneRol($UserSession, ['maestro']) && (int)$UserSession['Id'] !== (int)
 
 $Alumnos = SgceAsistenciaObtenerAlumnos($Pdo, (int)$InfoClase['GrupoId'], $CicloClaseId);
 $YaSeRegistro = SgceAsistenciaExisteFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
-$ConductaPaseLista = SgceConductaPaseListaPorFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
     RequerirCsrfPost();
     $UrlError = 'Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'Error' => 1]);
@@ -79,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
     }
 }
 
+$ConductaPaseLista = SgceConductaPaseListaPorFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
 $EstadosRegistrados = SgceAsistenciaEstadosRegistrados($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
 $ResumenAsistencia = SgceAsistenciaResumenAlumnos($Alumnos, $EstadosRegistrados);
 $Mensaje = '';

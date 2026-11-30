@@ -2,6 +2,7 @@
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Progreso.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Importacion.php';
 require_once dirname(__DIR__) . '/services/importacion/ImportarAlumnosService.php';
 require_once dirname(__DIR__) . '/services/importacion/ImportarGruposService.php';
@@ -27,8 +28,7 @@ function RedirectAdminImportar($Tab, $Mensaje, $EsError = false): void {
     if ($EsError) {
         $_SESSION['MensajeTipo'] = 'danger';
     }
-    header('Location: Admin.php?Tab=' . urlencode(SgceTabAdminPermitida($Tab, $UserSession)));
-    exit;
+    SgceRedirigirOperacion('Admin.php?Tab=' . urlencode(SgceTabAdminPermitida($Tab, $UserSession)));
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+SgcePublicarProgreso('Leyendo el archivo en el servidor…');
 $Tab = SgceTabAdminPermitida($_POST['Tab'] ?? 'maestros', $UserSession);
 $CicloActivoImportacion = SgceCicloActivo($Pdo);
 $CicloActivoImportacionId = (int)($CicloActivoImportacion['Id'] ?? 0);

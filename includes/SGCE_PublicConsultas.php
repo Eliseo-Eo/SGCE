@@ -233,8 +233,9 @@ function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInici
         $StmtTotalMaterias->execute([$CicloId, (int)$GrupoId]);
         $TotalMaterias = (int)$StmtTotalMaterias->fetchColumn();
 
+        $OrigenAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloId, AlumnoId: (int)$AlumnoId, Desde: $FechaInicio, Hasta: $FechaFin);
         $SqlBaseAsistencia = "
-            FROM Asistencias Asis
+            FROM {$OrigenAsistencia} Asis
             INNER JOIN Asignaciones Asg ON Asg.Id = Asis.AsignacionId AND Asg.CicloId = Asis.CicloId
             INNER JOIN Usuarios U ON U.Id = Asg.MaestroId
             INNER JOIN AlumnoInscripciones AI ON AI.AlumnoId = Asis.AlumnoId AND AI.CicloId = Asis.CicloId AND AI.GrupoId = Asg.GrupoId

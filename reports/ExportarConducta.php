@@ -13,16 +13,19 @@ if (!SgcePuedeGestionarConducta($UserSession)) { SgceDenegarAcceso('No tienes pe
 $CicloActivo = SgceCicloActivo($Pdo);
 $CicloId = (int)($CicloActivo['Id'] ?? 0);
 $Filtro = SgceConductaFiltros($_GET);
-if (($Filtro['FechaInicio'] ?? '') > ($Filtro['FechaFin'] ?? '')) {
+if (!empty($Filtro['FechaInicio']) && !empty($Filtro['FechaFin']) && $Filtro['FechaInicio'] > $Filtro['FechaFin']) {
     [$Filtro['FechaInicio'], $Filtro['FechaFin']] = [$Filtro['FechaFin'], $Filtro['FechaInicio']];
 }
 $Registros = [];
-$OffsetExport = 0;
+$Cursor = null;
 do {
-    $LoteExport = SgceConductaListar($Pdo, $CicloId, $Filtro, 100, $OffsetExport);
-    foreach ($LoteExport as $RegistroExport) { $Registros[] = $RegistroExport; }
-    $OffsetExport += count($LoteExport);
-} while (count($LoteExport) === 100);
+    $Lote = SgceConductaListar($Pdo, $CicloId, $Filtro, 100, 0, $Cursor);
+    foreach ($Lote as $Registro) { $Registros[] = $Registro; }
+    if ($Lote) {
+        $Ultimo = $Lote[count($Lote) - 1];
+        $Cursor = ['antes' => false, 'fecha' => $Ultimo['FechaIncidente'], 'id' => $Ultimo['Id']];
+    }
+} while (count($Lote) === 100);
 $Filas = [];
 foreach ($Registros as $R) {
     $Filas[] = [
@@ -35,11 +38,8 @@ foreach ($Registros as $R) {
         $R['MotivoCorto'] ?? '',
     ];
 }
-RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_CONDUCTA', 'ConductaRegistros', null, 'PDF DE CONDUCTA Y DISCIPLINA EXPORTADO');
-$Subtitulo = 'Ciclo: ' . ($CicloActivo['Nombre'] ?? '') . ' | Rango: ' . ($Filtro['FechaInicio'] ?? '') . ' al ' . ($Filtro['FechaFin'] ?? '') . ' | Registros: ' . count($Filas);
-if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
-    $ColumnasExport = [];
-    foreach (['Fecha','Alumno','Grupo','Materia/Origen','Severidad','Estado','Motivo'] as $Indice=>$Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
-    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Reporte de conducta y disciplina', $Subtitulo, $ColumnasExport, $Filas, 'Conducta_Disciplina_' . date('Ymd_His'));
-}
-SgcePdfRespuestaTabla($Pdo, 'Reporte de conducta y disciplina', $Subtitulo, ['Fecha','Alumno','Grupo','Materia/Origen','Severidad','Estado','Motivo'], $Filas, 'Conducta_Disciplina_' . date('Ymd_His'), 'L', [55, 155, 70, 110, 70, 80, 190]);
+$Subtitulo = 'Ciclo: ' . ($CicloActivo['Nombre'] ?? '') . ' | Rango: ' . ($Filtro['FechaInicio'] ?? '')
+    . ' al ' . ($Filtro['FechaFin'] ?? '') . ' | Registros: ' . count($Filas);
+SgceReportePosicional($Pdo, $UserSession, SgceReporteFormato($_GET['Formato'] ?? 'Pdf'), 'Reporte de conducta y disciplina', $Subtitulo,
+    ['Fecha','Alumno','Grupo','Materia/Origen','Severidad','Estado','Motivo'], $Filas,
+    'Conducta_Disciplina_' . date('Ymd_His'), 'L', [55, 155, 70, 110, 70, 80, 190]);

@@ -53,7 +53,10 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
         try {
             $Pdo->beginTransaction();
 
+            $TotalFilas = count($Filas);
+            $Leidas = 0;
             foreach ($Filas as $NumeroFila => $Data) {
+                SgcePublicarProgreso('Procesando filas de materias', $Leidas++, $TotalFilas);
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
                 if (EsFilaVacia($Data)) { continue; }
                 if (EsEncabezadoMateriaGrupo($Data)) { $Saltados++; continue; }
@@ -104,7 +107,9 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
                 }
             }
 
+            SgcePublicarProgreso('Confirmando cambios en la base de datos…');
             $Pdo->commit();
+            SgcePublicarProgreso('Cambios guardados', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_MATERIAS_GRUPO', 'MateriasGrupo', null, 'MATERIAS DE GRUPO IMPORTADAS: ' . $Insertados);
         } catch (Exception $E) {
             if ($Pdo->inTransaction()) { $Pdo->rollBack(); }

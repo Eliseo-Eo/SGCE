@@ -55,11 +55,6 @@ function SgcePeriodoInfo($Pdo, $PeriodoId, int $OfertaId = 0) {
     return $Stmt->fetch() ?: null;
 }
 
-function SgceValidarParcial($Orden) {
-    $Orden = (int)$Orden;
-    return $Orden >= 1 && $Orden <= 12;
-}
-
 
 
 function SgcePromedioAcademico(array $Calificaciones, int $Precision = 2): ?float {

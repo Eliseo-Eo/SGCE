@@ -7,11 +7,31 @@ function SgceConductaRepoFechaSegura($Valor, string $Default): string {
     return SgceFechaYmdValida($Valor) ? $Valor : $Default;
 }
 
-function SgceConductaRepoAlumnosActivos(PDO $Pdo, int $CicloId = 0): array {
+function SgceConductaRepoAlumnosActivos(PDO $Pdo, int $CicloId = 0, string $Buscar = '', int $GrupoId = 0, int $AlumnoId = 0, ?int $Limite = null, int $Offset = 0): array {
     if ($CicloId <= 0) { $Ciclo = SgceCicloActivo($Pdo); $CicloId = (int)($Ciclo['Id'] ?? 0); }
     if ($CicloId <= 0) { return []; }
-    $Stmt = $Pdo->prepare("\n        SELECT Al.Id, Al.NombreCompleto, AI.GrupoId, G.Grado, G.Grupo, G.Turno\n        FROM AlumnoInscripciones AI\n        INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1\n        INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId AND G.Activo = 1\n        WHERE AI.CicloId = ? AND AI.Estado = 'INSCRITO'\n        ORDER BY G.Turno ASC, CAST(G.Grado AS UNSIGNED) ASC, G.Grado ASC, G.Grupo ASC, Al.NombreCompleto ASC\n    ");
-    $Stmt->execute([$CicloId]);
+    $Filtros = ["AI.CicloId = ?", "AI.Estado = 'INSCRITO'"];
+    $Parametros = [$CicloId];
+    if ($GrupoId > 0) { $Filtros[] = 'AI.GrupoId = ?'; $Parametros[] = $GrupoId; }
+    if ($AlumnoId > 0) { $Filtros[] = 'Al.Id = ?'; $Parametros[] = $AlumnoId; }
+    if ($Buscar !== '') {
+        $Filtros[] = "(CONCAT_WS(' ', Al.NombreCompleto, G.Grado, G.Grupo, G.Turno) LIKE ? ESCAPE '!'
+            OR CONCAT(G.Grado, G.Grupo) LIKE ? ESCAPE '!' OR Al.Matricula LIKE ? ESCAPE '!')";
+        $Like = SgceLikeContieneLiteral($Buscar);
+        array_push($Parametros, $Like, $Like, $Like);
+    }
+    $Where = implode(' AND ', $Filtros);
+    $Sql = "SELECT Al.Id, Al.NombreCompleto, AI.GrupoId, G.Grado, G.Grupo, G.Turno
+        FROM AlumnoInscripciones AI
+        INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
+        INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId AND G.Activo = 1
+        WHERE {$Where}
+        ORDER BY Al.NombreCompleto, Al.Id";
+    if ($Limite !== null) { $Sql .= ' LIMIT ? OFFSET ?'; }
+    $Stmt = $Pdo->prepare($Sql);
+    foreach ($Parametros as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    if ($Limite !== null) { SgceBindLimitOffset($Stmt, count($Parametros) + 1, $Limite, $Offset); }
+    $Stmt->execute();
     return $Stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
@@ -43,14 +63,26 @@ function SgceConductaRepoResumenAlumno(PDO $Pdo, int $AlumnoId, int $CicloId): a
     return $Base;
 }
 
-function SgceConductaRepoHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0): array {
+function SgceConductaRepoCursorSql(?array $Cursor, array &$Params): string {
+    if (!isset($Cursor['fecha'])) { return ''; }
+    $Comparar = $Cursor['antes'] ? '>' : '<';
+    array_push($Params, $Cursor['fecha'], $Cursor['fecha'], $Cursor['id']);
+    return " AND (CR.FechaIncidente {$Comparar} ? OR (CR.FechaIncidente = ? AND CR.Id {$Comparar} CAST(? AS UNSIGNED)))";
+}
+
+function SgceConductaRepoHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0, ?array $Cursor = null): array {
     if ($AlumnoId <= 0 || $CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return []; }
     $Limite = max(1, min(300, $Limite));
-    $Desplazamiento = max(0, $Desplazamiento);
+    $Desplazamiento = $Cursor === null ? max(0, $Desplazamiento) : 0;
+    $Params = [$AlumnoId, $CicloId];
+    $Buscar = SgceConductaRepoCursorSql($Cursor, $Params);
+    $Invertir = $Cursor['antes'] ?? false;
+    $Orden = $Invertir ? 'ASC' : 'DESC';
     $WherePadre = $SoloPadre ? " AND CR.VisiblePadre = 1 AND CR.Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')" : '';
-    $Stmt = $Pdo->prepare("\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE CR.AlumnoId = ? AND CR.CicloId = ? AND CR.Estado <> 'CANCELADO' {$WherePadre}\n        ORDER BY CR.FechaIncidente DESC, CR.Id DESC\n        LIMIT {$Limite} OFFSET {$Desplazamiento}\n    ");
-    $Stmt->execute([$AlumnoId, $CicloId]);
-    return $Stmt->fetchAll(PDO::FETCH_ASSOC);
+    $Stmt = $Pdo->prepare("\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE CR.AlumnoId = ? AND CR.CicloId = ? AND CR.Estado <> 'CANCELADO' {$WherePadre}{$Buscar}\n        ORDER BY CR.FechaIncidente {$Orden}, CR.Id {$Orden}\n        LIMIT {$Limite} OFFSET {$Desplazamiento}\n    ");
+    $Stmt->execute($Params);
+    $Filas = $Stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $Invertir ? array_reverse($Filas) : $Filas;
 }
 
 function SgceConductaRepoFiltros(array $Origen): array {
@@ -82,20 +114,24 @@ function SgceConductaRepoSqlFiltro(array $Filtro, int $CicloId, array &$Params):
     return implode(' AND ', $Where);
 }
 
-function SgceConductaRepoListar(PDO $Pdo, int $CicloId, array $Filtro, int $Limite, int $Offset): array {
+function SgceConductaRepoListar(PDO $Pdo, int $CicloId, array $Filtro, int $Limite, int $Offset, ?array $Cursor = null): array {
     if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return []; }
     $Limite = max(1, min(100, $Limite));
-    $Offset = max(0, $Offset);
+    $Offset = $Cursor === null ? max(0, $Offset) : 0;
     $Params = [];
     $Where = SgceConductaRepoSqlFiltro($Filtro, $CicloId, $Params);
-    $Sql = "\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE {$Where}\n        ORDER BY CR.FechaIncidente DESC, CR.Id DESC\n        LIMIT ? OFFSET ?\n    ";
+    $Where .= SgceConductaRepoCursorSql($Cursor, $Params);
+    $Invertir = $Cursor['antes'] ?? false;
+    $Orden = $Invertir ? 'ASC' : 'DESC';
+    $Sql = "\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Al.NombreCompleto AS AlumnoNombre,\n               G.Grado, G.Grupo, G.Turno,\n               Asg.MateriaNombre,\n               Reporta.NombreCompleto AS ReportaNombre,\n               Revisa.NombreCompleto AS RevisaNombre\n        FROM ConductaRegistros CR\n        INNER JOIN Alumnos Al ON Al.Id = CR.AlumnoId\n        INNER JOIN Grupos G ON G.Id = CR.GrupoId\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios Reporta ON Reporta.Id = CR.ReportaUsuarioId\n        LEFT JOIN Usuarios Revisa ON Revisa.Id = CR.RevisaUsuarioId\n        WHERE {$Where}\n        ORDER BY CR.FechaIncidente {$Orden}, CR.Id {$Orden}\n        LIMIT ? OFFSET ?\n    ";
     $Stmt = $Pdo->prepare($Sql);
     $I = 1;
     foreach ($Params as $Valor) { $Stmt->bindValue($I++, $Valor); }
     $Stmt->bindValue($I++, $Limite, PDO::PARAM_INT);
     $Stmt->bindValue($I, $Offset, PDO::PARAM_INT);
     $Stmt->execute();
-    return $Stmt->fetchAll(PDO::FETCH_ASSOC);
+    $Filas = $Stmt->fetchAll(PDO::FETCH_ASSOC);
+    return $Invertir ? array_reverse($Filas) : $Filas;
 }
 
 function SgceConductaRepoContar(PDO $Pdo, int $CicloId, array $Filtro): int {

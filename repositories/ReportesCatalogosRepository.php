@@ -2,41 +2,30 @@
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 function SgceRepoReporteDocentes(PDO $Pdo, array $Entrada): array {
-    $Buscar = trim((string)($Entrada['BuscarMaestros'] ?? ''));
-    $Where = ["U.Rol='maestro'", 'U.Activo=1'];
     $Params = [];
-    if ($Buscar !== '') {
-        $Where[] = '(U.NombreCompleto LIKE ? OR U.Username LIKE ?)';
-        $Like = '%' . $Buscar . '%'; $Params[] = $Like; $Params[] = $Like;
-    }
+    $Where = SgceMaestroWhereListado(SgceParametroBusqueda($Entrada, 'BuscarMaestros'), $Params);
     $Ciclo = SgceCicloActivo($Pdo); $CicloId=(int)($Ciclo['Id']??0);
     $Sql = "SELECT U.Id, U.NombreCompleto, U.Username,
                    COUNT(A.Id) AS Asignaciones,
                    COALESCE(SUM(A.HorasSemana),0) AS HorasSemana
             FROM Usuarios U
             LEFT JOIN Asignaciones A ON A.MaestroId=U.Id AND A.Activo=1 AND (?=0 OR A.CicloId=?)
-            WHERE " . implode(' AND ', $Where) . "
+            WHERE {$Where}
             GROUP BY U.Id, U.NombreCompleto, U.Username
-            ORDER BY U.NombreCompleto";
+            ORDER BY U.NombreCompleto, U.Id";
     $Stmt=$Pdo->prepare($Sql); $Stmt->execute(array_merge([$CicloId,$CicloId],$Params)); return $Stmt->fetchAll();
 }
 
 function SgceRepoReporteGrupos(PDO $Pdo, array $Entrada): array {
     $Ciclo = SgceCicloActivo($Pdo); $CicloId=(int)($Entrada['CicloIdFiltro']??($Ciclo['Id']??0));
-    $Buscar=trim((string)($Entrada['BuscarGrupos']??'')); $Etapa=max(0,(int)($Entrada['EtapaFiltro']??0));
-    $Grupo=SgceNormalizarGrupo($Entrada['GrupoFiltro']??''); $Turno=SgceNormalizarTurno($Entrada['TurnoFiltro']??'');
-    $Where=['G.Activo=1']; $Params=[];
-    if($CicloId>0){$Where[]='G.CicloId=?';$Params[]=$CicloId;}
-    if($Buscar!==''){ $Where[]='(G.Grado LIKE ? OR G.Grupo LIKE ? OR G.Turno LIKE ? OR EA.Nombre LIKE ? OR PE.Nombre LIKE ?)'; $L='%'.$Buscar.'%'; for($i=0;$i<5;$i++)$Params[]=$L; }
-    if($Etapa>0){$Where[]='EA.Orden=?';$Params[]=$Etapa;}
-    if($Grupo!==''){$Where[]='G.Grupo=?';$Params[]=$Grupo;}
-    if($Turno!==''){$Where[]='G.Turno=?';$Params[]=$Turno;}
+    $Params = [];
+    $Where = SgceGrupoWhereListado($CicloId, SgceGrupoFiltrosListado($Entrada), $Params);
     $Sql="SELECT G.Id,G.Grado,G.Grupo,G.Turno,EA.Nombre AS EtapaNombre,EA.Orden AS EtapaOrden,PE.Nombre AS ProgramaNombre,
           (SELECT COUNT(*) FROM AlumnoInscripciones AI WHERE AI.GrupoId=G.Id AND AI.CicloId=G.CicloId AND AI.Estado='INSCRITO') AS Alumnos,
           (SELECT COUNT(*) FROM MateriasGrupo MG WHERE MG.GrupoId=G.Id AND MG.CicloId=G.CicloId AND MG.Activo=1) AS Materias,
           (SELECT COALESCE(SUM(MG.HorasSemana),0) FROM MateriasGrupo MG WHERE MG.GrupoId=G.Id AND MG.CicloId=G.CicloId AND MG.Activo=1) AS Horas
-          FROM Grupos G LEFT JOIN EtapasAcademicas EA ON EA.Id=G.EtapaId LEFT JOIN ProgramasEducativos PE ON PE.Id=G.ProgramaId
-          WHERE ".implode(' AND ',$Where)." ORDER BY G.Turno,COALESCE(EA.Orden,CAST(G.Grado AS UNSIGNED)),G.Grado,G.Grupo";
+          " . SgceGrupoDesdeListado() . "
+          WHERE {$Where} ORDER BY G.Turno, COALESCE(EA.Orden, CAST(G.Grado AS UNSIGNED)), PE.Nombre, G.Grupo, G.Id";
     $St=$Pdo->prepare($Sql);$St->execute($Params);return $St->fetchAll();
 }
 
@@ -82,8 +71,9 @@ function SgceRepoReporteUsuarios(PDO $Pdo, array $Entrada): array {
     $St->execute($Params);return $St->fetchAll();
 }
 
-function SgceRepoReporteBitacora(PDO $Pdo, array $Entrada, int $Max=5000): array {
+function SgceRepoReporteBitacora(PDO $Pdo, array $Entrada, int $Max=5000, ?int $AntesId = null): array {
     $F=SgceRepoBitacoraFiltros($Entrada);$Params=[];$Where=SgceRepoBitacoraWhere($F,$Params);
-    $Sql="SELECT B.FechaRegistro,COALESCE(U.NombreCompleto,'SISTEMA') AS Usuario,COALESCE(B.Rol,'-') AS Rol,B.Accion,COALESCE(B.TablaAfectada,'-') AS TablaAfectada,COALESCE(B.RegistroId,'-') AS RegistroId,COALESCE(B.Detalle,'-') AS Detalle,COALESCE(B.Ip,'-') AS Ip FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id=B.UsuarioId WHERE {$Where} ORDER BY B.Id DESC LIMIT ".max(1,min(5000,$Max));
+    if ($AntesId !== null) { $Where .= ' AND B.Id < ?'; $Params[] = $AntesId; }
+    $Sql="SELECT B.Id, B.FechaRegistro,COALESCE(U.NombreCompleto,'SISTEMA') AS Usuario,COALESCE(B.Rol,'-') AS Rol,B.Accion,COALESCE(B.TablaAfectada,'-') AS TablaAfectada,COALESCE(B.RegistroId,'-') AS RegistroId,COALESCE(B.Detalle,'-') AS Detalle,COALESCE(B.Ip,'-') AS Ip FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id=B.UsuarioId WHERE {$Where} ORDER BY B.Id DESC LIMIT ".max(1,min(5000,$Max));
     $St=$Pdo->prepare($Sql);$St->execute($Params);return $St->fetchAll();
 }

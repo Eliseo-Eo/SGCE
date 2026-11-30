@@ -424,6 +424,7 @@ CREATE TABLE ConductaRegistros (
     CONSTRAINT fk_conducta_revisa FOREIGN KEY (RevisaUsuarioId) REFERENCES Usuarios(Id) ON DELETE SET NULL ON UPDATE CASCADE,
     UNIQUE KEY unico_conducta_pase_lista (PaseListaKey),
     INDEX idx_conducta_alumno_ciclo_fecha (AlumnoId, CicloId, FechaDia),
+    INDEX idx_conducta_historial_incidente (AlumnoId, CicloId, FechaIncidente, Id),
     INDEX idx_conducta_grupo_fecha (CicloId, GrupoId, FechaDia),
     INDEX idx_conducta_asignacion_fecha (CicloId, AsignacionId, FechaDia),
     INDEX idx_conducta_estado_severidad (CicloId, Estado, Severidad, FechaDia),

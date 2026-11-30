@@ -22,39 +22,6 @@ function SgceActividadPorcentaje($numerador, $denominador): ?float {
     return $denominador > 0 ? round(100*$numerador/$denominador, 1) : null;
 }
 
-function SgceActividadPreparar(array $Datos, array $Q): array {
-    $O = SgceActividadOpciones($Q);
-    $Todos = $Datos['Docentes'];
-    $Filas = [];
-    foreach ($Todos as $D) {
-        $D['AsistenciaPct']=SgceActividadPorcentaje($D['AsistenciasMismoDia'],$D['Asistencias']);
-        $D['PlaneacionesPct']=SgceActividadPorcentaje($D['PlaneacionesATiempo'],$D['PlaneacionesEsperadas']);
-        $D['CalificacionesPct']=SgceActividadPorcentaje($D['CalificacionesATiempo'],$D['CalificacionesEsperadas']);
-        $D['PlaneacionesEstado']=$D['PlaneacionesEsperadas']<=0?'SIN_CALENDARIO':($D['PlaneacionesPendientesVencidas']>0?'VENCIDAS':'AL_DIA');
-        $D['CalificacionesEstado']=$D['CalificacionesEsperadas']<=0?'SIN_CALENDARIO':($D['CalificacionesPendientesVencidas']>0?'VENCIDAS':'AL_DIA');
-        if (!$D['UltimaConexion']) { $D['EstadoConexion']='NUNCA'; }
-        $Texto=implode(' ',[$D['NombreCompleto'],$D['Username'],$D['Correo']??'']);
-        if ($Datos['Buscar'] !== '' && mb_stripos($Texto,$Datos['Buscar'],0,'UTF-8') === false) { continue; }
-        if ($O['Estado'] !== '' && $D['EstadoConexion'] !== $O['Estado']) { continue; }
-        if ($O['CuentaEstado'] !== '' && $D['CuentaEstado'] !== $O['CuentaEstado']) { continue; }
-        if ($O['PlaneacionesEstado'] !== '' && $D['PlaneacionesEstado'] !== $O['PlaneacionesEstado']) { continue; }
-        if ($O['CalificacionesEstado'] !== '' && $D['CalificacionesEstado'] !== $O['CalificacionesEstado']) { continue; }
-        $Filas[]=$D;
-    }
-    usort($Filas, static function ($A,$B) use($O) {
-        $a=$A[$O['Orden']]??null; $b=$B[$O['Orden']]??null;
-        if ($a===null || $b===null) { return $a===$b ? ((int)$A['Id']<=>(int)$B['Id']) : ($a===null?1:-1); }
-        $c=is_numeric($a)&&is_numeric($b)?($a<=>$b):strnatcasecmp((string)$a,(string)$b);
-        return ($O['Direccion']==='desc'?-$c:$c) ?: ((int)$A['Id']<=>(int)$B['Id']);
-    });
-    $Total=count($Filas);
-    $O['Pagina']=min($O['Pagina'],max(1,(int)ceil($Total/$O['PorPagina'])));
-    $Resumen=['Horas'=>0.0,'Accesos'=>0,'Dias'=>0,'Asistencias'=>0,'AsistenciasMismoDia'=>0,'PlaneacionesEsperadas'=>0,'PlaneacionesATiempo'=>0,'PlaneacionesPendientesVencidas'=>0,'CalificacionesEsperadas'=>0,'CalificacionesATiempo'=>0,'CalificacionesPendientesVencidas'=>0];
-    foreach($Filas as $D){$Resumen['Horas']+=$D['SegundosActivos']/3600;$Resumen['Accesos']+=(int)$D['IniciosSesion'];$Resumen['Dias']+=(int)$D['DiasActivos'];foreach(['Asistencias','AsistenciasMismoDia','PlaneacionesEsperadas','PlaneacionesATiempo','PlaneacionesPendientesVencidas','CalificacionesEsperadas','CalificacionesATiempo','CalificacionesPendientesVencidas'] as $K)$Resumen[$K]+=(int)$D[$K];}
-    return array_merge($Datos,['Opciones'=>$O,'Filtrados'=>$Filas,'TotalDocentes'=>count($Todos),'TotalFiltrados'=>$Total,'ResumenFiltrado'=>$Resumen,
-        'Docentes'=>array_slice($Filas,($O['Pagina']-1)*$O['PorPagina'],$O['PorPagina'])]);
-}
-
 function SgceActividadSerie(PDO $Pdo, string $Rango): array {
     $Dias=['24h'=>1,'7d'=>7,'30d'=>30][$Rango]??1;
     $Segundos=$Dias===1?300:($Dias===7?3600:21600);

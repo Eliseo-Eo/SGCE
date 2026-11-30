@@ -40,7 +40,14 @@ function SgceReporteFilasPdf(array $Columnas, array $Filas): array {
     return $Salida;
 }
 
-function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, array $Filas): void {
+function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Orientacion = 'L', array $Fijas = [], ?int $Total = null): void {
+    require_once __DIR__ . '/SGCE_Pdf.php';
+    $Titulos = array_map(static fn($Col) => (string)($Col['label'] ?? $Col['key'] ?? ''), $Columnas);
+    $Anchos = SgcePdfAnchosColumnas($Titulos, array_map(static fn($C) => $C['pdf_width'] ?? 0, $Columnas));
+    $Disponible = $Orientacion === 'P' ? 540 : 720;
+    $Bloques = count($Columnas) <= 8 ? [array_keys($Columnas)] : SgcePdfBloquesColumnas($Anchos, $Disponible, $Fijas);
+    if (count($Bloques) > 1 && !is_array($Filas)) { $Filas = iterator_to_array($Filas, false); }
+    $Total ??= count($Filas);
     $Cfg = SgceObtenerConfiguracion($Pdo);
     $Esc = static fn($V) => htmlspecialchars((string)$V, ENT_QUOTES, 'UTF-8');
     $Asset = static function(string $Ruta): string {
@@ -61,7 +68,7 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
     <link rel="stylesheet" href="<?= $Asset('assets/css/sgce-report-print.css') ?>">
     <?= function_exists('SgceEstilosTema') ? SgceEstilosTema($Pdo) : '' ?>
 </head>
-<body class="SgcePrintBody">
+<body class="SgcePrintBody <?= $Orientacion === 'P' ? 'SgcePrintVertical' : 'SgcePrintHorizontal' ?>">
     <div class="SgcePrintScreenActions" role="toolbar" aria-label="Acciones del reporte">
         <button type="button" class="SgcePrintAction SgcePrintActionSecondary" data-sgce-print-close>
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Cerrar</span>
@@ -83,21 +90,29 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
             </div>
         </header>
 
-        <div class="SgcePrintTableWrap">
+        <?php foreach ($Bloques as $Indice => $Bloque): ?>
+        <div class="SgcePrintTableWrap<?= $Indice > 0 ? ' SgcePrintNextBlock' : '' ?>">
+            <?php if (count($Bloques) > 1): ?><h2><?= $Esc($Titulo) ?> · Columnas <?= $Indice + 1 ?> de <?= count($Bloques) ?></h2><?php endif; ?>
             <table class="SgcePrintTable">
-                <thead><tr><?php foreach ($Columnas as $Col): ?><th><?= $Esc($Col['label'] ?? $Col['key'] ?? '') ?></th><?php endforeach; ?></tr></thead>
+                <colgroup>
+                    <?php $AnchoBloque = array_sum(array_intersect_key($Anchos, array_flip($Bloque))); foreach ($Bloque as $I): ?>
+                        <col width="<?= (int)max(1, floor(100 * $Anchos[$I] / $AnchoBloque)) ?>%">
+                    <?php endforeach; ?>
+                </colgroup>
+                <thead><tr><?php foreach ($Bloque as $I): ?><th scope="col"><?= $Esc($Columnas[$I]['label'] ?? $Columnas[$I]['key'] ?? '') ?></th><?php endforeach; ?></tr></thead>
                 <tbody>
-                <?php if (!$Filas): ?>
-                    <tr><td class="SgcePrintEmpty" colspan="<?= max(1, count($Columnas)) ?>"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Sin registros disponibles.</span></td></tr>
+                <?php if ($Total === 0): ?>
+                    <tr><td class="SgcePrintEmpty" colspan="<?= max(1, count($Bloque)) ?>"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Sin registros disponibles.</span></td></tr>
                 <?php else: foreach ($Filas as $Fila): ?>
-                    <tr><?php foreach ($Columnas as $Col): $K = (string)($Col['key'] ?? ''); ?><td><?= $Esc($Fila[$K] ?? '') ?></td><?php endforeach; ?></tr>
+                    <tr><?php foreach ($Bloque as $I): $K = $Columnas[$I]['key'] ?? $I; ?><td><?= $Esc($Fila[$K] ?? '') ?></td><?php endforeach; ?></tr>
                 <?php endforeach; endif; ?>
                 </tbody>
             </table>
         </div>
+        <?php endforeach; ?>
 
         <footer class="SgcePrintFooter">
-            <span>Total: <?= count($Filas) ?> registro(s).</span>
+            <span>Total: <?= $Total ?> registro(s).</span>
             <span>SGCE · CheoSoft</span>
         </footer>
     </main>
@@ -107,10 +122,14 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
     exit;
 }
 
-function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, string $Titulo, string $Subtitulo, array $Columnas, array $Filas, string $Archivo, string $Orientacion = 'L', string $Hoja = 'Reporte', string $EntidadBitacora = 'REPORTE'): void {
+function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Orientacion = 'L', string $Hoja = 'Reporte', string $EntidadBitacora = 'REPORTE', array $ColumnasFijas = [], ?int $Total = null): void {
     $Formato = SgceReporteFormato($Formato);
-    $Detalle = strtoupper($Formato) . ' · ' . $Titulo . ' · ' . count($Filas) . ' registro(s)';
-    if (function_exists('RegistrarBitacora')) { RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', $EntidadBitacora, null, $Detalle); }
+    $Total ??= is_countable($Filas) ? count($Filas) : null;
+    if ($Total === null) { throw new InvalidArgumentException('Falta el total del reporte generado en flujo.'); }
+    $Detalle = strtoupper($Formato) . ' · ' . $Titulo . ' · ' . $Total . ' registro(s)';
+    if (function_exists('RegistrarBitacora') && !$Pdo->inTransaction()) {
+        RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', $EntidadBitacora, null, $Detalle);
+    }
 
     if ($Formato === 'Excel') {
         require_once __DIR__ . '/SGCE_Xlsx.php';
@@ -119,14 +138,26 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
         SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte);
     }
     if ($Formato === 'Imprimir') {
-        SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas);
+        SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, $Orientacion, $ColumnasFijas, $Total);
     }
     $Headers = array_map(static fn($C) => (string)($C['label'] ?? $C['key'] ?? ''), $Columnas);
-    $Rows = SgceReporteFilasPdf($Columnas, $Filas);
+    $Rows = (static function () use ($Columnas, $Filas): Generator {
+        foreach ($Filas as $Fila) { yield SgceReporteFilasPdf($Columnas, [$Fila])[0]; }
+    })();
     $Anchos = [];
     foreach ($Columnas as $C) { $Anchos[] = (float)($C['pdf_width'] ?? 0); }
     if (array_sum($Anchos) <= 0) { $Anchos = []; }
-    SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Headers, $Rows, $Archivo, $Orientacion, $Anchos);
+    SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Headers, $Rows, $Archivo, $Orientacion, $Anchos, $ColumnasFijas);
+}
+
+function SgceReportePosicional(PDO $Pdo, array $Usuario, string $Formato, string $Titulo, string $Subtitulo,
+    array $Cabeceras, iterable $Filas, string $Archivo, string $Orientacion, array $Anchos, array $Fijas = [], ?int $Total = null): void {
+    $Columnas = [];
+    foreach ($Cabeceras as $I => $Etiqueta) {
+        $Ancho = (float)($Anchos[$I] ?? 85);
+        $Columnas[] = ['key' => $I, 'label' => $Etiqueta, 'pdf_width' => $Ancho, 'excel_width' => max(10, $Ancho / 5)];
+    }
+    SgceReporteResponder($Pdo, $Usuario, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Orientacion, ColumnasFijas: $Fijas, Total: $Total);
 }
 
 function SgceReporteBotones(string $Entidad, array $Params = [], string $DynamicTable = ''): string {

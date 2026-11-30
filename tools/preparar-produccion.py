@@ -33,7 +33,7 @@ ASSETS = {
 CONFIG = {'.htaccess', 'index.html', 'Conexion.php', 'database.php', 'database.local.example.php'}
 DOCS = {
     'docs/INSTALACION.md', 'docs/ACTUALIZACION.md', 'docs/VALIDACION.md',
-    'docs/nginx/sgce-production.conf', 'docs/nginx/sgce-storage-deny.conf',
+    'docs/nginx/sgce-production.conf',
 }
 STORAGE = {'backups', 'locks', 'logs', 'planeaciones', 'tmp_uploads'}
 PROTECCIONES = {'.htaccess', 'index.html'}

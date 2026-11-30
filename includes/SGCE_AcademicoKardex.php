@@ -1,8 +1,6 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-// Funciones académicas de kardex histórico.
-
 function SgceKardexAlumnoExiste(PDO $Pdo, int $AlumnoId, int $CicloId): bool {
     if (!SgceDbTablaExiste($Pdo, 'KardexAlumno')) { return false; }
     $Stmt = $Pdo->prepare('SELECT COUNT(*) FROM KardexAlumno WHERE AlumnoId = ? AND CicloId = ?');

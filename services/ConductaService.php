@@ -76,16 +76,12 @@ function SgceConductaResumenHoy(PDO $Pdo, int $CicloId = 0): array {
 function SgceConductaResumenAlumno(PDO $Pdo, int $AlumnoId, int $CicloId): array {
     return function_exists('SgceConductaRepoResumenAlumno') ? SgceConductaRepoResumenAlumno($Pdo, $AlumnoId, $CicloId) : ['Total'=>0,'Leves'=>0,'Medias'=>0,'Graves'=>0,'Pendientes'=>0,'VisiblesPadre'=>0];
 }
-function SgceConductaHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0): array {
-    return function_exists('SgceConductaRepoHistorialAlumno') ? SgceConductaRepoHistorialAlumno($Pdo, $AlumnoId, $CicloId, $Limite, $SoloPadre, $Desplazamiento) : [];
+function SgceConductaHistorialAlumno(PDO $Pdo, int $AlumnoId, int $CicloId, int $Limite = 80, bool $SoloPadre = false, int $Desplazamiento = 0, ?array $Cursor = null): array {
+    return function_exists('SgceConductaRepoHistorialAlumno') ? SgceConductaRepoHistorialAlumno($Pdo, $AlumnoId, $CicloId, $Limite, $SoloPadre, $Desplazamiento, $Cursor) : [];
 }
 function SgceConductaPaseListaPorFecha(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {
     return function_exists('SgceConductaRepoPaseListaPorFecha') ? SgceConductaRepoPaseListaPorFecha($Pdo, $CicloId, $AsignacionId, $Fecha) : [];
 }
-function SgceConductaAlumnosActivos(PDO $Pdo, int $CicloId = 0): array {
-    return function_exists('SgceConductaRepoAlumnosActivos') ? SgceConductaRepoAlumnosActivos($Pdo, $CicloId) : [];
-}
-
 function SgceConductaObtener(PDO $Pdo, int $Id): ?array {
     return function_exists('SgceConductaRepoObtener') ? SgceConductaRepoObtener($Pdo, $Id) : null;
 }
@@ -113,25 +109,34 @@ function SgceConductaGuardarDesdePaseLista(PDO $Pdo, int $CicloId, array $InfoCl
     $Momento = $Fecha . ' ' . date('H:i:s');
     $Cambios = 0;
 
-    $StmtBuscar = $Pdo->prepare('SELECT Id, Estado, ReportaUsuarioId FROM ConductaRegistros WHERE PaseListaKey = ? LIMIT 1');
+    $Llaves = [];
+    foreach ($Alumnos as $Alumno) {
+        $AlumnoId = (int)($Alumno['Id'] ?? 0);
+        if ($AlumnoId > 0) {
+            $Llaves[$AlumnoId] = SgceConductaPaseListaKey($CicloId, $AsignacionId, $AlumnoId, $Fecha);
+        }
+    }
+    $ReportesPorLlave = [];
+    foreach (array_chunk($Llaves, 250) as $Lote) {
+        $Marcadores = implode(',', array_fill(0, count($Lote), '?'));
+        $StmtBuscar = $Pdo->prepare("SELECT PaseListaKey, Id FROM ConductaRegistros WHERE PaseListaKey IN ({$Marcadores})");
+        $StmtBuscar->execute($Lote);
+        $ReportesPorLlave += $StmtBuscar->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
     $StmtInsertar = $Pdo->prepare("\n        INSERT INTO ConductaRegistros\n        (CicloId, AlumnoId, GrupoId, AsignacionId, ReportaUsuarioId, FechaIncidente, Origen, Tipo, Categoria, Severidad, MotivoCorto, Detalle, AccionTomada, Estado, VisiblePadre, PaseListaKey)\n        VALUES (?, ?, ?, ?, ?, ?, 'PASE_LISTA', ?, ?, ?, ?, ?, ?, 'PENDIENTE', ?, ?)\n    ");
     $StmtActualizar = $Pdo->prepare("\n        UPDATE ConductaRegistros\n        SET Tipo = ?, Categoria = ?, Severidad = ?, MotivoCorto = ?, Detalle = ?, AccionTomada = ?, Estado = 'PENDIENTE', VisiblePadre = ?, FechaIncidente = ?, FechaActualizacion = CURRENT_TIMESTAMP\n        WHERE Id = ? AND Estado IN ('PENDIENTE','CANCELADO')\n    ");
     $StmtCancelar = $Pdo->prepare("UPDATE ConductaRegistros SET Estado = 'CANCELADO', VisiblePadre = 0, FechaActualizacion = CURRENT_TIMESTAMP WHERE Id = ? AND Estado = 'PENDIENTE' AND (ReportaUsuarioId = ? OR ? = 1)");
     $EsAdminConducta = SgceConductaPuedeAdministrar($UserSession) ? 1 : 0;
 
-    foreach ($Alumnos as $Alumno) {
-        $AlumnoId = (int)($Alumno['Id'] ?? 0);
-        if ($AlumnoId <= 0) { continue; }
+    foreach ($Llaves as $AlumnoId => $Key) {
         $Datos = $ConductaPost[$AlumnoId] ?? [];
         if (!is_array($Datos)) { $Datos = []; }
         $Registrar = !empty($Datos['registrar']);
-        $Key = SgceConductaPaseListaKey($CicloId, $AsignacionId, $AlumnoId, $Fecha);
-        $StmtBuscar->execute([$Key]);
-        $Existente = $StmtBuscar->fetch(PDO::FETCH_ASSOC) ?: null;
+        $Existente = (int)($ReportesPorLlave[$Key] ?? 0);
 
         if (!$Registrar) {
             if ($Existente) {
-                $StmtCancelar->execute([(int)$Existente['Id'], $UsuarioId, $EsAdminConducta]);
+                $StmtCancelar->execute([$Existente, $UsuarioId, $EsAdminConducta]);
                 $Cambios += $StmtCancelar->rowCount() > 0 ? 1 : 0;
             }
             continue;
@@ -147,7 +152,7 @@ function SgceConductaGuardarDesdePaseLista(PDO $Pdo, int $CicloId, array $InfoCl
         $VisiblePadre = !empty($Datos['visible_padre']) ? 1 : 0;
 
         if ($Existente) {
-            $StmtActualizar->execute([$Tipo, $Categoria, $Severidad, $Motivo, $Detalle, $Accion, $VisiblePadre, $Momento, (int)$Existente['Id']]);
+            $StmtActualizar->execute([$Tipo, $Categoria, $Severidad, $Motivo, $Detalle, $Accion, $VisiblePadre, $Momento, $Existente]);
             $Cambios += $StmtActualizar->rowCount() > 0 ? 1 : 0;
         } else {
             $StmtInsertar->execute([$CicloId, $AlumnoId, $GrupoId, $AsignacionId, $UsuarioId ?: null, $Momento, $Tipo, $Categoria, $Severidad, $Motivo, $Detalle, $Accion, $VisiblePadre, $Key]);
@@ -208,8 +213,8 @@ function SgceConductaActualizarRevision(PDO $Pdo, int $Id, array $Datos, array $
     return $Stmt->rowCount() > 0;
 }
 
-function SgceConductaListar(PDO $Pdo, int $CicloId, array $Filtro, int $Limite, int $Offset): array {
-    return function_exists('SgceConductaRepoListar') ? SgceConductaRepoListar($Pdo, $CicloId, $Filtro, $Limite, $Offset) : [];
+function SgceConductaListar(PDO $Pdo, int $CicloId, array $Filtro, int $Limite, int $Offset, ?array $Cursor = null): array {
+    return function_exists('SgceConductaRepoListar') ? SgceConductaRepoListar($Pdo, $CicloId, $Filtro, $Limite, $Offset, $Cursor) : [];
 }
 function SgceConductaContar(PDO $Pdo, int $CicloId, array $Filtro): int {
     return function_exists('SgceConductaRepoContar') ? SgceConductaRepoContar($Pdo, $CicloId, $Filtro) : 0;

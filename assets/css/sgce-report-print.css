@@ -135,7 +135,9 @@ body.SgcePrintBody{
   .SgcePrintTableWrap{padding:16px 12px 6px}
   .SgcePrintFooter{margin-left:16px;margin-right:16px;flex-direction:column;align-items:flex-start}
 }
-@page{margin:10mm;size:auto}
+@page{margin:10mm}
+@page sgce-horizontal{size:letter landscape;margin:10mm}
+@page sgce-vertical{size:letter portrait;margin:10mm}
 @media print{
   html,body{background:#fff!important}
   body.SgcePrintBody{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -151,10 +153,15 @@ body.SgcePrintBody{
   .SgcePrintHeaderAccent{height:7px}
   .SgcePrintHeaderContent{padding:14px 0 12px}
   .SgcePrintTableWrap{padding:12px 0 0;overflow:visible}
-  .SgcePrintTable{font-size:10px}
+  .SgcePrintHorizontal .SgcePrintSheet{page:sgce-horizontal}
+  .SgcePrintVertical .SgcePrintSheet{page:sgce-vertical}
+  .SgcePrintNextBlock{break-before:page}
+  .SgcePrintTable{font-size:9pt;table-layout:fixed}
+  .SgcePrintTable th,.SgcePrintTable td{white-space:pre-wrap;overflow-wrap:anywhere}
+  .SgcePrintHeader,.SgcePrintTableWrap h2{break-after:avoid}
   .SgcePrintTable thead{display:table-header-group}
   .SgcePrintTable tr{break-inside:avoid;page-break-inside:avoid}
-  .SgcePrintTable thead th{padding:7px 6px}
-  .SgcePrintTable tbody td{padding:6px}
+  .SgcePrintTable thead th{padding:4px}
+  .SgcePrintTable tbody td{padding:4px}
   .SgcePrintFooter{margin:10px 0 0;padding:9px 0 0}
 }

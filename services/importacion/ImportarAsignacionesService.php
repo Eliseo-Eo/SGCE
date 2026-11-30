@@ -21,7 +21,7 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
         if ($ErrorFormato !== '') { RedirectAdminImportar('asignaciones', $ErrorFormato, true); }
         $Datos = SgceImportacionAsignacionesExtraerDatos($Filas);
         if (count($Datos) > 5000) { RedirectAdminImportar('asignaciones', 'El archivo supera el máximo de 5000 asignaciones por operación.', true); }
-        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId);
+        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso');
 
         $NombreArchivo = basename((string)($_FILES['CsvAsignaciones']['name'] ?? 'archivo'));
         $Hash = @hash_file('sha256', (string)($_FILES['CsvAsignaciones']['tmp_name'] ?? '')) ?: '';
@@ -47,12 +47,12 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
             'Errores' => array_slice($Analisis['Errores'], 0, 50),
         ];
         SgceImportacionAsignacionesGuardarPrevia($Payload, $Vista);
+        SgcePublicarProgreso('Preparando la vista previa', count($Datos), count($Datos));
         SgceGuardarReporteImportacionFinal('asignaciones_previa', $Analisis['Resumen'], $Analisis['Errores']);
 
         $_SESSION['Mensaje'] = SgceImportarAsignacionesMensaje($Analisis['Resumen']);
         $_SESSION['MensajeTipo'] = ((int)$Analisis['Resumen']['Errores'] > 0) ? 'danger' : 'success';
-        header('Location: Admin.php?Tab=asignaciones');
-        exit;
+        SgceRedirigirOperacion('Admin.php?Tab=asignaciones');
     } catch (Throwable $E) {
         error_log('SGCE análisis importación asignaciones: ' . $E->getMessage());
         RedirectAdminImportar('asignaciones', $E instanceof RuntimeException ? $E->getMessage() : 'No se pudo analizar el archivo de asignaciones.', true);
@@ -107,7 +107,7 @@ function SgceImportarAsignacionesConfirmarService(PDO $Pdo, array $UserSession, 
         if (!(int)$StmtCiclo->fetchColumn()) { throw new RuntimeException('El ciclo escolar dejó de estar activo.'); }
 
         // Primera revalidación dentro de la transacción.
-        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId);
+        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso');
         if ((int)($Analisis['Resumen']['Errores'] ?? 0) > 0) {
             $PrimerError = (string)($Analisis['Errores'][0]['Motivo'] ?? 'El estado de las asignaciones cambió.');
             throw new RuntimeException('La importación ya no coincide con la base de datos: ' . $PrimerError . ' Analiza nuevamente el archivo.');
@@ -139,14 +139,17 @@ function SgceImportarAsignacionesConfirmarService(PDO $Pdo, array $UserSession, 
         }
 
         // Segunda revalidación después de adquirir los bloqueos.
-        $AnalisisBloqueado = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId);
+        $AnalisisBloqueado = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso');
         if ((int)($AnalisisBloqueado['Resumen']['Errores'] ?? 0) > 0) {
             $PrimerError = (string)($AnalisisBloqueado['Errores'][0]['Motivo'] ?? 'Conflicto concurrente.');
             throw new RuntimeException('La importación fue modificada por otra operación concurrente: ' . $PrimerError);
         }
 
         usort($ResueltosCompletos, static fn($A, $B) => ((int)$A['MateriaGrupoId']) <=> ((int)$B['MateriaGrupoId']));
+        $Aplicadas = 0;
+        $Total = count($ResueltosCompletos);
         foreach ($ResueltosCompletos as $R) {
+            SgcePublicarProgreso('Guardando asignaciones', $Aplicadas++, $Total);
             $Resultado = SgceAsignacionCrearOReactivar(
                 $Pdo,
                 (int)$R['MaestroId'],
@@ -162,7 +165,9 @@ function SgceImportarAsignacionesConfirmarService(PDO $Pdo, array $UserSession, 
 
         RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_ASIGNACIONES', 'Asignaciones', null,
             'IMPORTACIÓN MASIVA. CREADAS: ' . $Creadas . ', REACTIVADAS: ' . $Reactivadas . ', YA EXISTENTES: ' . $Existentes . ', ARCHIVO: ' . (string)($Payload['Archivo'] ?? ''));
+        SgcePublicarProgreso('Confirmando cambios en la base de datos…');
         $Pdo->commit();
+        SgcePublicarProgreso('Cambios guardados', 1, 1);
     } catch (Throwable $E) {
         if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
         error_log('SGCE confirmación importación asignaciones: ' . $E->getMessage());

@@ -140,7 +140,12 @@ $FiltroNumero = (int)($_GET['Numero'] ?? 0);
 if (!in_array($FiltroEstado, ['', 'PENDIENTE', 'SUBIDA', 'APROBADA', 'DEVUELTA'], true)) { $FiltroEstado = ''; }
 if ($FiltroNumero < 1 || $FiltroNumero > $CantidadPlaneaciones) { $FiltroNumero = 0; }
 
-$Maestros = $Pdo->query("SELECT Id, NombreCompleto FROM Usuarios WHERE Rol = 'maestro' AND Activo = 1 ORDER BY NombreCompleto")->fetchAll();
+$Maestros = [];
+if ($FiltroMaestro > 0) {
+    $StmtMaestroFiltro = $Pdo->prepare("SELECT Id, NombreCompleto FROM Usuarios WHERE Id = ? AND Rol = 'maestro' AND Activo = 1");
+    $StmtMaestroFiltro->execute([$FiltroMaestro]);
+    $Maestros = $StmtMaestroFiltro->fetchAll();
+}
 $Grupos = [];
 $Materias = [];
 if ($CicloId > 0) {
@@ -210,6 +215,7 @@ $TotalPendientes = (int)($StatsPlaneaciones['TotalPendientes'] ?? 0);
 
 $PaginaPlaneaciones = SgcePaginaActual('PagPlan', 1);
 $PorPaginaPlaneaciones = 6;
+$PaginaPlaneaciones = SgcePaginaAcotada($PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones);
 [$OffsetPlaneaciones, $LimitPlaneaciones] = SgceLimitOffset($PaginaPlaneaciones, $PorPaginaPlaneaciones);
 
 $SqlPlaneaciones = "SELECT
@@ -232,7 +238,7 @@ $SqlPlaneaciones = "SELECT
         P.FechaRevision,
         R.NombreCompleto AS RevisorNombre
     " . $SqlPlaneacionesBase . "
-    ORDER BY C.NombreCompleto, C.MateriaNombre, N.Numero
+    ORDER BY C.NombreCompleto, C.MateriaNombre, N.Numero, C.MaestroId, C.ProgramaId, P.Id
     LIMIT ? OFFSET ?";
 $StmtFilas = $Pdo->prepare($SqlPlaneaciones);
 $IndiceParametro = 1;
@@ -413,7 +419,7 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
     <section class="SgceConfigCard p-4 mb-4 PlaneacionesFiltroCard">
         <div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🔍</span></span><div><h2>Filtros de búsqueda</h2><p>Consulta por docente, materia, grupo, entrega o estado.</p></div></div>
         <form method="get" class="PlaneacionesFiltroForm">
-            <div class="col-md-3"><label class="SgceFieldLabel">Docente</label><select data-sgce-select="neutral" class="form-select FormControl SgceSearchableSelect" name="MaestroId" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="340"><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= $FiltroMaestro === (int)$M['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
+            <div class="col-md-3"><label class="SgceFieldLabel">Docente</label><select data-sgce-select="neutral" class="form-select FormControl SgceSearchableSelect" name="MaestroId" data-sgce-remote-options="planeaciones-docentes" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="340"><option value="0">TODOS</option><?php foreach($Maestros as $M): ?><option value="<?= (int)$M['Id'] ?>" <?= $FiltroMaestro === (int)$M['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($M['NombreCompleto']) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-3"><label class="SgceFieldLabel">Materia</label><select data-sgce-select="neutral" class="form-select FormControl SgceSearchableSelect" name="Materia" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="320"><option value="">TODAS</option><?php foreach($Materias as $Mat): ?><option value="<?= HPlanAdmin($Mat) ?>" <?= $FiltroMateria === $Mat ? 'selected' : '' ?>><?= HPlanAdmin($Mat) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-2 PlaneacionesGrupoCol"><label class="SgceFieldLabel">Grupo</label><select data-sgce-select="neutral" class="form-select FormControl SgceSearchableSelect" name="GrupoId" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar grupo..." data-sgce-searchable-fixed="1" data-sgce-search-panel-width="280"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= $FiltroGrupo === (int)$G['Id'] ? 'selected' : '' ?>><?= HPlanAdmin($G['Nombre']) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-2 PlaneacionesEstadoCol"><label class="SgceFieldLabel">Estado</label><select data-sgce-select="neutral" class="form-select FormControl SgceSearchableSelect" name="Estado" data-sgce-searchable-select="1" data-sgce-select-mode="choice" data-sgce-searchable-fixed="1" data-sgce-search-panel-width="220"><option value="">TODOS</option><?php foreach(SgceEstadosPlaneacion() as $E): ?><option value="<?= HPlanAdmin($E) ?>" <?= $FiltroEstado === $E ? 'selected' : '' ?>><?= HPlanAdmin($E) ?></option><?php endforeach; ?></select></div>
@@ -434,11 +440,11 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
                     <button class="SgceReportExportTrigger dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Exportar reporte</span></button>
                     <ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown">
                         <?php foreach ([['Excel','fa-file-excel','Excel (.xlsx)'],['Pdf','fa-file-pdf','PDF'],['Imprimir','fa-print','Imprimir']] as $OpcionExportacion): ?>
-                            <li><a class="dropdown-item SgceReportExportOption SgceReportExport<?= HPlanAdmin($OpcionExportacion[0]) ?>" <?= $OpcionExportacion[0] === 'Imprimir' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> href="ExportarPlaneaciones.php?<?= HPlanAdmin($QueryExportacionPlaneaciones . '&Formato=' . rawurlencode($OpcionExportacion[0])) ?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?= HPlanAdmin($OpcionExportacion[1]) ?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?= HPlanAdmin($OpcionExportacion[2]) ?></strong><small>Todos los resultados filtrados</small></span></a></li>
+                            <li><a class="dropdown-item SgceReportExportOption SgceReportExport<?= HPlanAdmin($OpcionExportacion[0]) ?>" <?= $OpcionExportacion[0] === 'Imprimir' ? 'target="_blank" rel="noopener noreferrer"' : '' ?> data-sgce-descarga href="ExportarPlaneaciones.php?<?= HPlanAdmin($QueryExportacionPlaneaciones . '&Formato=' . rawurlencode($OpcionExportacion[0])) ?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?= HPlanAdmin($OpcionExportacion[1]) ?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?= HPlanAdmin($OpcionExportacion[2]) ?></strong><small>Todos los resultados filtrados</small></span></a></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
-                <a class="PlaneacionesZipBtn" href="DescargarPlaneacionesZip.php?<?= HPlanAdmin($QueryExportacionPlaneaciones) ?>"><i class="fa-solid fa-file-zipper" aria-hidden="true"></i><span>ZIP · <?= $FiltroNumero > 0 ? 'Planeación ' . (int)$FiltroNumero : 'Todas las planeaciones' ?></span></a>
+                <a class="PlaneacionesZipBtn" data-sgce-descarga href="DescargarPlaneacionesZip.php?<?= HPlanAdmin($QueryExportacionPlaneaciones) ?>"><i class="fa-solid fa-file-zipper" aria-hidden="true"></i><span>ZIP · <?= $FiltroNumero > 0 ? 'Planeación ' . (int)$FiltroNumero : 'Todas las planeaciones' ?></span></a>
             </div>
         </div>
         <div class="PlaneacionesResumenEstados" aria-label="Resumen de resultados filtrados">
@@ -461,7 +467,7 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
                         <td data-label="Estado"><span class="PlaneacionEstadoBadge <?= PlanAdminEstadoClase($Estado) ?>"><?= HPlanAdmin($Estado) ?></span></td>
                         <td data-label="Acciones">
                             <?php if($R): ?>
-                                <div class="dropdown PlaneacionOpciones"><button type="button" class="PlaneacionOpcionesTrigger" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Opciones</span></button><div class="dropdown-menu dropdown-menu-end PlaneacionAdminActions"><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$R['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i><span>Descargar</span></a><button type="button" class="ActionBtn BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#ModalRevision<?= (int)$R['Id'] ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Revisar</span></button><button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#ModalHistorialAdmin<?= (int)$R['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Historial</span></button></div></div><small class="PlaneacionesDatoSecundario">Actualizado: <?= HPlanAdmin(date('d/m/Y H:i', strtotime($R['FechaActualizacion']))) ?></small>
+                                <div class="dropdown PlaneacionOpciones"><button type="button" class="PlaneacionOpcionesTrigger" aria-controls="PlaneacionOpciones<?= (int)$R['Id'] ?>" aria-expanded="false"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>Opciones</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button><div class="dropdown-menu PlaneacionAdminActions" id="PlaneacionOpciones<?= (int)$R['Id'] ?>"><a class="BtnPlaneacionDownload" href="DescargarPlaneacion.php?Id=<?= (int)$R['Id'] ?>"><i class="fa-solid fa-download" aria-hidden="true"></i><span>Descargar</span></a><button type="button" class="ActionBtn BtnTeacherEdit" data-bs-toggle="modal" data-bs-target="#ModalRevision<?= (int)$R['Id'] ?>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Revisar</span></button><button type="button" class="BtnPlaneacionHistory" data-bs-toggle="modal" data-bs-target="#ModalHistorialAdmin<?= (int)$R['Id'] ?>"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>Historial</span></button></div></div><small class="PlaneacionesDatoSecundario">Actualizado: <?= HPlanAdmin(date('d/m/Y H:i', strtotime($R['FechaActualizacion']))) ?></small>
                                 <div class="modal fade SgceModal SgceModal--large" id="ModalRevision<?= (int)$R['Id'] ?>" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="PlaneacionRevisionTitulo<?= (int)$R['Id'] ?>" aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered modal-lg SgceModalDialog"><form method="post" class="modal-content SgceModalContent PlaneacionReviewModal <?= PlanAdminEstadoClase($Estado) ?>">
                                         <?= CampoCsrf() ?>

@@ -60,13 +60,16 @@ $SgceFiltroMateriasBase = static function (array $Registros): array {
     return array_values($Opciones);
 };
 
-$FiltroGruposEtapas = $SgceFiltroEtapas($GruposTabla ?: $Grupos);
-$FiltroGruposLetras = $SgceFiltroValores($GruposTabla ?: $Grupos, 'Grupo');
-$FiltroGruposTurnos = $SgceFiltroValores($GruposTabla ?: $Grupos, 'Turno');
+$FiltroGruposEtapas = $SgceFiltroEtapas(array_map(static function (array $Grupo): array {
+    return array_replace($Grupo, ['Grado' => $Grupo['EtapaOrden']]);
+}, $OpcionesGrupos));
+$FiltroGruposLetras = $SgceFiltroValores($OpcionesGrupos, 'Grupo');
+$FiltroGruposTurnos = $SgceFiltroValores($OpcionesGrupos, 'Turno');
 $FiltroAlumnosEtapas = $SgceFiltroEtapas($Grupos ?: $Alumnos);
 $FiltroAlumnosLetras = $SgceFiltroValores($Grupos ?: $Alumnos, 'Grupo');
 $FiltroAlumnosTurnos = $SgceFiltroValores($Grupos ?: $Alumnos, 'Turno');
-$FiltroMateriasBase = function_exists('SgceMateriaGrupoBasesFiltro') ? SgceMateriaGrupoBasesFiltro($Pdo, $CicloActivoId) : $SgceFiltroMateriasBase($MateriasGrupo);
+$FiltroMateriasBase = !$EsPeticionParcialAdmin && in_array($TabActual, ['materias', 'asignaciones'], true)
+    ? SgceMateriaGrupoBasesFiltro($Pdo, $CicloActivoId) : [];
 $FiltroMateriasEtapas = $SgceFiltroEtapas($Grupos ?: $MateriasGrupo);
 $FiltroMateriasLetras = $SgceFiltroValores($Grupos ?: $MateriasGrupo, 'Grupo');
 $FiltroMateriasTurnos = $SgceFiltroValores($Grupos ?: $MateriasGrupo, 'Turno');

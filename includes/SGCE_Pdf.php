@@ -38,6 +38,7 @@ class SgcePdfSimple {
 
     private array $Pages = [];
     private array $Current = [];
+    private $FlujoPaginas;
     private int $Width = 612;
     private int $Height = 792;
     private string $Orientation = 'P';
@@ -50,11 +51,23 @@ class SgcePdfSimple {
     private array $Fill = [0, 0, 0];
 
     public function __construct(string $Orientation = 'P', private float $AnchoMinimoTabla = 0) {
+        $this->FlujoPaginas = tmpfile();
+        if ($this->FlujoPaginas === false) { throw new RuntimeException('No se pudo preparar el PDF temporal.'); }
         $this->AddPage($Orientation);
     }
 
+    private function GuardarPagina(): void {
+        if (!$this->Current) { return; }
+        $Contenido = gzcompress(implode("\n", $this->Current['ops']), 3);
+        if ($Contenido === false || fwrite($this->FlujoPaginas, $Contenido) !== strlen($Contenido)) {
+            throw new RuntimeException('No se pudo escribir una página del PDF.');
+        }
+        $this->Pages[] = ['w' => $this->Width, 'h' => $this->Height, 'len' => strlen($Contenido)];
+        $this->Current = [];
+    }
+
     public function AddPage(string $Orientation = 'P'): void {
-        if ($this->Current) { $this->Pages[] = $this->Current; }
+        $this->GuardarPagina();
         $this->Orientation = strtoupper($Orientation) === 'L' ? 'L' : 'P';
         $this->Width = $this->Orientation === 'L' ? 792 : 612;
         $this->Height = $this->Orientation === 'L' ? 612 : 792;
@@ -63,7 +76,7 @@ class SgcePdfSimple {
             if ($AnchoNecesario <= 1008) {
                 $this->Width = 1008; // Legal horizontal.
             } else {
-                $this->Width = min(14400, max(1224, $AnchoNecesario)); // Tabloide horizontal o mayor.
+                $this->Width = 1224; // Tabloide horizontal.
                 $this->Height = 792;
             }
         }
@@ -126,14 +139,15 @@ class SgcePdfSimple {
         $this->Op($this->Color($Fill, true) . ' ' . $this->Color($Stroke, false) . ' ' . $this->Fmt($LineWidth) . ' w ' . $this->Fmt($X) . ' ' . $this->Fmt($this->PdfY($Y + $H)) . ' ' . $this->Fmt($W) . ' ' . $this->Fmt($H) . ' re B');
     }
 
-    private function ULen(string $Text): int { return function_exists('mb_strlen') ? mb_strlen($Text, 'UTF-8') : strlen($Text); }
-
-    private function USubstr(string $Text, int $Start, ?int $Length = null): string {
-        if (function_exists('mb_substr')) { return $Length === null ? mb_substr($Text, $Start, null, 'UTF-8') : mb_substr($Text, $Start, $Length, 'UTF-8'); }
-        return $Length === null ? substr($Text, $Start) : substr($Text, $Start, $Length);
-    }
-
     public function WrapText(string $Text, float $MaxWidth, int $Size = 10, bool $Bold = false): array {
+        $Text = str_replace(["\r\n", "\r"], "\n", $Text);
+        if (str_contains($Text, "\n")) {
+            $Lineas = [];
+            foreach (explode("\n", $Text) as $Parrafo) {
+                array_push($Lineas, ...$this->WrapText($Parrafo, $MaxWidth, $Size, $Bold));
+            }
+            return $Lineas;
+        }
         $Text = trim(preg_replace('/\s+/u', ' ', $Text) ?? '');
         if ($Text === '') { return ['']; }
         $Words = preg_split('/\s+/u', $Text) ?: [];
@@ -165,33 +179,30 @@ class SgcePdfSimple {
         return $Lines ?: [''];
     }
 
-    public function MultiText(float $X, float $Y, float $MaxWidth, string $Text, int $Size = 10, bool $Bold = false, string $ColorHex = '#111827', float $LineHeight = 13, int $MaxLines = 0): float {
-        $Lines = $this->WrapText($Text, $MaxWidth, $Size, $Bold);
-        if ($MaxLines > 0 && count($Lines) > $MaxLines) {
-            $Lines = array_slice($Lines, 0, $MaxLines);
-            $Last = count($Lines) - 1;
-            $TextoFinal = $Lines[$Last];
-            while ($TextoFinal !== '' && $this->AnchoTexto($TextoFinal . '...', $Size, $Bold) > $MaxWidth) {
-                $TextoFinal = rtrim($this->USubstr($TextoFinal, 0, $this->ULen($TextoFinal) - 1));
-            }
-            $Lines[$Last] = $TextoFinal . '...';
-        }
-        foreach ($Lines as $I => $Line) { $this->Text($X, $Y + ($I * $LineHeight), $Line, $Size, $Bold, $ColorHex); }
-        return max($LineHeight, count($Lines) * $LineHeight);
-    }
-
     public function HeaderBlock(string $Title, string $Subtitle, string $School, string $ColorHex = '#97051E'): void {
         $X = $this->Margin;
         $Y = 30;
         $W = $this->Width - ($this->Margin * 2);
-        $this->Rect($X, $Y, $W, 76, $ColorHex, $ColorHex, 0);
-        $this->Text($X + 18, $Y + 25, $Title, 22, true, '#FFFFFF');
-        if ($School !== '') { $this->MultiText($X + 18, $Y + 45, $W - 36, $School, 9, true, '#FFFFFF', 11, 1); }
-        $this->MultiText($X + 18, $Y + 58, $W - 36, $Subtitle, 9, false, '#FFFFFF', 11, 2);
-        $this->Y = $Y + 96;
+        $LineasTitulo = $this->WrapText($Title, $W - 36, 18, true);
+        $LineasEscuela = $School === '' ? [] : $this->WrapText($School, $W - 36, 9, true);
+        $LineasDetalle = $Subtitle === '' ? [] : $this->WrapText($Subtitle, $W - 36, 9);
+        $Alto = 23 + count($LineasTitulo) * 21 + (count($LineasEscuela) + count($LineasDetalle)) * 12;
+        $this->Rect($X, $Y, $W, $Alto, $ColorHex, $ColorHex, 0);
+        $LineaY = $Y + 22;
+        foreach ($LineasTitulo as $Linea) {
+            $this->Text($X + 18, $LineaY, $Linea, 18, true, '#FFFFFF');
+            $LineaY += 21;
+        }
+        foreach ([$LineasEscuela, $LineasDetalle] as $Grupo => $Lineas) {
+            foreach ($Lineas as $Linea) {
+                $this->Text($X + 18, $LineaY, $Linea, 9, $Grupo === 0, '#FFFFFF');
+                $LineaY += 12;
+            }
+        }
+        $this->Y = $Y + $Alto + 14;
     }
 
-    public function Table(array $Headers, array $Rows, array $Widths, string $ColorHex = '#97051E', array $Options = []): void {
+    public function Table(array $Headers, iterable $Rows, array $Widths, string $ColorHex = '#97051E', array $Options = []): void {
         if (!$Headers) { return; }
         $X = $this->Margin;
         $AnchoDisponible = $this->Width - ($this->Margin * 2);
@@ -274,7 +285,7 @@ class SgcePdfSimple {
             $FilasEnPagina++;
             $Index++;
         }
-        if (!$Rows) {
+        if ($Index === 0) {
             $W = array_sum($Widths);
             $this->Rect($X, $this->Y, $W, 28, '#FFFFFF', '#E5E7EB', .35);
             $this->Text($X + 8, $this->Y + 18, 'Sin registros disponibles.', 9, true, '#6B7280');
@@ -292,43 +303,48 @@ class SgcePdfSimple {
     private function Fmt(float $Number): string { return rtrim(rtrim(number_format($Number, 2, '.', ''), '0'), '.'); }
 
     public function Output(string $Filename): void {
-        if ($this->Current) { $this->AddFooter(); $this->Pages[] = $this->Current; $this->Current = []; }
-        $Objects = [];
-        $Objects[] = '<< /Type /Catalog /Pages 2 0 R >>';
-        $Kids = [];
-        $PageObjNumbers = [];
-        $ContentObjNumbers = [];
-        $Base = 3;
-        foreach ($this->Pages as $I => $Page) {
-            $PageObjNumbers[] = $Base + ($I * 2);
-            $ContentObjNumbers[] = $Base + ($I * 2) + 1;
-            $Kids[] = ($Base + ($I * 2)) . ' 0 R';
-        }
-        $Objects[] = '<< /Type /Pages /Kids [' . implode(' ', $Kids) . '] /Count ' . count($Kids) . ' >>';
-        foreach ($this->Pages as $I => $Page) {
-            $Content = implode("\n", $Page['ops']);
-            $Objects[] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' . (int)$Page['w'] . ' ' . (int)$Page['h'] . '] /Resources << /Font << /F1 ' . (count($this->Pages) * 2 + 3) . ' 0 R /F2 ' . (count($this->Pages) * 2 + 4) . ' 0 R >> >> /Contents ' . $ContentObjNumbers[$I] . ' 0 R >>';
-            $Objects[] = '<< /Length ' . strlen($Content) . " >>\nstream\n" . $Content . "\nendstream";
-        }
-        $Objects[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-        $Objects[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-
-        $Pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+        if ($this->Current) { $this->AddFooter(); $this->GuardarPagina(); }
+        $Flujo = tmpfile();
+        if ($Flujo === false) { throw new RuntimeException('No se pudo preparar la salida del PDF.'); }
+        $Escribir = static function (string $Texto) use ($Flujo): void {
+            if (fwrite($Flujo, $Texto) !== strlen($Texto)) { throw new RuntimeException('No se pudo completar el PDF.'); }
+        };
+        $Escribir("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
         $Offsets = [0];
-        foreach ($Objects as $I => $Obj) {
-            $Offsets[] = strlen($Pdf);
-            $Pdf .= ($I + 1) . " 0 obj\n" . $Obj . "\nendobj\n";
+        $Objeto = static function (string $Texto) use ($Flujo, $Escribir, &$Offsets): void {
+            $Numero = count($Offsets);
+            $Offsets[] = ftell($Flujo);
+            $Escribir($Numero . " 0 obj\n" . $Texto . "\nendobj\n");
+        };
+        $Total = count($this->Pages);
+        $Kids = [];
+        for ($I = 0; $I < $Total; $I++) { $Kids[] = (3 + $I * 2) . ' 0 R'; }
+        $Objeto('<< /Type /Catalog /Pages 2 0 R >>');
+        $Objeto('<< /Type /Pages /Kids [' . implode(' ', $Kids) . '] /Count ' . $Total . ' >>');
+        rewind($this->FlujoPaginas);
+        foreach ($this->Pages as $I => $Pagina) {
+            $Objeto('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' . $Pagina['w'] . ' ' . $Pagina['h']
+                . '] /Resources << /Font << /F1 ' . ($Total * 2 + 3) . ' 0 R /F2 ' . ($Total * 2 + 4)
+                . ' 0 R >> >> /Contents ' . (4 + $I * 2) . ' 0 R >>');
+            $Contenido = stream_get_contents($this->FlujoPaginas, $Pagina['len']);
+            if (!is_string($Contenido) || strlen($Contenido) !== $Pagina['len']) { throw new RuntimeException('No se pudo leer una página del PDF.'); }
+            $Objeto('<< /Filter /FlateDecode /Length ' . $Pagina['len'] . " >>\nstream\n" . $Contenido . "\nendstream");
         }
-        $Xref = strlen($Pdf);
-        $Pdf .= "xref\n0 " . (count($Objects) + 1) . "\n0000000000 65535 f \n";
-        for ($I = 1; $I <= count($Objects); $I++) { $Pdf .= sprintf('%010d 00000 n ', $Offsets[$I]) . "\n"; }
-        $Pdf .= "trailer\n<< /Size " . (count($Objects) + 1) . " /Root 1 0 R >>\nstartxref\n" . $Xref . "\n%%EOF";
+        $Objeto('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+        $Objeto('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        $Xref = ftell($Flujo);
+        $Escribir("xref\n0 " . count($Offsets) . "\n0000000000 65535 f \n");
+        foreach (array_slice($Offsets, 1) as $Offset) { $Escribir(sprintf("%010d 00000 n \n", $Offset)); }
+        $Escribir("trailer\n<< /Size " . count($Offsets) . " /Root 1 0 R >>\nstartxref\n" . $Xref . "\n%%EOF");
+        $Tamano = ftell($Flujo);
+        rewind($Flujo);
         if (ob_get_length()) { ob_end_clean(); }
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="' . basename($Filename) . '"');
-        header('Content-Length: ' . strlen($Pdf));
-        header('Cache-Control: private, max-age=0, must-revalidate');
-        echo $Pdf;
+        header('Content-Length: ' . $Tamano);
+        header('Cache-Control: private, no-store');
+        fpassthru($Flujo);
+        fclose($Flujo);
         exit;
     }
 }
@@ -340,11 +356,23 @@ function SgcePdfArchivoSeguro(string $Texto): string {
     return $Texto !== '' ? $Texto : 'Reporte_SGCE';
 }
 
+function SgcePdfAnchosColumnas(array $Columnas, array $Anchos = []): array {
+    return array_map(static function ($I) use ($Columnas, $Anchos): float {
+        $Ancho = (float)($Anchos[$I] ?? 0);
+        if ($Ancho > 0) { return max(26, $Ancho); }
+        return max(48, min(125, 22 + mb_strwidth((string)$Columnas[$I], 'UTF-8') * 4));
+    }, array_keys($Columnas));
+}
+
 function SgcePdfBloquesColumnas(array $Anchos, float $Disponible, array $ColumnasFijas): array {
     $Indices = array_keys($Anchos);
     $Fijas = array_intersect_key($Anchos, array_flip($ColumnasFijas));
     $AnchoFijas = array_sum($Fijas);
-    if (!$Fijas || $AnchoFijas >= $Disponible || array_sum($Anchos) <= $Disponible) { return [$Indices]; }
+    if (array_sum($Anchos) <= $Disponible || count($Indices) <= 1) { return [$Indices]; }
+    if ($AnchoFijas > $Disponible * .7 || count($Fijas) === count($Anchos)) {
+        $Fijas = [];
+        $AnchoFijas = 0;
+    }
 
     $Bloques = [];
     $Bloque = [];
@@ -366,24 +394,23 @@ function SgcePdfBloquesColumnas(array $Anchos, float $Disponible, array $Columna
     }, $Bloques);
 }
 
-function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, array $Filas, string $Archivo, string $Orientacion = 'P', array $Anchos = [], array $ColumnasFijas = [], bool $HojaAdaptable = false): void {
+function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Orientacion = 'P', array $Anchos = [], array $ColumnasFijas = [], bool $HojaAdaptable = false): void {
     $Config = SgceObtenerConfiguracion($Pdo);
     $Color = SgceColorInstitucional($Pdo);
     $Pdf = new SgcePdfSimple($Orientacion, $HojaAdaptable ? array_sum($Anchos) : 0);
     $Escuela = (string)($Config['NombreEscuela'] ?? '');
     $Disponible = $Pdf->Width() - ($Pdf->Margin() * 2);
-    if (!$Anchos) {
-        $Anchos = array_fill(0, count($Columnas), $Disponible / max(1, count($Columnas)));
+    $Anchos = SgcePdfAnchosColumnas($Columnas, $Anchos);
+    if (count($Anchos) <= 8 && array_sum($Anchos) > $Disponible) {
+        $Proporcion = $Disponible / array_sum($Anchos);
+        $Anchos = array_map(static fn($Ancho) => $Ancho * $Proporcion, $Anchos);
     }
     $Bloques = SgcePdfBloquesColumnas($Anchos, $Disponible, $ColumnasFijas);
-    $Opciones = ['font_size' => $Orientacion === 'L' ? 7 : 8];
+    $Opciones = ['font_size' => 8, 'fill_width' => true];
+    if (count($Bloques) > 1 && !is_array($Filas)) { $Filas = iterator_to_array($Filas, false); }
     if (count($Bloques) === 1) {
         $Encabezado = static fn() => $Pdf->HeaderBlock($Titulo, $Subtitulo, $Escuela, $Color);
-        if ($HojaAdaptable) {
-            $Opciones['font_size'] = 8;
-            $Opciones['fill_width'] = $Pdf->Width() > 792;
-            $Opciones['page_header'] = $Encabezado;
-        }
+        $Opciones['page_header'] = $Encabezado;
         $Encabezado();
         $Pdf->Table($Columnas, $Filas, $Anchos, $Color, $Opciones);
     } else {
@@ -397,7 +424,9 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
             $Encabezado();
             $TitulosBloque = array_map(static fn($J) => $Columnas[$J], $Bloque);
             $AnchosBloque = array_map(static fn($J) => $Anchos[$J], $Bloque);
-            $FilasBloque = array_map(static fn($Fila) => array_map(static fn($J) => $Fila[$J] ?? '', $Bloque), $Filas);
+            $FilasBloque = (static function () use ($Filas, $Bloque): Generator {
+                foreach ($Filas as $Fila) { yield array_map(static fn($J) => $Fila[$J] ?? '', $Bloque); }
+            })();
             $Pdf->Table($TitulosBloque, $FilasBloque, $AnchosBloque, $Color, $Opciones + ['fill_width' => true, 'page_header' => $Encabezado]);
         }
     }

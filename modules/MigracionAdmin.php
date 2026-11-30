@@ -143,14 +143,19 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
             </div>
         <?php endif; ?>
 
-        <nav class="SgceMigrationSteps" aria-label="Pasos de migración"><span><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> 1. Elegir ciclo</span><span><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> 2. Revisar diagnóstico</span><span><i class="fa-solid fa-vial" aria-hidden="true"></i> 3. Simular</span><span><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> 4. Migrar</span></nav>
+        <ol class="SgceMigrationSteps" role="list" aria-label="Pasos de migración">
+            <li><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Elegir ciclo</li>
+            <li><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Revisar diagnóstico</li>
+            <li><i class="fa-solid fa-vial" aria-hidden="true"></i> Simular</li>
+            <li><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Migrar</li>
+        </ol>
         <div class="row g-3 mb-4 SgceMigrationLinks">
             <?php if (SgcePuedeRespaldos($UserSession)): ?><div class="col-md-4"><a class="SgceQuickLink" href="RestaurarBD.php"><i class="fa-solid fa-database" aria-hidden="true"></i><span>Crear respaldo / restaurar</span></a></div><?php endif; ?>
             <div class="col-md-4"><a class="SgceQuickLink" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Revisar ciclos y periodos</span></a></div>
             <div class="col-md-4"><a class="SgceQuickLink" href="ConfiguracionAdmin.php"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Revisar configuración académica</span></a></div>
         </div>
 
-        <section class="SgceMigrationCard mb-4">
+        <section class="SgceMigrationCard SgceMigrationDiagnostic mb-4">
             <div class="SgceMigrationHead">
                 <span><span class="SgceColorIcon" aria-hidden="true">🧪</span></span>
                 <div>

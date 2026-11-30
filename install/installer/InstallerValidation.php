@@ -25,15 +25,6 @@ function InstalarValidarTelefonoOpcional($Telefono) {
     return true;
 }
 
-function InstalarValidarCorreoOpcional($Correo) {
-    $Correo = trim((string)$Correo);
-    if ($Correo === '') { return true; }
-    if (strlen($Correo) > 120 || filter_var($Correo, FILTER_VALIDATE_EMAIL) === false || strpos($Correo, '@') === false || strpos($Correo, '.') === false) {
-        return 'El correo institucional debe tener formato válido, por ejemplo direccion@escuela.com.';
-    }
-    return true;
-}
-
 function InstalarValidarTextoOpcional($Valor, $Campo, $Maximo = 120, $SoloLetras = false) {
     $Valor = trim((string)$Valor);
     if ($Valor === '') { return true; }

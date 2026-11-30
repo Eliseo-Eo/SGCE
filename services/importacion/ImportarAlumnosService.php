@@ -67,7 +67,10 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
         try {
             $Pdo->beginTransaction();
 
+            $TotalFilas = count($Filas);
+            $Leidas = 0;
             foreach ($Filas as $NumeroFila => $Data) {
+                SgcePublicarProgreso('Procesando filas de alumnos', $Leidas++, $TotalFilas);
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
                 if (EsFilaVacia($Data)) { continue; }
                 if (EsEncabezadoAlumno($Data)) { $Saltados++; continue; }
@@ -140,7 +143,9 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
                 $Insertados++;
             }
 
+            SgcePublicarProgreso('Confirmando cambios en la base de datos…');
             $Pdo->commit();
+            SgcePublicarProgreso('Cambios guardados', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_ALUMNOS', 'Alumnos', null, 'ALUMNOS IMPORTADOS: ' . $Insertados);
 
         } catch (Exception $E) {

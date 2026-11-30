@@ -74,24 +74,28 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                 <div class="col-xl-9 col-lg-8 MaestrosTableCol GruposTableCol">
 
-                    <div class="card card-custom p-3 MaestrosTableCard GruposTableCard">
+                    <div class="card card-custom p-3 MaestrosTableCard GruposTableCard" data-sgce-server-region>
 
                         <div class="SgceTableHeaderStack mb-3 MaestrosTableTop GruposTableTop">
                             <div class="SgceTableHeaderTitle"><h6 class="mb-0 text-muted SgceInlineTitle"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">👥</span><span>Docentes Registrados</span></h6></div>
-                            <div class="SgceReportToolbarRow">
+                            <form method="get" action="Admin.php" class="SgceReportToolbarRow" data-sgce-server-filter="1">
+                                <input type="hidden" name="Tab" value="maestros">
                                 <div class="input-group input-group-sm search-container SgceReportToolbarSearch">
                                     <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-                                    <input type="text" aria-label="Buscar docente o usuario" id="SearchMaestros" class="form-control" placeholder="Buscar docente o usuario...">
+                                    <input type="text" aria-label="Buscar docente o usuario" id="SearchMaestros" name="BuscarMaestros"
+                                        class="form-control" placeholder="Buscar docente o usuario..." data-sgce-min-length="1"
+                                        value="<?= HGlobal($BuscarMaestros) ?>">
                                 </div>
                                 <div class="SgceToolbarActions">
-                                    <?= SgceReporteBotones('docentes', [], 'TableMaestros') ?>
+                                    <a href="Admin.php?Tab=maestros" class="SgceClearFiltersBtn" aria-label="Limpiar búsqueda"><i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span></a>
+                                    <?= SgceReporteBotones('docentes', ['BuscarMaestros' => $BuscarMaestros]) ?>
                                 </div>
-                            </div>
+                            </form>
                         </div>
 
                         <div class="table-responsive">
 
-                            <table class="table table-hover text-center align-middle" id="TableMaestros">
+                            <table class="table table-hover text-center align-middle" id="TableMaestros" data-sgce-server-paged="1">
 
                                 <thead>
                                     <tr>
@@ -101,39 +105,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     </tr>
                                 </thead>
 
-                                <tbody>
-
-                                    <?php foreach($MaestrosTabla as $M): ?>
-                                    <tr>
-                                        <td data-label="Nombre" class="text-start searchable"><?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></td>
-                                        <td data-label="Usuario" class="searchable"><?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?></td>
-
-                                        <td data-label="Acciones" class="text-center">
-                                            <div class="SgceAccionesFila">
-<button type="button" class="SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EM<?= (int)$M['Id'] ?>">
-                                                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
-                                            </button>
-
-                                            <form method="POST" class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR DOCENTE" data-sgce-confirm-subtitle="CONTROL DE DOCENTES" data-sgce-confirm-message="¿Desactivar la cuenta de <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>?" data-sgce-confirm-detail="Si tiene asignaciones activas, el sistema bloqueará la acción hasta hacer relevo o interinato." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash">
-                    <?php echo CampoCsrf(); ?>
-                                                <input type="hidden" name="Tab" value="maestros">
-                                                <button type="submit" name="DelMaestro" value="<?= (int)$M['Id'] ?>" class="SgceAccionFila SgceAccionBaja">
-                                                    <i class="fa-solid fa-user-slash" aria-hidden="true"></i><span>Desactivar</span>
-                                                </button>
-                                            </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <?php endforeach; ?>
-
-                                </tbody>
+                                <tbody data-sgce-partial-tbody><?php require __DIR__ . '/partials/maestros_tbody.php'; ?></tbody>
 
                             </table>
 
                         </div>
 
                         
-                        <div id="PagerMaestros" class="SgcePagerServer SgceClientPager"></div>
+                        <div id="PagerMaestros" class="SgceClientPager" data-sgce-partial-pager><?php require __DIR__ . '/partials/maestros_pager.php'; ?></div>
 
                     </div>
 
@@ -141,53 +120,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
             </div>
 
-            <?php foreach($MaestrosTabla as $M): ?>
-            <div class="modal fade MaestroEdicion" aria-label="Editar docente" id="EM<?= (int)$M['Id'] ?>" tabindex="-1">
-                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-                    <div class="modal-content">
-                        <header class="MaestroCabecera"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><h2>Editar docente</h2></header>
-
-                        <form method="POST">
-                    <?php echo CampoCsrf(); ?>
-                            <div class="modal-body">
-
-
-
-                                <input type="hidden" name="EditMaestro">
-                                <input type="hidden" name="Tab" value="maestros">
-                                <input type="hidden" name="Id" value="<?= (int)$M['Id'] ?>">
-
-                                <label class="small text-muted" for="EditarNombre<?= (int)$M['Id'] ?>">Nombre</label>
-                                <input type="text"
-                                       id="EditarNombre<?= (int)$M['Id'] ?>" name="Nombre"
-                                       value="<?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>"
-                                       class="form-control form-control-sm mb-2 SoloLetrasMayus"
-                                       required
-                                       pattern="^[A-ZÁÉÍÓÚÜÑ\s]+$"
-                                       title="Solo letras y espacios"
-                                       autocomplete="off">
-
-                                <label class="small text-muted" for="EditarUser<?= (int)$M['Id'] ?>">Usuario</label>
-                                <input type="text"
-                                       id="EditarUser<?= (int)$M['Id'] ?>" name="User"
-                                       value="<?= htmlspecialchars($M['Username'], ENT_QUOTES, 'UTF-8') ?>"
-                                       class="form-control form-control-sm mb-2 TextoLibre"
-                                       required
-                                       autocomplete="off">
-
-                                <p class="small text-body-secondary bg-light border rounded-3 p-3 mb-0">El docente puede cambiar su contraseña desde <strong>Mi cuenta</strong> con su correo verificado. Para ayudarle a recuperar el acceso, usa <strong>Reiniciar acceso</strong> en <strong>Usuarios y Roles</strong>.</p>
-
-                                </div>
-                            <div class="MaestroPie"><button type="button" class="MaestroBoton MaestroCancelar" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="submit" class="MaestroBoton MaestroActualizar"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Actualizar docente</button>
-
-                            </div>
-                        </form>
-
-                    </div>
-                </div>
-            </div>
-            <?php endforeach; ?>
+            <div data-sgce-partial-modals="maestros"><?php require __DIR__ . '/partials/maestros_modals.php'; ?></div>
 
         </div>
 

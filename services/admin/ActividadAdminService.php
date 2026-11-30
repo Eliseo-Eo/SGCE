@@ -1,58 +1,193 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, string $Buscar = ''): array {
+function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $Consulta, bool $Exportar = false): array {
     $Hoy = date('Y-m-d');
     if (!SgceFechaYmdValida($Hasta) || $Hasta > $Hoy) { $Hasta = $Hoy; }
-    if (!SgceFechaYmdValida($Desde) || $Desde > $Hasta || strtotime($Desde) < strtotime($Hasta . ' -366 days')) { $Desde = date('Y-m-d', strtotime($Hasta . ' -29 days')); }
+    if (!SgceFechaYmdValida($Desde) || $Desde > $Hasta || strtotime($Desde) < strtotime($Hasta . ' -366 days')) {
+        $Desde = date('Y-m-d', strtotime($Hasta . ' -29 days'));
+    }
     $Ciclo = SgceCicloActivo($Pdo) ?: [];
     $CicloId = (int)($Ciclo['Id'] ?? 0);
     $Cfg = SgceObtenerConfiguracion($Pdo);
-    $OnlineMin = max(1,min(10,(int)($Cfg['ActividadEnLineaMinutos'] ?? 3)));
-    $IdleMin = max($OnlineMin+1,min(120,(int)($Cfg['ActividadInactivaMinutos'] ?? 10)));
-    $LoginArchivoSql = SgceDbTablaExiste($Pdo,'BitacoraMovimientosArchivo')
-        ? "(SELECT MAX(BA.FechaRegistro) FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId=U.Id AND BA.Accion='INICIO_SESION')"
+    $OnlineMin = max(1, min(10, (int)($Cfg['ActividadEnLineaMinutos'] ?? 3)));
+    $IdleMin = max($OnlineMin + 1, min(120, (int)($Cfg['ActividadInactivaMinutos'] ?? 10)));
+    $Ahora = time();
+    $Opciones = SgceActividadOpciones($Consulta);
+    $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
+
+    $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $CicloId, $CicloId, $CicloId];
+    $VentanasSql = SgceActividadVentanasSql($Pdo, $CicloId, $Hoy, $Parametros);
+    $ArchivoSql = SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')
+        ? "(SELECT MAX(BA.FechaRegistro) FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId = U.Id AND BA.Accion = 'INICIO_SESION')"
         : 'NULL';
+    array_push($Parametros, date('Y-m-d H:i:s', $Ahora - $OnlineMin * 60), date('Y-m-d H:i:s', $Ahora - $IdleMin * 60));
+    $Sql = "WITH
+        Sesiones AS (
+            SELECT UsuarioId, MAX(UltimaActividad) AS Ultima,
+                MAX(CASE WHEN Estado = 'ACTIVA' THEN UltimaActividad END) AS UltimaActiva
+            FROM UsuariosSesionesActividad GROUP BY UsuarioId
+        ), Uso AS (
+            SELECT UsuarioId, SUM(SegundosActivos) AS SegundosActivos, SUM(IniciosSesion) AS IniciosSesion, COUNT(*) AS DiasActivos
+            FROM UsuariosActividadDiaria WHERE Fecha BETWEEN ? AND ? GROUP BY UsuarioId
+        ), Pases AS (
+            SELECT A.MaestroId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
+            FROM Asistencias Asi INNER JOIN Asignaciones A ON A.Id = Asi.AsignacionId
+            WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
+            GROUP BY A.MaestroId, Asi.AsignacionId, Asi.FechaDia
+        ), Asistencia AS (
+            SELECT MaestroId, COUNT(*) AS Total, SUM(DATE(PrimerRegistro) = FechaDia) AS MismoDia
+            FROM Pases GROUP BY MaestroId
+        ), Entregas AS (
+            SELECT C.MaestroId, P.Id, P.Estado,
+                DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId = P.Id), P.FechaSubida)) AS PrimeraEntrega,
+                COALESCE(DATE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END), W.FechaCierre) AS Cierre
+            FROM (
+                SELECT DISTINCT A.MaestroId, G.OfertaId, G.ProgramaId, A.MateriaNombre
+                FROM Asignaciones A INNER JOIN Grupos G ON G.Id = A.GrupoId
+                WHERE A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1
+            ) C
+            INNER JOIN PlaneacionesVentanas W ON W.CicloId = ? AND W.OfertaId = C.OfertaId
+            LEFT JOIN Planeaciones P ON P.CicloId = ? AND P.OfertaId = C.OfertaId AND P.ProgramaId = C.ProgramaId
+                AND P.MaestroId = C.MaestroId AND P.MateriaNombre = C.MateriaNombre AND P.Numero = W.Numero
+            LEFT JOIN PlaneacionesProrrogas PR ON PR.PlaneacionId = P.Id
+        ), Planes AS (
+            SELECT MaestroId, COUNT(*) AS Esperadas, SUM(Id IS NOT NULL) AS Entregadas,
+                SUM(Id IS NOT NULL AND PrimeraEntrega <= Cierre) AS ATiempo,
+                SUM((Id IS NULL OR Estado = 'DEVUELTA') AND Cierre < CURDATE()) AS PendientesVencidas
+            FROM Entregas GROUP BY MaestroId
+        ), Calificaciones AS ({$VentanasSql}), DocentesBase AS (
+            SELECT U.Id, U.NombreCompleto, U.Username, U.Correo, U.CorreoVerificadoEn, S.UltimaActiva,
+                NULLIF(GREATEST(
+                    COALESCE(S.Ultima, '1000-01-01 00:00:00'),
+                    COALESCE((SELECT MAX(B.FechaRegistro) FROM BitacoraMovimientos B WHERE B.UsuarioId = U.Id AND B.Accion = 'INICIO_SESION'), '1000-01-01 00:00:00'),
+                    COALESCE({$ArchivoSql}, '1000-01-01 00:00:00')
+                ), '1000-01-01 00:00:00') AS UltimaConexion,
+                CASE WHEN U.DebeCompletarCuenta = 1 THEN 'PENDIENTE'
+                     WHEN U.CorreoVerificadoEn IS NULL THEN 'SIN_VERIFICAR' ELSE 'COMPLETA' END AS CuentaEstado,
+                COALESCE(D.SegundosActivos, 0) AS SegundosActivos, COALESCE(D.IniciosSesion, 0) AS IniciosSesion, COALESCE(D.DiasActivos, 0) AS DiasActivos,
+                COALESCE(A.Total, 0) AS Asistencias, COALESCE(A.MismoDia, 0) AS AsistenciasMismoDia,
+                COALESCE(P.Esperadas, 0) AS PlaneacionesEsperadas, COALESCE(P.Entregadas, 0) AS PlaneacionesEntregadas,
+                COALESCE(P.ATiempo, 0) AS PlaneacionesATiempo,
+                COALESCE(P.PendientesVencidas, 0) AS PlaneacionesPendientesVencidas,
+                COALESCE(C.Esperadas, 0) AS CalificacionesEsperadas, COALESCE(C.Completas, 0) AS CalificacionesCompletas,
+                COALESCE(C.ATiempo, 0) AS CalificacionesATiempo,
+                COALESCE(C.PendientesVencidas, 0) AS CalificacionesPendientesVencidas
+            FROM Usuarios U
+            LEFT JOIN Sesiones S ON S.UsuarioId = U.Id
+            LEFT JOIN Uso D ON D.UsuarioId = U.Id
+            LEFT JOIN Asistencia A ON A.MaestroId = U.Id
+            LEFT JOIN Planes P ON P.MaestroId = U.Id
+            LEFT JOIN Calificaciones C ON C.MaestroId = U.Id
+            WHERE U.Rol = 'maestro' AND U.Activo = 1
+        ), DocentesIndicadores AS (
+            SELECT B.*,
+                CASE WHEN UltimaConexion IS NULL THEN 'NUNCA' WHEN UltimaActiva >= ? THEN 'EN_LINEA'
+                    WHEN UltimaActiva >= ? THEN 'INACTIVO' ELSE 'FUERA' END AS EstadoConexion,
+                CASE WHEN PlaneacionesEsperadas = 0 THEN 'SIN_CALENDARIO'
+                    WHEN PlaneacionesPendientesVencidas > 0 THEN 'VENCIDAS' ELSE 'AL_DIA' END AS PlaneacionesEstado,
+                CASE WHEN CalificacionesEsperadas = 0 THEN 'SIN_CALENDARIO'
+                    WHEN CalificacionesPendientesVencidas > 0 THEN 'VENCIDAS' ELSE 'AL_DIA' END AS CalificacionesEstado,
+                ROUND(100.0 * AsistenciasMismoDia / NULLIF(Asistencias, 0), 1) AS AsistenciaPct,
+                ROUND(100.0 * PlaneacionesATiempo / NULLIF(PlaneacionesEsperadas, 0), 1) AS PlaneacionesPct,
+                ROUND(100.0 * CalificacionesATiempo / NULLIF(CalificacionesEsperadas, 0), 1) AS CalificacionesPct
+            FROM DocentesBase B
+        )";
 
-    $Sql = "SELECT U.Id,U.NombreCompleto,U.Username,U.Correo,U.CorreoPendiente,U.CorreoVerificadoEn,U.DebeCompletarCuenta,
-        (SELECT MAX(S.UltimaActividad) FROM UsuariosSesionesActividad S WHERE S.UsuarioId=U.Id) UltimaActividadNueva,
-        (SELECT MAX(S.UltimaActividad) FROM UsuariosSesionesActividad S WHERE S.UsuarioId=U.Id AND S.Estado='ACTIVA') UltimaActividadActiva,
-        (SELECT COALESCE(SUM(D.SegundosActivos),0) FROM UsuariosActividadDiaria D WHERE D.UsuarioId=U.Id AND D.Fecha BETWEEN ? AND ?) SegundosActivos,
-        (SELECT COALESCE(SUM(D.IniciosSesion),0) FROM UsuariosActividadDiaria D WHERE D.UsuarioId=U.Id AND D.Fecha BETWEEN ? AND ?) IniciosSesion,
-        (SELECT COUNT(*) FROM UsuariosActividadDiaria D WHERE D.UsuarioId=U.Id AND D.Fecha BETWEEN ? AND ?) DiasActivos,
-        (SELECT MAX(B.FechaRegistro) FROM BitacoraMovimientos B WHERE B.UsuarioId=U.Id AND B.Accion='INICIO_SESION') UltimoLoginHistorico,
-        {$LoginArchivoSql} UltimoLoginArchivado
-      FROM Usuarios U
-      WHERE U.Rol='maestro' AND U.Activo=1";
-    $Params = [$Desde,$Hasta,$Desde,$Hasta,$Desde,$Hasta];
-    if ($Buscar !== '') { $Sql .= ' AND (U.NombreCompleto LIKE ? OR U.Username LIKE ? OR U.Correo LIKE ?)'; $Q='%'.$Buscar.'%'; array_push($Params,$Q,$Q,$Q); }
-    $Sql .= ' ORDER BY U.NombreCompleto';
-    $Stmt=$Pdo->prepare($Sql); $Stmt->execute($Params); $Docentes=$Stmt->fetchAll(PDO::FETCH_ASSOC);
-    $PorId=[]; foreach($Docentes as $I=>$D){$PorId[(int)$D['Id']]=$I; foreach(['Asistencias','AsistenciasMismoDia','PlaneacionesEsperadas','PlaneacionesEntregadas','PlaneacionesATiempo','PlaneacionesVencidas','PlaneacionesPendientesVencidas','CalificacionesEsperadas','CalificacionesCompletas','CalificacionesATiempo','CalificacionesVencidas','CalificacionesPendientesVencidas'] as $Campo){$Docentes[$I][$Campo]=0;}}
+    $Filtros = [];
+    $ParametrosFiltro = [];
+    if ($Buscar !== '') {
+        $Filtros[] = "CONCAT_WS(' ', NombreCompleto, Username, Correo) LIKE ? ESCAPE '!'";
+        $ParametrosFiltro[] = SgceLikeContieneLiteral($Buscar);
+    }
+    foreach (['Estado' => 'EstadoConexion', 'CuentaEstado' => 'CuentaEstado',
+              'PlaneacionesEstado' => 'PlaneacionesEstado', 'CalificacionesEstado' => 'CalificacionesEstado'] as $Clave => $Columna) {
+        if ($Opciones[$Clave] === '') { continue; }
+        $Filtros[] = "{$Columna} = ?";
+        $ParametrosFiltro[] = $Opciones[$Clave];
+    }
+    $Where = $Filtros ? implode(' AND ', $Filtros) : '1 = 1';
+    $CamposTotales = [
+        'Horas' => 'SegundosActivos / 3600.0', 'Accesos' => 'IniciosSesion', 'Dias' => 'DiasActivos',
+        'Asistencias' => 'Asistencias', 'AsistenciasMismoDia' => 'AsistenciasMismoDia',
+        'PlaneacionesEsperadas' => 'PlaneacionesEsperadas', 'PlaneacionesATiempo' => 'PlaneacionesATiempo',
+        'PlaneacionesPendientesVencidas' => 'PlaneacionesPendientesVencidas',
+        'CalificacionesEsperadas' => 'CalificacionesEsperadas', 'CalificacionesATiempo' => 'CalificacionesATiempo',
+        'CalificacionesPendientesVencidas' => 'CalificacionesPendientesVencidas',
+    ];
+    $Sumas = [];
+    foreach ($CamposTotales as $Nombre => $Expresion) {
+        $Sumas[] = "COALESCE(SUM(CASE WHEN Incluido THEN {$Expresion} ELSE 0 END), 0) AS {$Nombre}";
+    }
+    $Resumen = $Pdo->prepare($Sql . ",
+        Seleccion AS (SELECT D.*, ({$Where}) AS Incluido FROM DocentesIndicadores D)
+        SELECT COUNT(*) AS TotalDocentes, COALESCE(SUM(Incluido), 0) AS TotalFiltrados,
+            COUNT(CASE WHEN DATE(UltimaConexion) = ? THEN 1 END) AS ActivosHoy,
+            COUNT(CASE WHEN EstadoConexion = 'NUNCA' THEN 1 END) AS Nunca,
+            COUNT(CASE WHEN CuentaEstado = 'PENDIENTE' THEN 1 END) AS CuentasPendientes,
+            COUNT(CASE WHEN CuentaEstado = 'SIN_VERIFICAR' THEN 1 END) AS CorreosSinVerificar,
+            COUNT(CASE WHEN CuentaEstado = 'COMPLETA' THEN 1 END) AS CuentasCompletas,
+            " . implode(', ', $Sumas) . ' FROM Seleccion');
+    $ParametrosListado = array_merge($Parametros, $ParametrosFiltro);
+    $Resumen->execute([...$ParametrosListado, $Hoy]);
+    $Totales = $Resumen->fetch(PDO::FETCH_ASSOC);
+    $TotalDocentes = (int)$Totales['TotalDocentes'];
+    $TotalFiltrados = (int)$Totales['TotalFiltrados'];
+    $ResumenFiltrado = array_intersect_key($Totales, $CamposTotales);
+    $Opciones['Pagina'] = SgcePaginaAcotada($Opciones['Pagina'], $TotalFiltrados, $Opciones['PorPagina']);
 
-    if ($CicloId > 0 && $Docentes) {
-        // Este tablero es de consulta. La reconstrucción histórica solo pertenece a migraciones/mantenimiento.
-        $Asis=$Pdo->prepare("SELECT A.MaestroId,COUNT(*) Total,SUM(CASE WHEN DATE(X.PrimerRegistro)=X.FechaDia THEN 1 ELSE 0 END) MismoDia FROM (SELECT Asg.MaestroId,Asi.AsignacionId,Asi.FechaDia,MIN(Asi.FechaRegistro) PrimerRegistro FROM Asistencias Asi INNER JOIN Asignaciones Asg ON Asg.Id=Asi.AsignacionId WHERE Asi.CicloId=? AND Asi.FechaDia BETWEEN ? AND ? GROUP BY Asg.MaestroId,Asi.AsignacionId,Asi.FechaDia) X INNER JOIN Asignaciones A ON A.Id=X.AsignacionId GROUP BY A.MaestroId");
-        $Asis->execute([$CicloId,$Desde,$Hasta]); foreach($Asis->fetchAll(PDO::FETCH_ASSOC) as $R){$Id=(int)$R['MaestroId'];if(isset($PorId[$Id])){$Docentes[$PorId[$Id]]['Asistencias']=(int)$R['Total'];$Docentes[$PorId[$Id]]['AsistenciasMismoDia']=(int)$R['MismoDia'];}}
-
-        $Plan=$Pdo->prepare("SELECT C.MaestroId,COUNT(*) Esperadas,SUM(P.Id IS NOT NULL) Entregadas,SUM(P.Id IS NOT NULL AND DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId=P.Id),P.FechaSubida))<=COALESCE(DATE(CASE WHEN PR.Activo=1 THEN PR.FechaLimite END),W.FechaCierre)) ATiempo,SUM(COALESCE(DATE(CASE WHEN PR.Activo=1 THEN PR.FechaLimite END),W.FechaCierre)<CURDATE()) Vencidas,SUM((P.Id IS NULL OR P.Estado='DEVUELTA') AND COALESCE(DATE(CASE WHEN PR.Activo=1 THEN PR.FechaLimite END),W.FechaCierre)<CURDATE()) PendientesVencidas FROM (SELECT DISTINCT A.MaestroId,G.OfertaId,G.ProgramaId,A.MateriaNombre FROM Asignaciones A INNER JOIN Grupos G ON G.Id=A.GrupoId WHERE A.CicloId=? AND A.Activo=1 AND G.Activo=1) C INNER JOIN PlaneacionesVentanas W ON W.CicloId=? AND W.OfertaId=C.OfertaId LEFT JOIN Planeaciones P ON P.CicloId=? AND P.OfertaId=C.OfertaId AND P.ProgramaId=C.ProgramaId AND P.MaestroId=C.MaestroId AND P.MateriaNombre=C.MateriaNombre AND P.Numero=W.Numero LEFT JOIN PlaneacionesProrrogas PR ON PR.PlaneacionId=P.Id GROUP BY C.MaestroId");
-        $Plan->execute([$CicloId,$CicloId,$CicloId]); foreach($Plan->fetchAll(PDO::FETCH_ASSOC) as $R){$Id=(int)$R['MaestroId'];if(isset($PorId[$Id])){foreach(['Esperadas'=>'PlaneacionesEsperadas','Entregadas'=>'PlaneacionesEntregadas','ATiempo'=>'PlaneacionesATiempo','Vencidas'=>'PlaneacionesVencidas','PendientesVencidas'=>'PlaneacionesPendientesVencidas'] as $A=>$B)$Docentes[$PorId[$Id]][$B]=(int)$R[$A];}}
-
-        if (SgceDbTablaExiste($Pdo,'CumplimientoCalificaciones')) {
-            $Ventanas=SgceCalificacionesCalendarioConfiguracion($Pdo,false)['Ventanas'];
-            $Cal=$Pdo->prepare('SELECT MaestroId,OfertaId,PeriodoId,Estado,PrimeraCompletadaEn FROM CumplimientoCalificaciones WHERE CicloId=?');$Cal->execute([$CicloId]);
-            foreach($Cal->fetchAll(PDO::FETCH_ASSOC) as $R){$Id=(int)$R['MaestroId'];if(!isset($PorId[$Id]))continue;$K=SgceCalificacionesVentanaClave($CicloId,(int)$R['OfertaId'],(int)$R['PeriodoId']);$Cierre=$Ventanas[$K]['FechaCierre']??'';if($Cierre==='')continue;$I=$PorId[$Id];$Docentes[$I]['CalificacionesEsperadas']++;if($Cierre<$Hoy){$Docentes[$I]['CalificacionesVencidas']++;if($R['Estado']!=='COMPLETA')$Docentes[$I]['CalificacionesPendientesVencidas']++;}if($R['Estado']==='COMPLETA'){$Docentes[$I]['CalificacionesCompletas']++;if(substr((string)$R['PrimeraCompletadaEn'],0,10)<=$Cierre)$Docentes[$I]['CalificacionesATiempo']++;}}
+    // El orden y la dirección ya están restringidos a las opciones del formulario.
+    $Orden = $Opciones['Orden'];
+    $Direccion = $Opciones['Direccion'] === 'desc' ? 'DESC' : 'ASC';
+    $ListadoSql = $Sql . " SELECT * FROM DocentesIndicadores WHERE {$Where}
+        ORDER BY {$Orden} IS NULL, {$Orden} {$Direccion}, Id";
+    if (!$Exportar) { $ListadoSql .= ' LIMIT ? OFFSET ?'; }
+    $Listado = $Pdo->prepare($ListadoSql);
+    foreach ($ParametrosListado as $Indice => $Valor) { $Listado->bindValue($Indice + 1, $Valor); }
+    if (!$Exportar) {
+        $Listado->bindValue(count($ParametrosListado) + 1, $Opciones['PorPagina'], PDO::PARAM_INT);
+        $Listado->bindValue(count($ParametrosListado) + 2, ($Opciones['Pagina'] - 1) * $Opciones['PorPagina'], PDO::PARAM_INT);
+    }
+    $Listado->execute();
+    $Docentes = $Listado->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($Docentes as &$Docente) {
+        foreach (['AsistenciaPct', 'PlaneacionesPct', 'CalificacionesPct'] as $Campo) {
+            if ($Docente[$Campo] !== null) { $Docente[$Campo] = (float)$Docente[$Campo]; }
         }
     }
+    unset($Docente);
+    $Filtrados = $Exportar ? $Docentes : [];
+    $ConteosGlobales = SgceActividadConteosActuales($Pdo);
+    $EnLinea = (int)$ConteosGlobales['EnLinea'];
+    $Inactivos = (int)$ConteosGlobales['Inactivos'];
+    $UltimaMetrica = SgceDbTablaExiste($Pdo, 'MetricasSistema')
+        ? $Pdo->query('SELECT * FROM MetricasSistema ORDER BY FechaRegistro DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC) : false;
+    return array_merge(array_intersect_key($Totales, array_flip([
+        'ActivosHoy', 'Nunca', 'CuentasPendientes', 'CorreosSinVerificar', 'CuentasCompletas',
+    ])), compact('Desde', 'Hasta', 'Buscar', 'Ciclo', 'Docentes', 'Filtrados', 'EnLinea', 'Inactivos', 'UltimaMetrica',
+        'OnlineMin', 'IdleMin', 'Opciones', 'TotalDocentes', 'TotalFiltrados', 'ResumenFiltrado'));
+}
 
-    $Ahora=time();$EnLinea=0;$Inactivos=0;$ActivosHoy=0;$Nunca=0;$CuentasPendientes=0;$CorreosSinVerificar=0;$CuentasCompletas=0;
-    foreach($Docentes as &$D){
-        $UltimaNueva=(int)strtotime((string)$D['UltimaActividadNueva']);$Ultima=max($UltimaNueva,(int)strtotime((string)$D['UltimoLoginHistorico']),(int)strtotime((string)$D['UltimoLoginArchivado']));$Activa=(int)strtotime((string)$D['UltimaActividadActiva']);$D['UltimaConexion']=$Ultima?date('Y-m-d H:i:s',$Ultima):null;$Edad=$Activa?($Ahora-$Activa):PHP_INT_MAX;$D['EstadoConexion']=$Edad<=($OnlineMin*60)?'EN_LINEA':($Edad<=($IdleMin*60)?'INACTIVO':'FUERA');
-        $D['CuentaEstado']=(int)$D['DebeCompletarCuenta']===1?'PENDIENTE':(empty($D['CorreoVerificadoEn'])?'SIN_VERIFICAR':'COMPLETA');
-        if($D['CuentaEstado']==='PENDIENTE')$CuentasPendientes++;elseif($D['CuentaEstado']==='SIN_VERIFICAR')$CorreosSinVerificar++;else $CuentasCompletas++;
-        if($D['EstadoConexion']==='EN_LINEA')$EnLinea++;elseif($D['EstadoConexion']==='INACTIVO')$Inactivos++;if($Ultima && date('Y-m-d',$Ultima)===$Hoy)$ActivosHoy++;if(!$Ultima)$Nunca++;
-    }unset($D);
-    $ConteosGlobales=SgceActividadConteosActuales($Pdo);$EnLinea=(int)$ConteosGlobales['EnLinea'];$Inactivos=(int)$ConteosGlobales['Inactivos'];
-    $UltimaMetrica=SgceDbTablaExiste($Pdo,'MetricasSistema')?$Pdo->query('SELECT * FROM MetricasSistema ORDER BY FechaRegistro DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC):false;
-    return compact('Desde','Hasta','Buscar','Ciclo','Docentes','EnLinea','Inactivos','ActivosHoy','Nunca','CuentasPendientes','CorreosSinVerificar','CuentasCompletas','UltimaMetrica','OnlineMin','IdleMin');
+function SgceActividadVentanasSql(PDO $Pdo, int $CicloId, string $Hoy, array &$Parametros): string {
+    $Vacio = 'SELECT NULL AS MaestroId, 0 AS Esperadas, 0 AS Completas, 0 AS ATiempo, 0 AS PendientesVencidas WHERE 1 = 0';
+    if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'CumplimientoCalificaciones')) { return $Vacio; }
+    $Ventanas = [];
+    $Fechas = [];
+    foreach (SgceCalificacionesCalendarioConfiguracion($Pdo, false)['Ventanas'] as $Clave => $Ventana) {
+        $Partes = explode(':', $Clave);
+        if (count($Partes) !== 3) { continue; }
+        [$Ciclo, $Oferta, $Periodo] = array_map('intval', $Partes);
+        if ($Ciclo !== $CicloId || $Oferta <= 0 || $Periodo <= 0
+            || $Clave !== SgceCalificacionesVentanaClave($CicloId, $Oferta, $Periodo)) { continue; }
+        $Ventanas[] = 'SELECT CAST(? AS UNSIGNED) AS OfertaId, CAST(? AS UNSIGNED) AS PeriodoId, CAST(? AS DATE) AS Cierre';
+        array_push($Fechas, $Oferta, $Periodo, $Ventana['FechaCierre']);
+    }
+    if (!$Ventanas) { return $Vacio; }
+    $Parametros = array_merge($Parametros, [$Hoy], $Fechas, [$CicloId]);
+    return "SELECT C.MaestroId, COUNT(*) AS Esperadas, SUM(C.Estado = 'COMPLETA') AS Completas,
+        SUM(C.Estado = 'COMPLETA' AND COALESCE(DATE(C.PrimeraCompletadaEn), '1000-01-01') <= V.Cierre) AS ATiempo,
+        SUM(C.Estado <> 'COMPLETA' AND V.Cierre < ?) AS PendientesVencidas
+        FROM CumplimientoCalificaciones C
+        INNER JOIN (" . implode(' UNION ALL ', $Ventanas) . ") V ON V.OfertaId = C.OfertaId AND V.PeriodoId = C.PeriodoId
+        WHERE C.CicloId = ? GROUP BY C.MaestroId";
 }

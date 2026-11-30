@@ -32,16 +32,4 @@ final class AcademicCalculator
         return round(array_sum($valid) / count($valid), max(0, min(4, $precision)));
     }
 
-    public static function isPassing($score, float $passing = 6.0, float $min = 5.0, float $max = 10.0): bool
-    {
-        $normalized = self::normalizeScore($score, $min, $max);
-        return $normalized !== null && $normalized >= $passing;
-    }
-
-    public static function finalStatus(array $scores, float $passing = 6.0, float $min = 5.0, float $max = 10.0): string
-    {
-        $average = self::average($scores, 2, $min, $max);
-        if ($average === null) { return 'NC'; }
-        return $average >= $passing ? 'APROBADO' : 'NO APROBADO';
-    }
 }

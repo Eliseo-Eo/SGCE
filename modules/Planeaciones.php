@@ -145,9 +145,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['SubirPlaneacion'])) {
 
 $Planeaciones = [];
 if ($CicloId > 0) {
-    $Stmt = $Pdo->prepare('SELECT Id, CicloId, OfertaId, PeriodoId, ProgramaId, MaestroId, MateriaNombre, Numero, TipoPlaneacion, VersionArchivo, Titulo, ArchivoOriginal, ArchivoGuardado, MimeType, TamanoBytes, Estado, NotaRevision, RevisadoPor, FechaRevision, FechaSubida, FechaActualizacion FROM Planeaciones WHERE CicloId = ? AND OfertaId = ? AND MaestroId = ? ORDER BY ProgramaId, MateriaNombre, Numero');
+    $Stmt = $Pdo->prepare('SELECT Id, ProgramaId, MateriaNombre, Numero, VersionArchivo, Titulo, ArchivoOriginal, Estado, NotaRevision, FechaActualizacion FROM Planeaciones WHERE CicloId = ? AND OfertaId = ? AND MaestroId = ? ORDER BY ProgramaId, MateriaNombre, Numero');
     $Stmt->execute([$CicloId, $OfertaIdPlaneacion, $MaestroId]);
-    foreach ($Stmt->fetchAll() as $Row) {
+    while ($Row = $Stmt->fetch(PDO::FETCH_ASSOC)) {
         $Llave = (int)($Row['ProgramaId'] ?? 0) . '|' . (string)$Row['MateriaNombre'];
         $Planeaciones[$Llave][(int)$Row['Numero']] = $Row;
     }

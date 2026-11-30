@@ -43,6 +43,5 @@ $Columnas = [
     ['key'=>'Archivo','label'=>'Archivo','excel_width'=>34,'pdf_width'=>100],
 ];
 $Formato = SgceReporteFormato((string)($_GET['Formato'] ?? 'Pdf'));
-if ($Formato === 'Pdf' && count($Filas) > 1800) { http_response_code(413); exit('El reporte es demasiado grande para PDF. Reduce los filtros o usa Excel.'); }
 $Detalle = 'Ciclo ' . ($Ciclo['Nombre'] ?? 'activo') . ' · Planeación ' . ($Filtro['Numero'] ?: 'todas') . ' · ' . count($Filas) . ' registro(s)';
 SgceReporteResponder($Pdo, $UserSession, $Formato, 'SEGUIMIENTO DE PLANEACIONES', SgceReporteSubtituloCiclo($Pdo, $Detalle), $Columnas, $Filas, 'SGCE_Planeaciones', 'L', 'Planeaciones', 'PLANEACIONES');

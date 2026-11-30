@@ -180,7 +180,6 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $Buscar = trim((string)($_GET['Buscar'] ?? ''));
     $Pagina = SgcePaginaActual('PagUsuarios', 1);
     $PorPagina = 7;
-    [$Offset, $Limit] = SgceLimitOffset($Pagina, $PorPagina);
 
     $Where = [];
     $Params = [];
@@ -198,6 +197,8 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $StmtTotal = $Pdo->prepare("SELECT COUNT(*) FROM Usuarios $WhereSql");
     $StmtTotal->execute($Params);
     $TotalUsuarios = (int)$StmtTotal->fetchColumn();
+    $Pagina = SgcePaginaAcotada($Pagina, $TotalUsuarios, $PorPagina);
+    [$Offset, $Limit] = SgceLimitOffset($Pagina, $PorPagina);
 
     // El resumen usa los mismos filtros que el listado, antes de paginar.
     $StmtResumen = $Pdo->prepare("SELECT
@@ -210,7 +211,7 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $StmtResumen->execute($Params);
     $ResumenUsuarios = $StmtResumen->fetch(PDO::FETCH_ASSOC) ?: [];
 
-    $Stmt = $Pdo->prepare("SELECT Id, Username, NombreCompleto, Rol, Activo, Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta FROM Usuarios $WhereSql ORDER BY Activo DESC, FIELD(Rol,'admin','administrativo','maestro'), NombreCompleto ASC LIMIT $Limit OFFSET $Offset");
+    $Stmt = $Pdo->prepare("SELECT Id, Username, NombreCompleto, Rol, Activo, Correo, CorreoPendiente, CorreoVerificadoEn, DebeCompletarCuenta FROM Usuarios $WhereSql ORDER BY Activo DESC, FIELD(Rol,'admin','administrativo','maestro'), NombreCompleto ASC, Id ASC LIMIT $Limit OFFSET $Offset");
     $Stmt->execute($Params);
     $Usuarios = $Stmt->fetchAll();
 

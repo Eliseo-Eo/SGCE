@@ -30,20 +30,9 @@ La comprobación responsive es estática. Tras la unificación, el wrapper tendr
 
 ## Alturas y paginación de las tablas administrativas
 
-Diagnóstico estático previo a la homologación. Las alturas de las celdas son referencias CSS, no límites que deban recortar contenido. La cascada y el tamaño de la ventana pueden cambiar el resultado efectivo.
+La altura de referencia en escritorio es 56 px por fila y el mínimo de las tarjetas de catálogo es 800 px. Las tarjetas crecen con su contenido. En móvil, las filas se adaptan al contenido y las tablas anchas pueden desplazarse dentro de su contenedor.
 
-| Módulo | Registros por página y origen | Altura de fila | Alturas de tarjeta y área de tabla antes del cambio |
-|---|---|---|---|
-| Maestros | 9 por página en cliente, assets/js/admin/AdminClientPagination.js:254. AdminDatos.php:4 define 20, pero la lista completa se carga en modules/admin/AdminDatos.php:76 y se pagina en el navegador. | 56px en #TableMaestros tbody td, assets/css/sgce-bundle.min.css:1. | Tarjeta con height y min-height 76.5vh en assets/css/sgce-bundle.min.css:1, mediante selector específico #maestros. Existen reglas posteriores de 616px en assets/css/sgce-admin-bundle.min.css:6 y height:auto/min-height:0 en assets/css/sgce-release.css:55, cuya especificidad es menor que la regla de 76.5vh. Área de tabla con min-height:396px en bundle admin:6, y reglas de min-height:0 y max-height:none en bundle base:1 y release:59. |
-| Grupos | 7 por página en cliente, assets/js/admin/AdminClientPagination.js:255. AdminDatos.php:4 define 20, pero modules/admin/AdminDatos.php:81 carga la lista completa. | 56px en #TableGrupos tbody td, assets/css/sgce-admin-bundle.min.css:1. | Tarjeta con min-height:560px en bundle admin:6 y height:100% en bundle admin:5. El área recibe min-height:452px y max-height:none en línea desde assets/js/admin/AdminTableLayout.js:6 y :34, con !important en escritorio. |
-| Materias | 7 por defecto en servidor, configurable entre 7 y 100 por PageSizeMaterias, modules/admin/AdminDatos.php:6 y :17. La paginación cliente omite las tablas server-paged, assets/js/admin/AdminClientPagination.js:10. | 56px en html body .SgceModuleWrap #TableMaterias tbody td, bundle admin:1. | Hay min-height:635px para la tarjeta en bundle admin:5 y una regla más específica con min-height:0, height:auto y max-height:none en bundle admin:1. Área de tabla con min-height:0 y max-height:none en esa misma regla específica. |
-| Alumnos | 7 por defecto en servidor, configurable entre 7 y 100 por PageSizeAlumnos, modules/admin/AdminDatos.php:5 y :17. La paginación cliente omite la tabla server-paged. | 56px en #TableAlumnos tbody td, bundle admin:1. | La tarjeta tiene una regla específica de height y min-height 710px en bundle admin:1, además de reglas posteriores de 653px en bundle admin:6 y auto/0 en assets/css/sgce-release.css:444. El área recibe min-height:452px y max-height:none en línea desde assets/js/admin/AdminTableLayout.js:7 y :34 en escritorio. |
-
-Los cuatro módulos contienen reglas históricas adicionales con distintos mínimos y reglas responsive. Cuando la tabla está vacía, assets/css/sgce-design-system.css:1053 y :1442 define mínimos de tarjeta y área. En móvil las filas se adaptan al contenido según assets/css/sgce-responsive-bundle.min.css:8-9,15.
-
-La homologación de escritorio conserva 56px como altura de referencia y usa 800px de altura mínima de tarjeta para permitir nueve filas, cabecera y paginación. La tarjeta crece si el contenido necesita más espacio, y el área de tabla no tiene máximo vertical. Los valores de paginación PHP y JavaScript permanecen iguales. En pantallas de hasta 992px se mantiene el diseño responsive existente.
-
-En escritorio ambas columnas se estiran a la altura de la fila y la tarjeta de importación ocupa el espacio restante. La tarjeta de tabla tiene un mínimo de 800px y puede crecer para mostrar todo su contenido.
+Maestros, grupos, materias, alumnos, asignaciones, expedientes y bitácora usan paginación en servidor. `modules/admin/AdminDatos.php` resuelve los filtros y las páginas. `assets/js/admin/AdminServerFilters.js` actualiza los resultados a través de la API administrativa; `api/admin/_partial.php` carga las vistas parciales por módulo.
 
 
 ## Auditoría de las 18 pantallas — en curso

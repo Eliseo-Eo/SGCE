@@ -21,23 +21,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                         <div class="col-md-4">
                             <label class="small fw-bold text-muted">Seleccionar Docente</label>
-                            <select data-sgce-select="neutral" name="MaestroId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
+                            <select data-sgce-select="neutral" name="MaestroId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." data-sgce-remote-options="asignaciones-docentes" required>
                                 <option value="">Elegir profesor...</option>
-                                <?php foreach($Maestros as $M): ?>
-                                    <option value="<?= (int)$M['Id'] ?>"><?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></option>
-                                <?php endforeach; ?>
                             </select>
                         </div>
 
                         <div class="col-md-6">
                             <label class="small fw-bold text-muted">Materia disponible</label>
-                            <select data-sgce-select="neutral" name="MateriaGrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia, grupo o etapa..." required>
+                            <select data-sgce-select="neutral" name="MateriaGrupoId" class="form-select SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar materia, grupo o etapa..." data-sgce-remote-options="asignaciones-materias" required>
                                 <option value="">Elegir materia registrada...</option>
-                                <?php foreach($MateriasDisponiblesAsignacion as $MD): ?>
-                                    <option value="<?= (int)$MD['Id'] ?>">
-                                        <?= htmlspecialchars($MD['MateriaNombre'].' · '.SgceGrupoNombreVisual($MD, $TipoPeriodizacionAdmin).' · '.$MD['HorasSemana'].' h', ENT_QUOTES, 'UTF-8') ?>
-                                    </option>
-                                <?php endforeach; ?>
                             </select>
                         </div>
 
@@ -335,12 +327,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             <input type="hidden" name="Id" value="<?= (int)$Asg['Id'] ?>">
 
                             <label class="small text-muted">Docente</label>
-                            <select data-sgce-select="neutral" name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required>
-                                <?php foreach($Maestros as $M): ?>
-                                    <option value="<?= (int)$M['Id'] ?>" <?= (int)$M['Id'] === (int)$Asg['MaestroId'] ? 'selected' : '' ?>>
-                                        <?= htmlspecialchars($M['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>
-                                    </option>
-                                <?php endforeach; ?>
+                            <select data-sgce-select="neutral" name="MaestroId" class="form-select mb-2 SgceSearchableSelect" data-sgce-searchable-select="1" data-sgce-search-placeholder="Buscar docente..." required data-sgce-remote-options="asignaciones-docentes">
+                                <?php if ((int)($Asg['MaestroId'] ?? 0) > 0): ?>
+                                <option value="<?= (int)$Asg['MaestroId'] ?>" selected><?= HGlobal($Asg['Maestro']) ?></option>
+                                <?php endif; ?>
                             </select>
 
                             <label class="small text-muted">Motivo del relevo/interinato</label>

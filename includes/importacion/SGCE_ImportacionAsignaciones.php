@@ -220,7 +220,7 @@ function SgceImportacionAsignacionesExtraerDatos(array $Filas): array {
     return $Datos;
 }
 
-function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $CicloId): array {
+function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $CicloId, ?callable $Progreso = null): array {
     $Ctx = SgceImportacionAsignacionesContexto($Pdo, $CicloId);
     $Resumen = [
         'Filas' => count($Datos),
@@ -234,7 +234,10 @@ function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $C
     $VistosMateriaGrupo = [];
     $HorasNuevas = 0;
 
+    $Total = count($Datos);
+    $Revisadas = 0;
     foreach ($Datos as $Item) {
+        $Progreso && $Progreso('Analizando filas de asignaciones', $Revisadas++, $Total);
         $Fila = (int)($Item['Fila'] ?? 0);
         $Data = (array)($Item['Datos'] ?? []);
         $Resultado = SgceImportacionAsignacionesResolverFila($Pdo, $Data, $Fila, $Ctx);
@@ -274,35 +277,4 @@ function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $C
     $Resumen['Válidas'] = $Resumen['Nuevas'] + $Resumen['Reactivar'] + $Resumen['Ya existentes'];
     $Resumen['Horas a activar'] = $HorasNuevas;
     return ['Resumen' => $Resumen, 'Resultados' => $Resultados, 'Errores' => $Errores, 'Datos' => $Datos];
-}
-
-function SgceImportacionAsignacionesBloquearObjetos(PDO $Pdo, array $Analisis): void {
-    $MateriaGrupoIds = [];
-    $MaestroIds = [];
-    foreach ((array)($Analisis['Resultados'] ?? []) as $R) {
-        if (empty($R['Ok'])) { continue; }
-        $MateriaGrupoIds[] = (int)$R['MateriaGrupoId'];
-        $MaestroIds[] = (int)$R['MaestroId'];
-    }
-    // Si la vista fue truncada a 60 resultados, resolver IDs desde todos los datos sin usar esta función.
-    $MateriaGrupoIds = array_values(array_unique(array_filter($MateriaGrupoIds)));
-    $MaestroIds = array_values(array_unique(array_filter($MaestroIds)));
-
-    if ($MaestroIds) {
-        sort($MaestroIds, SORT_NUMERIC);
-        $Place = implode(',', array_fill(0, count($MaestroIds), '?'));
-        $Stmt = $Pdo->prepare("SELECT Id FROM Usuarios WHERE Id IN ($Place) ORDER BY Id FOR UPDATE");
-        $Stmt->execute($MaestroIds);
-        $Stmt->fetchAll();
-    }
-    if ($MateriaGrupoIds) {
-        sort($MateriaGrupoIds, SORT_NUMERIC);
-        $Place = implode(',', array_fill(0, count($MateriaGrupoIds), '?'));
-        $Stmt = $Pdo->prepare("SELECT Id FROM MateriasGrupo WHERE Id IN ($Place) ORDER BY Id FOR UPDATE");
-        $Stmt->execute($MateriaGrupoIds);
-        $Stmt->fetchAll();
-        $Stmt = $Pdo->prepare("SELECT Id FROM Asignaciones WHERE MateriaGrupoId IN ($Place) ORDER BY MateriaGrupoId FOR UPDATE");
-        $Stmt->execute($MateriaGrupoIds);
-        $Stmt->fetchAll();
-    }
 }

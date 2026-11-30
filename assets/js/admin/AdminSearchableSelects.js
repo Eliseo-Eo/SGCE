@@ -6,9 +6,10 @@ window.SgceInicializarSearchableSelects = (function(){
             if (Select.dataset.sgceSearchableBound === '1') return;
             Select.dataset.sgceSearchableBound = '1';
             Select.classList.add('SgceNativeSelectHidden');
+            const CatalogoRemoto = Select.dataset.sgceRemoteOptions || '';
             const Neutral = Select.dataset.sgceSelect === 'neutral';
             const ModoChoice = Neutral || Select.dataset.sgceSelectMode === 'choice';
-            const Paleta = Neutral ? 'neutral' : Select.dataset.sgceSelectPalette;
+            const Paleta = Select.dataset.sgceSelectPalette || (Neutral ? 'neutral' : '');
             const Modal = Select.closest('.modal');
 
             const Wrapper = document.createElement('div');
@@ -35,6 +36,7 @@ window.SgceInicializarSearchableSelects = (function(){
             Search.setAttribute('aria-label', Select.dataset.sgceSearchPlaceholder || 'Buscar opciones');
             Search.setAttribute('autocomplete', 'off');
             Search.style.flexShrink = '0';
+            Search.hidden = Select.dataset.sgceSearchless === '1' && !CatalogoRemoto;
             Panel.appendChild(Search);
             const List = document.createElement('div');
             List.className = 'SgceSearchableSelectList';
@@ -43,7 +45,8 @@ window.SgceInicializarSearchableSelects = (function(){
                 Panel.dataset.sgceSelectPalette = Paleta;
             }
             const Etiqueta = ModoChoice && Select.labels ? Select.labels[0] : null;
-            const NombreCampo = Etiqueta ? Etiqueta.textContent.trim() : '';
+            const NombreCampo = Etiqueta ? Etiqueta.textContent.trim() : Select.getAttribute('aria-label') || '';
+            if (!Etiqueta && NombreCampo) Button.setAttribute('aria-label', NombreCampo);
             if (ModoChoice) {
                 List.id = (Select.id || 'SgceChoice' + window.SgceSearchableSelectInstances.length) + '-opciones';
                 List.setAttribute('role', 'listbox');
@@ -83,6 +86,9 @@ window.SgceInicializarSearchableSelects = (function(){
             const TamanoLote = Math.max(20, parseInt(Select.dataset.sgceSearchMaxResults || '100', 10) || 100);
             let Coincidencias = [];
             let Mostradas = 0;
+            let TemporizadorRemoto = null;
+            let PeticionRemota = null;
+            let PaginaRemota = null;
             const MostrarMas = document.createElement('button');
             MostrarMas.type = 'button';
             MostrarMas.className = 'SgceSearchableSelectOption';
@@ -97,6 +103,7 @@ window.SgceInicializarSearchableSelects = (function(){
                 const Texto = OpcionActualTexto() || (Select.options[0] ? Select.options[0].textContent.trim() : 'Seleccionar...');
                 ButtonText.textContent = Texto;
                 if (Paleta) ButtonText.dataset.sgceOptionValue = Select.value;
+                if (!Etiqueta && NombreCampo) Button.setAttribute('aria-label', NombreCampo + ': ' + ButtonText.textContent);
                 if (NombreCampo) Button.setAttribute('aria-label', NombreCampo + ': ' + Texto);
                 if (Select.value === '') Wrapper.classList.add('SgceSearchableSelectEmpty');
                 else Wrapper.classList.remove('SgceSearchableSelectEmpty');
@@ -169,7 +176,10 @@ window.SgceInicializarSearchableSelects = (function(){
             function Cerrar() {
                 Wrapper.classList.remove('is-open');
                 Button.setAttribute('aria-expanded', 'false');
-                if (Search && Search.value) {
+                if (CatalogoRemoto) {
+                    CancelarBusquedaRemota();
+                    Search.value = '';
+                } else if (Search.value) {
                     Search.value = '';
                     RenderOpciones('');
                 }
@@ -185,7 +195,18 @@ window.SgceInicializarSearchableSelects = (function(){
             });
 
             function Elegir(Opcion) {
-                Select.selectedIndex = Opcion.index;
+                if (CatalogoRemoto) {
+                    const Placeholder = Select.options[0];
+                    if (Opcion !== Placeholder && Opcion.value !== Placeholder.value) {
+                        const Nueva = new Option(Opcion.label, Opcion.value);
+                        Select.replaceChildren(Placeholder, Nueva);
+                    } else {
+                        Select.replaceChildren(Placeholder);
+                    }
+                    Select.value = Opcion.value;
+                } else {
+                    Select.selectedIndex = Opcion.index;
+                }
                 Select.dispatchEvent(new Event('change', {bubbles:true}));
                 ActualizarEtiqueta();
                 Cerrar();
@@ -210,7 +231,7 @@ window.SgceInicializarSearchableSelects = (function(){
                     Item.setAttribute('role', 'option');
                     Item.setAttribute('aria-selected', String(Opcion.selected));
                 }
-                Item.disabled = Opcion.disabled || (Opcion.parentElement.tagName === 'OPTGROUP' && Opcion.parentElement.disabled);
+                Item.disabled = Opcion.disabled || (Opcion.parentElement?.tagName === 'OPTGROUP' && Opcion.parentElement.disabled);
                 Item.textContent = Opcion.label.trim() || 'Seleccionar...';
                 if (Paleta && Opcion.selected) {
                     const Marca = document.createElement('i');
@@ -235,7 +256,75 @@ window.SgceInicializarSearchableSelects = (function(){
                 if (EnfocarNuevaOpcion && PrimeraNueva) PrimeraNueva.focus();
             }
 
+            function CancelarBusquedaRemota() {
+                clearTimeout(TemporizadorRemoto);
+                PeticionRemota?.abort();
+                PeticionRemota = null;
+                PaginaRemota = null;
+                List.removeAttribute('aria-busy');
+            }
+
+            async function ConsultarOpcionesRemotas(Filtro, Pagina) {
+                if (!Wrapper.classList.contains('is-open')) return;
+                const Control = new AbortController();
+                PeticionRemota = Control;
+                MostrarMas.remove();
+                List.setAttribute('aria-busy', 'true');
+                const Url = new URL('api/admin/opciones.php', document.baseURI);
+                Url.search = new URLSearchParams({Catalogo: CatalogoRemoto, Buscar: Filtro, Pagina}).toString();
+                const Grupo = Select.form?.elements.namedItem(Select.dataset.sgceRemoteGrupo || '');
+                if (Grupo?.value) Url.searchParams.set('GrupoId', Grupo.value);
+                try {
+                    const Respuesta = await fetch(Url, {
+                        signal: Control.signal,
+                        headers: {Accept: 'application/json'},
+                        credentials: 'same-origin'
+                    });
+                    if (!Respuesta.ok) throw new Error('No se pudieron cargar opciones');
+                    const Datos = await Respuesta.json();
+                    if (Datos.ok !== true || !Array.isArray(Datos.opciones)) throw new Error('Respuesta no válida');
+                    if (Control.signal.aborted) return;
+                    const Fragmento = document.createDocumentFragment();
+                    if (Pagina === 1) {
+                        List.replaceChildren();
+                        const Placeholder = Select.options[0];
+                        if (!Filtro && Placeholder && !Placeholder.disabled) Fragmento.appendChild(CrearOpcionRenderizada(Placeholder));
+                    }
+                    for (const Dato of Datos.opciones) {
+                        const Valor = String(Dato.valor);
+                        const Opcion = new Option(Dato.etiqueta, Valor, false, Select.value === Valor);
+                        Fragmento.appendChild(CrearOpcionRenderizada(Opcion));
+                    }
+                    const PrimeraNueva = Pagina > 1 ? Fragmento.firstElementChild : null;
+                    List.appendChild(Fragmento);
+                    if (Datos.opciones.length === 0 && Pagina === 1) CrearMensajeLista('Sin coincidencias', '');
+                    PaginaRemota = Datos.siguiente;
+                    if (PaginaRemota) List.appendChild(MostrarMas);
+                    if (PrimeraNueva && document.activeElement === document.body) PrimeraNueva.focus({preventScroll:true});
+                    PosicionarPanelFlotante();
+                } catch (Error) {
+                    if (Control.signal.aborted) return;
+                    if (Pagina === 1) List.replaceChildren();
+                    CrearMensajeLista('No se pudieron cargar opciones. Cierra y vuelve a abrir el selector.', '');
+                } finally {
+                    if (PeticionRemota === Control) {
+                        PeticionRemota = null;
+                        List.removeAttribute('aria-busy');
+                    }
+                }
+            }
+
             function RenderOpciones(Filtro) {
+                if (CatalogoRemoto) {
+                    if (!Wrapper.classList.contains('is-open')) return;
+                    CancelarBusquedaRemota();
+                    List.replaceChildren();
+                    CrearMensajeLista('Cargando opciones…', '');
+                    TemporizadorRemoto = setTimeout(function () {
+                        ConsultarOpcionesRemotas(Filtro.trim(), 1);
+                    }, Filtro ? 270 : 0);
+                    return;
+                }
                 const Terminos = NormalizarSelect(Filtro).split(' ').filter(Boolean);
                 Coincidencias = Array.from(Select.options).filter(function(Opcion){
                     if (Opcion.hidden || Opcion.parentElement.hidden) return false;
@@ -253,9 +342,15 @@ window.SgceInicializarSearchableSelects = (function(){
                 List.scrollTop = 0;
             }
 
-            MostrarMas.addEventListener('click', function(){ MostrarSiguienteLote(true); });
+            MostrarMas.addEventListener('click', function(){
+                if (CatalogoRemoto) {
+                    if (PaginaRemota && !PeticionRemota) ConsultarOpcionesRemotas(Search.value.trim(), PaginaRemota);
+                } else {
+                    MostrarSiguienteLote(true);
+                }
+            });
             List.addEventListener('scroll', function(){
-                if (List.clientHeight && List.scrollHeight - List.scrollTop - List.clientHeight < 48) MostrarSiguienteLote();
+                if (!CatalogoRemoto && List.clientHeight && List.scrollHeight - List.scrollTop - List.clientHeight < 48) MostrarSiguienteLote();
             }, {passive:true});
 
             Button.addEventListener('click', function(){
@@ -274,7 +369,7 @@ window.SgceInicializarSearchableSelects = (function(){
                     if (!Wrapper.classList.contains('is-open')) return;
                     PosicionarPanelFlotante();
                     if (!Wrapper.classList.contains('is-open')) return;
-                    if (Search) Search.focus({preventScroll:true});
+                    if (!Search.hidden) Search.focus({preventScroll:true});
                     else {
                         const Opcion = List.querySelector('.is-selected:not(:disabled)') || List.querySelector('button:not(:disabled)');
                         if (Opcion) Opcion.focus({preventScroll:true});
@@ -354,7 +449,7 @@ window.SgceInicializarSearchableSelects = (function(){
                     ActualizarEtiqueta();
                     if (Wrapper.classList.contains('is-open')) {
                         if (Select.disabled) Cerrar();
-                        else { RenderOpciones(Search.value); PosicionarPanelFlotante(); }
+                        else if (!CatalogoRemoto) { RenderOpciones(Search.value); PosicionarPanelFlotante(); }
                     }
                 }
                 const PropiedadValor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
