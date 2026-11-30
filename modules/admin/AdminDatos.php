@@ -79,7 +79,8 @@ if ($TabActual === 'maestros') {
 }
 
 if ($TabActual === 'grupos') {
-    $GruposTabla = SgceGrupoListarActivos($Pdo);
+    // La lista ya se cargó arriba para esta pestaña; reutilizarla evita repetir la consulta.
+    $GruposTabla = $Grupos;
     $TotalGruposTabla = count($GruposTabla);
 }
 

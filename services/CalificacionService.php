@@ -7,7 +7,7 @@ function SgceCalificacionPromedioGeneralCiclo(PDO $Pdo, int $CicloId): string {
     $Oferta = function_exists('SgceOfertaActiva') ? SgceOfertaActiva($Pdo) : null;
     $OfertaId = (int)($Oferta['Id'] ?? 0);
     $Stmt = $Pdo->prepare("
-        SELECT C.Calificacion
+        SELECT AVG(CASE WHEN C.Calificacion BETWEEN 0 AND 100 THEN C.Calificacion END)
         FROM Calificaciones C
         INNER JOIN PeriodosEvaluacion P ON P.Id = C.PeriodoId AND P.Activo = 1
         INNER JOIN Asignaciones A ON A.Id = C.AsignacionId AND A.Activo = 1 AND A.CicloId = P.CicloId
@@ -17,8 +17,8 @@ function SgceCalificacionPromedioGeneralCiclo(PDO $Pdo, int $CicloId): string {
           AND (? = 0 OR P.OfertaId = ?)
     ");
     $Stmt->execute([$CicloId, $OfertaId, $OfertaId]);
-    $Promedio = SgcePromedioAcademico($Stmt->fetchAll(PDO::FETCH_COLUMN), 1);
-    return $Promedio !== null ? number_format($Promedio, 1) : '0.0';
+    $Promedio = $Stmt->fetchColumn();
+    return $Promedio !== null && $Promedio !== false ? number_format(round((float)$Promedio, 1), 1) : '0.0';
 }
 
 function SgceCalificarObtenerAsignacionDocente(PDO $Pdo, int $AsignacionId, int $MaestroId): ?array {
@@ -32,7 +32,12 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
     $StmtAlumnosValidos = $Pdo->prepare("\n        SELECT A.Id\n        FROM AlumnoInscripciones AI\n        INNER JOIN Alumnos A ON A.Id = AI.AlumnoId AND A.Activo = 1\n        WHERE AI.GrupoId = ?\n        AND AI.CicloId = ?\n        AND AI.Estado = 'INSCRITO'\n    ");
     $StmtAlumnosValidos->execute([$GrupoId, $CicloId]);
     $AlumnosValidos = array_flip(array_map('intval', $StmtAlumnosValidos->fetchAll(PDO::FETCH_COLUMN)));
-    $StmtBuscar = $Pdo->prepare("\n        SELECT Id\n        FROM Calificaciones\n        WHERE AlumnoId = ?\n        AND AsignacionId = ?\n        AND PeriodoId = ?\n        ORDER BY Id DESC\n        LIMIT 1\n    ");
+    $StmtBuscar = $Pdo->prepare("\n        SELECT AlumnoId, MAX(Id) AS Id\n        FROM Calificaciones\n        WHERE AsignacionId = ? AND PeriodoId = ?\n        GROUP BY AlumnoId\n    ");
+    $StmtBuscar->execute([$AsignacionId, $PeriodoId]);
+    $CalificacionesExistentes = [];
+    foreach ($StmtBuscar->fetchAll(PDO::FETCH_ASSOC) as $FilaCalificacion) {
+        $CalificacionesExistentes[(int)$FilaCalificacion['AlumnoId']] = (int)$FilaCalificacion['Id'];
+    }
     $StmtActualizar = $Pdo->prepare("UPDATE Calificaciones SET Calificacion = ? WHERE Id = ?");
     $StmtInsertar = $Pdo->prepare("INSERT INTO Calificaciones (AlumnoId, AsignacionId, PeriodoId, Calificacion) VALUES (?, ?, ?, ?)");
     $StmtEliminar = $Pdo->prepare("DELETE FROM Calificaciones WHERE AlumnoId = ? AND AsignacionId = ? AND PeriodoId = ?");
@@ -52,8 +57,7 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
                 $Cfg['Minima'] . ' – ' . $Cfg['Maxima'] . ').'
             );
         }
-        $StmtBuscar->execute([$AlumnoId, $AsignacionId, $PeriodoId]);
-        $CalificacionId = (int)$StmtBuscar->fetchColumn();
+        $CalificacionId = $CalificacionesExistentes[$AlumnoId] ?? 0;
         if ($CalificacionId > 0) {
             $StmtActualizar->execute([$CalificacionFloat, $CalificacionId]);
         } else {

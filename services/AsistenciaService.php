@@ -63,7 +63,7 @@ function SgceAsistenciaExisteFecha(PDO $Pdo, int $CicloId, int $AsignacionId, st
 
 function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha, array $Alumnos, array $Estados): void {
     $Momento = $Fecha . ' ' . date('H:i:s');
-    $StmtExiste = $Pdo->prepare("\n        SELECT Id\n        FROM Asistencias\n        WHERE CicloId = ?\n        AND AsignacionId = ?\n        AND AlumnoId = ?\n        AND FechaDia = ?\n        ORDER BY Id ASC\n        LIMIT 1\n    ");
+    $StmtExistentes = $Pdo->prepare("\n        SELECT AlumnoId\n        FROM Asistencias\n        WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ?\n    ");
     $StmtActualizar = $Pdo->prepare("\n        UPDATE Asistencias\n        SET Estado = ?, Fecha = ?\n        WHERE CicloId = ?\n        AND AsignacionId = ?\n        AND AlumnoId = ?\n        AND FechaDia = ?\n    ");
     $StmtInsertar = $Pdo->prepare("\n        INSERT INTO Asistencias (CicloId, AsignacionId, AlumnoId, Fecha, Estado)\n        VALUES (?, ?, ?, ?, ?)\n    ");
     foreach ($Alumnos as $Alumno) {
@@ -74,12 +74,12 @@ function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, st
             );
         }
     }
+    $StmtExistentes->execute([$CicloId, $AsignacionId, $Fecha]);
+    $AlumnosRegistrados = array_fill_keys(array_map('intval', $StmtExistentes->fetchAll(PDO::FETCH_COLUMN)), true);
     foreach ($Alumnos as $Alumno) {
         $AlumnoId = (int)$Alumno['Id'];
         $Estado = SgceAsistenciaEstadoSeguro($Estados[$AlumnoId] ?? 'A');
-        $StmtExiste->execute([$CicloId, $AsignacionId, $AlumnoId, $Fecha]);
-        $AsistenciaId = (int)$StmtExiste->fetchColumn();
-        if ($AsistenciaId > 0) {
+        if (isset($AlumnosRegistrados[$AlumnoId])) {
             $StmtActualizar->execute([$Estado, $Momento, $CicloId, $AsignacionId, $AlumnoId, $Fecha]);
         } else {
             $StmtInsertar->execute([$CicloId, $AsignacionId, $AlumnoId, $Momento, $Estado]);

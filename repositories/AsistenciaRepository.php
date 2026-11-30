@@ -48,9 +48,9 @@ function SgceAsistenciaRepoObtenerAlumnos(PDO $Pdo, int $GrupoId, int $CicloId):
 }
 
 function SgceAsistenciaRepoExisteFecha(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): bool {
-    $Stmt = $Pdo->prepare('SELECT COUNT(*) FROM Asistencias WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ?');
+    $Stmt = $Pdo->prepare('SELECT 1 FROM Asistencias WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ? LIMIT 1');
     $Stmt->execute([$CicloId, $AsignacionId, $Fecha]);
-    return (int)$Stmt->fetchColumn() > 0;
+    return $Stmt->fetchColumn() !== false;
 }
 
 function SgceAsistenciaRepoEstadosRegistrados(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {
