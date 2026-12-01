@@ -5974,15 +5974,18 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
     }
   }
 
-  .MaestrosTableTop .SgceReportToolbarRow {
+  .MaestrosTableTop .SgceReportToolbarRow,
+  #grupos .SgceFilterBarGrupos {
     --sgce-buscar-alto: 48px;
 
-    & :is(.SgceReportToolbarSearch, .SgceClearFiltersBtn, .SgceReportExportTrigger) {
+    & :is(.search-container, .SgceClearFiltersBtn, .SgceReportExportTrigger),
+    & > .SgceQuickFilter:not(.SgceNativeSelectHidden),
+    & > .SgceNeutralFilter > .SgceSearchableSelectButton {
       box-sizing: border-box;
       height: var(--sgce-buscar-alto) !important;
       min-height: var(--sgce-buscar-alto) !important;
     }
-    & .SgceReportToolbarSearch > :is(.form-control, .input-group-text) {
+    & .search-container > :is(.form-control, .input-group-text) {
       height: calc(var(--sgce-buscar-alto) - 4px) !important;
     }
   }
