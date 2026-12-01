@@ -3492,7 +3492,11 @@ html body #expedientes .ExpedientesTableWrap:focus-visible {
 }
 
 /* Expediente individual: acciones planas y asistencia paginada. */
-html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid { align-items: start !important; }
+html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: start !important;
+}
+html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) { min-width: 0; }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoHero .ExpedienteAlumnoActions :is(.BtnExpedientePdf, .SgceBtnVolverInicio),
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .BtnExpedienteFilter {
   display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
@@ -3520,10 +3524,18 @@ html body.ExpedienteAlumnoBody .ExpedienteEstadoBadge.EstadoJ { background: #eff
 @media (max-width: 767px) { html body.ExpedienteAlumnoBody .ExpedienteAsistenciasPager :is(a, .ExpedientePagerDisabled) { min-height: 44px; } }
 
 
-/* Altura simétrica y exportaciones del expediente individual. */
-@media (min-width: 993px) {
-  html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid { align-items: stretch !important; }
-  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) { height: 100%; display: flex; flex-direction: column; }
+/* Las dos tablas comparten ancho y nivel de encabezado en escritorio. */
+@media (min-width: 1100px) {
+  html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+  }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) { display: flex; flex-direction: column; }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) > .ExpedientePanelHeader {
+    min-height: 48px;
+    flex: 0 0 auto;
+    align-items: center;
+  }
   html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) > .ExpedienteTableWrap { flex: 1 1 auto; }
 }
 html body.ExpedienteAlumnoBody .ExpedientePanelActions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
@@ -3548,11 +3560,20 @@ html body.ExpedienteAlumnoBody .ExpedienteExportBtn:focus-visible { outline: 3px
 @media (max-width: 767px) { html body.ExpedienteAlumnoBody .ExpedienteExportBtn { min-height: 44px; } }
 
 
-/* Tablas del expediente: lectura más ligera y columnas equilibradas. */
-@media (min-width: 993px) {
-  html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+/* Materia y Docente reciben el espacio entre las dos columnas compactas. */
+@media (min-width: 769px) {
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable { table-layout: fixed; }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable th:nth-child(1) { width: 88px; }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable th:nth-child(2) { width: 30%; }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable th:nth-child(4) { width: 116px; }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable :is(th, td):is(:nth-child(1), :nth-child(4)) {
+    padding-inline: 6px !important;
   }
+  html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable td.SgceDenseMobileToggleCell { display: none !important; }
+}
+html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) .ExpedienteAlumnoTable tbody td:is(:nth-child(2), :nth-child(3)) {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
 }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable { width: 100%; table-layout: auto; }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable tbody td {
@@ -3566,10 +3587,6 @@ html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable tbody td {
 }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable tbody td strong { font-weight: 600 !important; }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable thead th { font-size: 11px !important; padding: 9px !important; }
-html body.ExpedienteAlumnoBody .ExpedienteCalificacionesPanel .ExpedienteAlumnoTable th:nth-child(1) { width: 16%; }
-html body.ExpedienteAlumnoBody .ExpedienteCalificacionesPanel .ExpedienteAlumnoTable th:nth-child(2) { width: 27%; }
-html body.ExpedienteAlumnoBody .ExpedienteCalificacionesPanel .ExpedienteAlumnoTable th:nth-child(3) { width: 37%; }
-html body.ExpedienteAlumnoBody .ExpedienteCalificacionesPanel .ExpedienteAlumnoTable th:nth-child(4) { width: 20%; }
 @media (max-width: 767px) {
   html body.ExpedienteAlumnoBody .ExpedienteAlumnoTable tbody td { font-size: 14px !important; }
 }
