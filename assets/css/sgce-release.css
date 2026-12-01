@@ -5974,6 +5974,19 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
     }
   }
 
+  .MaestrosTableTop .SgceReportToolbarRow {
+    --sgce-buscar-alto: 48px;
+
+    & :is(.SgceReportToolbarSearch, .SgceClearFiltersBtn, .SgceReportExportTrigger) {
+      box-sizing: border-box;
+      height: var(--sgce-buscar-alto) !important;
+      min-height: var(--sgce-buscar-alto) !important;
+    }
+    & .SgceReportToolbarSearch > :is(.form-control, .input-group-text) {
+      height: calc(var(--sgce-buscar-alto) - 4px) !important;
+    }
+  }
+
   .SgceSearchBox:has(> i.fa-magnifying-glass) {
     & > i.fa-magnifying-glass { left: 10px !important; }
     & > input:not([type="hidden"]) { padding-inline-start: 48px !important; }
