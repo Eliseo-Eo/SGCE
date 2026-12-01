@@ -17,6 +17,8 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
 
     $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $CicloId, $CicloId, $CicloId];
+    $PasesSql = SgceActividadPasesSql();
+    $EntregasSql = SgceActividadEntregasSql();
     $VentanasSql = SgceActividadVentanasSql($Pdo, $CicloId, $Hoy, $Parametros);
     $ArchivoSql = SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')
         ? "(SELECT MAX(BA.FechaRegistro) FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId = U.Id AND BA.Accion = 'INICIO_SESION')"
@@ -31,30 +33,16 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
             SELECT UsuarioId, SUM(SegundosActivos) AS SegundosActivos, SUM(IniciosSesion) AS IniciosSesion, COUNT(*) AS DiasActivos
             FROM UsuariosActividadDiaria WHERE Fecha BETWEEN ? AND ? GROUP BY UsuarioId
         ), Pases AS (
-            SELECT A.MaestroId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
-            FROM Asistencias Asi INNER JOIN Asignaciones A ON A.Id = Asi.AsignacionId
-            WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
-            GROUP BY A.MaestroId, Asi.AsignacionId, Asi.FechaDia
+            {$PasesSql}
         ), Asistencia AS (
             SELECT MaestroId, COUNT(*) AS Total, SUM(DATE(PrimerRegistro) = FechaDia) AS MismoDia
             FROM Pases GROUP BY MaestroId
         ), Entregas AS (
-            SELECT C.MaestroId, P.Id, P.Estado,
-                DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId = P.Id), P.FechaSubida)) AS PrimeraEntrega,
-                COALESCE(DATE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END), W.FechaCierre) AS Cierre
-            FROM (
-                SELECT DISTINCT A.MaestroId, G.OfertaId, G.ProgramaId, A.MateriaNombre
-                FROM Asignaciones A INNER JOIN Grupos G ON G.Id = A.GrupoId
-                WHERE A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1
-            ) C
-            INNER JOIN PlaneacionesVentanas W ON W.CicloId = ? AND W.OfertaId = C.OfertaId
-            LEFT JOIN Planeaciones P ON P.CicloId = ? AND P.OfertaId = C.OfertaId AND P.ProgramaId = C.ProgramaId
-                AND P.MaestroId = C.MaestroId AND P.MateriaNombre = C.MateriaNombre AND P.Numero = W.Numero
-            LEFT JOIN PlaneacionesProrrogas PR ON PR.PlaneacionId = P.Id
+            {$EntregasSql}
         ), Planes AS (
             SELECT MaestroId, COUNT(*) AS Esperadas, SUM(Id IS NOT NULL) AS Entregadas,
                 SUM(Id IS NOT NULL AND PrimeraEntrega <= Cierre) AS ATiempo,
-                SUM((Id IS NULL OR Estado = 'DEVUELTA') AND Cierre < CURDATE()) AS PendientesVencidas
+                SUM(Vencida) AS PendientesVencidas
             FROM Entregas GROUP BY MaestroId
         ), Calificaciones AS ({$VentanasSql}), DocentesBase AS (
             SELECT U.Id, U.NombreCompleto, U.Username, U.Correo, U.CorreoVerificadoEn, S.UltimaActiva,
@@ -169,7 +157,15 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
 }
 
 function SgceActividadVentanasSql(PDO $Pdo, int $CicloId, string $Hoy, array &$Parametros): string {
-    $Vacio = 'SELECT NULL AS MaestroId, 0 AS Esperadas, 0 AS Completas, 0 AS ATiempo, 0 AS PendientesVencidas WHERE 1 = 0';
+    $Filas = SgceActividadCalificacionesSql($Pdo, $CicloId, $Hoy, $Parametros);
+    return "SELECT MaestroId, COUNT(*) AS Esperadas, SUM(Completa) AS Completas,
+        SUM(ATiempo) AS ATiempo, SUM(Vencida) AS PendientesVencidas
+        FROM ({$Filas}) F GROUP BY MaestroId";
+}
+
+function SgceActividadCalificacionesSql(PDO $Pdo, int $CicloId, string $Hoy, array &$Parametros): string {
+    $Vacio = 'SELECT NULL AS MaestroId, NULL AS GrupoId, NULL AS Materia, NULL AS Periodo, NULL AS Cierre,
+        0 AS Completa, 0 AS ATiempo, 0 AS Vencida WHERE 1 = 0';
     if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'CumplimientoCalificaciones')) { return $Vacio; }
     $Ventanas = [];
     $Fechas = [];
@@ -184,10 +180,93 @@ function SgceActividadVentanasSql(PDO $Pdo, int $CicloId, string $Hoy, array &$P
     }
     if (!$Ventanas) { return $Vacio; }
     $Parametros = array_merge($Parametros, [$Hoy], $Fechas, [$CicloId]);
-    return "SELECT C.MaestroId, COUNT(*) AS Esperadas, SUM(C.Estado = 'COMPLETA') AS Completas,
-        SUM(C.Estado = 'COMPLETA' AND COALESCE(DATE(C.PrimeraCompletadaEn), '1000-01-01') <= V.Cierre) AS ATiempo,
-        SUM(C.Estado <> 'COMPLETA' AND V.Cierre < ?) AS PendientesVencidas
-        FROM CumplimientoCalificaciones C
-        INNER JOIN (" . implode(' UNION ALL ', $Ventanas) . ") V ON V.OfertaId = C.OfertaId AND V.PeriodoId = C.PeriodoId
-        WHERE C.CicloId = ? GROUP BY C.MaestroId";
+    return "SELECT A.MaestroId, G.Id AS GrupoId, A.MateriaNombre AS Materia, P.Nombre AS Periodo, V.Cierre,
+        CASE WHEN C.Estado = 'COMPLETA' THEN 1 ELSE 0 END AS Completa,
+        CASE WHEN C.Estado = 'COMPLETA' AND C.PrimeraCompletadaEn < DATE_ADD(V.Cierre, INTERVAL 1 DAY)
+            THEN 1 ELSE 0 END AS ATiempo,
+        CASE WHEN COALESCE(C.Estado, 'PENDIENTE') <> 'COMPLETA' AND V.Cierre < ?
+            THEN 1 ELSE 0 END AS Vencida
+        FROM Asignaciones A
+        INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId AND G.Activo = 1
+        INNER JOIN (" . implode(' UNION ALL ', $Ventanas) . ") V ON V.OfertaId = G.OfertaId
+        INNER JOIN PeriodosEvaluacion P ON P.Id = V.PeriodoId AND P.OfertaId = G.OfertaId AND P.CicloId = A.CicloId AND P.Activo = 1
+        LEFT JOIN CumplimientoCalificaciones C ON C.AsignacionId = A.Id AND C.PeriodoId = P.Id
+        WHERE A.CicloId = ? AND A.Activo = 1
+            AND EXISTS (
+                SELECT 1 FROM AlumnoInscripciones AI
+                INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
+                WHERE AI.CicloId = A.CicloId AND AI.GrupoId = A.GrupoId AND AI.Estado = 'INSCRITO'
+            )";
+}
+
+function SgceActividadPasesSql(): string {
+    return "SELECT A.MaestroId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
+    FROM Asistencias Asi INNER JOIN Asignaciones A ON A.Id = Asi.AsignacionId
+    WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
+    GROUP BY A.MaestroId, Asi.AsignacionId, Asi.FechaDia";
+}
+
+function SgceActividadEntregasSql(): string {
+    return "SELECT E.*, (E.Id IS NULL OR E.Estado = 'DEVUELTA') AND E.Cierre < CURDATE() AS Vencida
+    FROM (SELECT C.MaestroId, C.OfertaId, C.ProgramaId, C.MateriaNombre, W.Numero, P.Id, P.Estado,
+        DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId = P.Id), P.FechaSubida)) AS PrimeraEntrega,
+        COALESCE(DATE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END), W.FechaCierre) AS Cierre
+    FROM (
+        SELECT DISTINCT A.MaestroId, G.OfertaId, G.ProgramaId, A.MateriaNombre
+        FROM Asignaciones A INNER JOIN Grupos G ON G.Id = A.GrupoId
+        WHERE A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1
+    ) C
+    INNER JOIN PlaneacionesVentanas W ON W.CicloId = ? AND W.OfertaId = C.OfertaId
+    LEFT JOIN Planeaciones P ON P.CicloId = ? AND P.OfertaId = C.OfertaId AND P.ProgramaId = C.ProgramaId
+        AND P.MaestroId = C.MaestroId AND P.MateriaNombre = C.MateriaNombre AND P.Numero = W.Numero
+    LEFT JOIN PlaneacionesProrrogas PR ON PR.PlaneacionId = P.Id) E";
+}
+
+function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Tipo, string $Desde, string $Hasta): array {
+    switch ($Tipo) {
+        case 'asistencia':
+            $Pases = SgceActividadPasesSql();
+            $Sql = "WITH Pases AS ({$Pases})
+                SELECT CONCAT_WS(' · ', G.Grado, G.Grupo, G.Turno) AS Contexto, A.MateriaNombre AS Materia,
+                    P.FechaDia AS Referencia, DATE(P.PrimerRegistro) AS Fecha,
+                    CASE WHEN P.FechaDia IS NULL THEN 'Sin pases en el rango'
+                         WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 'Registrado el mismo día'
+                         ELSE 'Registrado en otra fecha' END AS Estado
+                FROM Asignaciones A
+                INNER JOIN Grupos G ON G.Id = A.GrupoId
+                LEFT JOIN Pases P ON P.AsignacionId = A.Id
+                WHERE A.MaestroId = ? AND (P.FechaDia IS NOT NULL OR (A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1))
+                ORDER BY CASE WHEN P.FechaDia IS NULL THEN 0 WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 2 ELSE 1 END,
+                    P.FechaDia DESC, Contexto, Materia";
+            $Parametros = [$CicloId, $Desde, $Hasta, $MaestroId, $CicloId];
+            break;
+        case 'planeaciones':
+            $Entregas = SgceActividadEntregasSql();
+            $Sql = "SELECT CONCAT_WS(' · ', O.Nombre, PR.Nombre) AS Contexto, E.MateriaNombre AS Materia,
+                    CONCAT('Planeación ', E.Numero) AS Referencia, E.Cierre AS Fecha,
+                    CASE WHEN E.Id IS NULL THEN 'Sin entregar' ELSE 'Devuelta' END AS Estado
+                FROM ({$Entregas}) E
+                LEFT JOIN OfertasEducativas O ON O.Id = E.OfertaId
+                LEFT JOIN ProgramasEducativos PR ON PR.Id = E.ProgramaId
+                WHERE E.MaestroId = ? AND E.Vencida = 1
+                ORDER BY E.Cierre, Contexto, Materia, E.Numero";
+            $Parametros = [$CicloId, $CicloId, $CicloId, $MaestroId];
+            break;
+        case 'calificaciones':
+            $Parametros = [];
+            $Filas = SgceActividadCalificacionesSql($Pdo, $CicloId, date('Y-m-d'), $Parametros);
+            $Sql = "SELECT CONCAT_WS(' · ', G.Grado, G.Grupo, G.Turno) AS Contexto, F.Materia,
+                    F.Periodo AS Referencia, F.Cierre AS Fecha, 'Captura pendiente' AS Estado
+                FROM ({$Filas}) F INNER JOIN Grupos G ON G.Id = F.GrupoId
+                WHERE F.MaestroId = ? AND F.Vencida = 1
+                ORDER BY F.Cierre, Contexto, F.Materia, F.Periodo";
+            $Parametros[] = $MaestroId;
+            break;
+        default:
+            return [];
+    }
+
+    $Consulta = $Pdo->prepare($Sql);
+    $Consulta->execute($Parametros);
+    return $Consulta->fetchAll(PDO::FETCH_ASSOC);
 }

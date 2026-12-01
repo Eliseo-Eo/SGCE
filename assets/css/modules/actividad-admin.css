@@ -86,3 +86,91 @@ html body .SgceActivityPage .SgceActivityPeriodSummary .ActivityPictogram {
     align-items: center;
     gap: 8px;
 }
+
+html body .SgceActivityPage .activity-teachers thead th {
+    background: #edf3f9;
+    color: #304963;
+}
+
+html body .SgceActivityPage .activity-teachers tbody tr:hover {
+    background: #f0f5fa;
+}
+
+.SgceActivityPage .activity-teachers th:first-child { width: 25%; }
+.SgceActivityPage .activity-teachers tr,
+.SgceActivityPage .activity-detail { scroll-margin-top: 16px; }
+
+html body .SgceActivityPage .activity-teachers .activity-overdue {
+    display: table;
+    border-radius: 6px;
+}
+
+.SgceActivityPage .activity-detail-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    min-height: 32px;
+    margin-top: 7px;
+    padding: 4px 9px;
+    border: 1px solid #cbdced;
+    border-radius: 8px;
+    background: #f3f7fc;
+    color: #2b5078;
+    font-size: .75rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.SgceActivityPage .activity-detail-link:hover { background: #e8f1fa; }
+
+.SgceActivityPage .activity-detail {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid #cbdced;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.SgceActivityPage .activity-detail-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.SgceActivityPage .activity-detail h3 { font-size: 1rem; }
+.SgceActivityPage .activity-detail p { margin-bottom: 0; font-size: .85rem; }
+
+.SgceActivityPage .activity-detail-scroll {
+    overflow: auto;
+    max-height: 32rem;
+    border: 1px solid #dce5ef;
+    border-radius: 8px;
+}
+
+.SgceActivityPage .activity-detail-table {
+    width: 100%;
+    min-width: 570px;
+    background: #fff;
+    font-size: .8rem;
+}
+
+.SgceActivityPage .activity-detail-table :is(th, td) {
+    padding: 9px 11px;
+    border-bottom: 1px solid #e6edf5;
+    text-align: left;
+}
+
+.SgceActivityPage .activity-detail-table th {
+    position: sticky;
+    top: 0;
+    background: #edf3f9;
+    color: #304963;
+}
+
+@media (max-width: 767px) {
+    .SgceActivityPage .activity-detail-link { min-height: 44px; }
+}
