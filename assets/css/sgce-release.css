@@ -5651,6 +5651,28 @@ html body .SgceBitacoraCard #TableBitacora :is(.SgceBitBadgeRol, .SgceBitBadgeAc
   overflow-wrap: anywhere;
   line-height: 1.2 !important;
 }
+html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitBadgeRol {
+  box-sizing: border-box;
+  display: inline-block !important;
+  width: min(112px, 100%) !important;
+  height: 26px;
+  text-align: center;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 16px !important;
+}
+@media (min-width: 992px) {
+  .SgceBitacoraCard #TableBitacora.SgceBitacoraTable {
+    --bitacora-columna-rol: 126px;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColRol {
+    width: var(--bitacora-columna-rol);
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColDetalle {
+    width: calc(30.5% - var(--bitacora-columna-rol));
+  }
+}
 html body .SgceBitacoraCard #TableBitacora .SgceBitBadgeAccion {
   width: min(172px, 100%) !important;
   border-color: #dbeafe;
