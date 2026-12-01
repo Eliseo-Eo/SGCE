@@ -46,6 +46,17 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
                 exit;
             }
 
+            if ((string)($_POST['AccionConfig'] ?? '') === 'GuardarAvisosAcademicos') {
+                $Activos = ($_POST['AvisosAcademicosActivos'] ?? '') === '1';
+                SgceGuardarConfiguracion($Pdo, ['AvisosAcademicosActivos' => $Activos ? '1' : '0']);
+                RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_AVISOS_ACADEMICOS', 'ConfiguracionSistema', null,
+                    $Activos ? 'AVISOS ACADÉMICOS ACTIVADOS' : 'AVISOS ACADÉMICOS PAUSADOS');
+                $_SESSION['MensajeConfiguracion'] = $Activos ? 'Avisos académicos activados.' : 'Avisos académicos pausados.';
+                $_SESSION['MensajeConfiguracionTipo'] = 'success';
+                header('Location: ConfiguracionAdmin.php#CorreoNotificaciones');
+                exit;
+            }
+
             if ((string)($_POST['AccionConfig'] ?? '') === 'GuardarAutomatizacion') {
                 $RecordatoriosActivos = !empty($_POST['RecordatoriosAcademicosActivos']) ? '1' : '0';
                 if ($RecordatoriosActivos === '1') {

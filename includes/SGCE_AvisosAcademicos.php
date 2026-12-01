@@ -1,6 +1,10 @@
 <?php
 if (!defined('SGCE_APP') && PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 
+function SgceAvisosAcademicosActivos(PDO $Pdo, bool $Recargar = false): bool {
+    return (SgceObtenerConfiguracion($Pdo, $Recargar)['AvisosAcademicosActivos'] ?? '1') === '1';
+}
+
 function SgceAvisoAcademicoDestinatario(array $Usuario, string $Destino): bool {
     if ((int)$Usuario['Activo'] !== 1 || (int)$Usuario['DebeCompletarCuenta'] !== 0
         || empty($Usuario['CorreoVerificadoEn']) || !filter_var($Usuario['Correo'], FILTER_VALIDATE_EMAIL)) {
@@ -16,6 +20,7 @@ function SgceAvisoAcademicoDestinatario(array $Usuario, string $Destino): bool {
 
 function SgceAvisoAcademicoEncolar(PDO $Pdo, string $Evento, string $Destino, ?int $DocenteId, string $Titulo,
     string $Resumen, array $Datos, string $Ruta, array $Query, string $Accion, string $Tono = 'azul'): void {
+    if (!SgceAvisosAcademicosActivos($Pdo)) { return; }
     $Sql = 'SELECT Id, Username, Rol, Activo, DebeCompletarCuenta, Correo, CorreoVerificadoEn FROM Usuarios ';
     if ($Destino === 'docente') {
         $Consulta = $Pdo->prepare($Sql . 'WHERE Id = ?');
@@ -72,7 +77,7 @@ function SgceAvisoAcademicoIntentar(callable $Operacion): void {
 
 function SgceAvisosAcademicosProcesar(PDO $Pdo, ?string $Evento = null): array {
     $Resumen = ['Enviados' => 0, 'Fallidos' => 0, 'Omitidos' => 0];
-    if (!SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) { return $Resumen; }
+    if (!SgceAvisosAcademicosActivos($Pdo, true) || !SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) { return $Resumen; }
     $Consulta = $Pdo->prepare('SELECT Id FROM AvisosAcademicosCorreo WHERE CerradoEn IS NULL AND ReintentarEn <= NOW()'
         . ($Evento !== null ? ' AND Evento = ?' : '') . ' ORDER BY Id LIMIT 50');
     $Consulta->execute($Evento !== null ? [$Evento] : []);
@@ -116,6 +121,7 @@ function SgceAvisosAcademicosProcesar(PDO $Pdo, ?string $Evento = null): array {
 }
 
 function SgceAvisoAcademicoCalificaciones(PDO $Pdo, int $AsignacionId, int $PeriodoId, int $GrupoId, int $CicloId): void {
+    if (!SgceAvisosAcademicosActivos($Pdo)) { return; }
     $Padron = SgceCalificarAlumnosConCalificacion($Pdo, $AsignacionId, $PeriodoId, $GrupoId, $CicloId);
     $Total = count($Padron);
     $Capturados = count(array_filter($Padron, static fn(array $Alumno) => $Alumno['Calificacion'] !== null && $Alumno['Calificacion'] !== ''));

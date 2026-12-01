@@ -145,7 +145,7 @@
             </div>
         </section>
 
-        <section class="SgceConfigCard SgceConfigCardWide SgceConfigMailCard">
+        <section class="SgceConfigCard SgceConfigCardWide SgceConfigMailCard" id="CorreoNotificaciones">
             <div class="SgceConfigHead">
                 <span><span class="SgceColorIcon" aria-hidden="true">📧</span></span>
                 <div><h2>Correo y notificaciones</h2><p>Configuración técnica y diagnóstico del correo utilizado por SGCE.</p></div>
@@ -167,6 +167,16 @@
                     <button class="SgceUtilityPetrolBtn SgceSemanticBtn SgceBtnUtility" type="submit" name="AccionConfig" value="ProbarCorreo" formnovalidate><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Enviar correo de prueba</span></button>
                     <small class="SgceConfigMailHelp">La prueba utiliza el remitente que ya está guardado en SGCE.</small>
                 </div>
+            </div>
+            <div class="SgceConfigMailPane mt-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <label class="SgcePrettyCheck">
+                        <input class="form-check-input" type="checkbox" name="AvisosAcademicosActivos" value="1" <?= ($Config['AvisosAcademicosActivos'] ?? '1') === '1' ? 'checked' : '' ?>>
+                        <span><strong>Enviar avisos académicos</strong><small>Calificaciones que alcanzan el 90 %, entregas y revisión de planeaciones.</small></span>
+                    </label>
+                    <button class="SgceUtilityPetrolBtn SgceSemanticBtn SgceBtnUtility" type="submit" name="AccionConfig" value="GuardarAvisosAcademicos" formnovalidate><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar avisos</span></button>
+                </div>
+                <small class="SgceConfigMailHelp">Al pausar los avisos, tampoco se envían los que están en cola. Los pendientes se reintentan al reactivar el envío.</small>
             </div>
             <div class="SgceConfigMailTechnical"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Las credenciales SMTP permanecen en Hestia/Exim/IONOS. SGCE no almacena la contraseña del relay.</span></div>
         </section>
