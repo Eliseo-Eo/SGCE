@@ -45,7 +45,7 @@
                     </label>
                     <label class="SgceCronReminderControl SgceCronCorreoOpcion">
                         <input form="SgceConfigMainForm" type="checkbox" name="RecordatoriosAcademicosActivos" value="1" <?= $RecordatoriosActivosConfig ? 'checked' : '' ?>>
-                        <span><strong>Recordatorios académicos</strong><small>Planeaciones y calificaciones, 7, 5, 3 y 0 días antes.</small></span>
+                        <span><strong>Recordatorios académicos</strong><small>Planeaciones y calificaciones, a <?= HGlobal($RecordatoriosDiasConfig) ?> días del cierre.</small></span>
                     </label>
                 </div>
             </div>

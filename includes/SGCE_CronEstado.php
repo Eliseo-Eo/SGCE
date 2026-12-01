@@ -14,7 +14,7 @@ function SgceCronCatalogo(): array {
         'recordatorios' => [
             'Clave' => 'CronRecordatoriosEstadoJson',
             'Nombre' => 'Recordatorios académicos',
-            'Descripcion' => 'Correos de planeaciones y calificaciones a 7, 5, 3 y 0 días.',
+            'Descripcion' => 'Recordatorios de vencimiento y reintentos de avisos académicos.',
             'Horario' => 'Cada hora, minuto 10',
             'MaxSegundos' => 7200,
             'Icono' => 'fa-envelope-circle-check',

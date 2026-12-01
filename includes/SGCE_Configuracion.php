@@ -1,6 +1,8 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
+const SGCE_DIAS_RECORDATORIOS_ACADEMICOS = '10,7,5,4,3,2,1,0';
+
 function SgceConfiguracionDefault() {
     return [
         'NombreEscuela' => 'ESCUELA SIN CONFIGURAR',
@@ -22,7 +24,7 @@ function SgceConfiguracionDefault() {
         'AvisosAcademicosActivos' => '1',
         'AvisosCalificacionesActivos' => '',
         'AvisosPlaneacionesActivos' => '',
-        'RecordatoriosAcademicosDias' => '7,5,3,0',
+        'RecordatoriosAcademicosDias' => SGCE_DIAS_RECORDATORIOS_ACADEMICOS,
         'RecordatoriosUltimaEjecucionEn' => '',
         'RecordatoriosUltimoResultadoJson' => '{}',
         'CronRecordatoriosEstadoJson' => '{}',

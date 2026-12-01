@@ -3,16 +3,23 @@ if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403)
 
 /** Recordatorios automáticos de planeaciones y calificaciones. */
 
-function SgceRecordatoriosConfiguracion(PDO $Pdo): array {
-    $Cfg = SgceObtenerConfiguracion($Pdo, true);
+function SgceRecordatoriosDias(array $Cfg): array {
     $Dias = [];
-    foreach (preg_split('/[,;\s]+/', (string)($Cfg['RecordatoriosAcademicosDias'] ?? '7,5,3,0')) as $Dia) {
+    foreach (preg_split('/[,;\s]+/', (string)($Cfg['RecordatoriosAcademicosDias'] ?? '')) as $Dia) {
         if ($Dia === '' || !is_numeric($Dia)) { continue; }
         $Valor = max(0, min(60, (int)$Dia));
         if (!in_array($Valor, $Dias, true)) { $Dias[] = $Valor; }
     }
     rsort($Dias, SORT_NUMERIC);
-    return ['Activo'=>(string)($Cfg['RecordatoriosAcademicosActivos'] ?? '0') === '1', 'Dias'=>$Dias ?: [7,5,3,0]];
+    if (!$Dias || $Dias === [7, 5, 3, 0]) {
+        return array_map('intval', explode(',', SGCE_DIAS_RECORDATORIOS_ACADEMICOS));
+    }
+    return $Dias;
+}
+
+function SgceRecordatoriosConfiguracion(PDO $Pdo): array {
+    $Cfg = SgceObtenerConfiguracion($Pdo, true);
+    return ['Activo'=>(string)($Cfg['RecordatoriosAcademicosActivos'] ?? '0') === '1', 'Dias'=>SgceRecordatoriosDias($Cfg)];
 }
 
 function SgceRecordatoriosContar(array &$Resumen, string $Tipo, string $Clave, int $Cantidad = 1): void {
@@ -92,6 +99,16 @@ function SgceRecordatoriosTextoMomento(int $Dias): string {
     return 'vence en ' . $Dias . ' días';
 }
 
+function SgceRecordatoriosBloqueVencimiento(string $Fecha, int $Dias): string {
+    [$Fondo, $Borde, $Texto] = $Dias <= 1
+        ? ['#fffbeb', '#fde68a', '#92400e']
+        : ['#eff6ff', '#bfdbfe', '#1e40af'];
+    return '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border:1px solid ' . $Borde
+        . ';border-radius:8px;background:' . $Fondo . '"><tr><td style="padding:12px 14px;color:' . $Texto
+        . '"><span style="font-size:13px">Fecha de cierre</span><br><strong>'
+        . HGlobal(date('d/m/Y', strtotime($Fecha))) . ' a las 23:59</strong></td></tr></table>';
+}
+
 function SgceRecordatoriosPendientesPlaneacion(PDO $Pdo, array $Ventana): array {
     $Sql = "SELECT U.Id, U.Username, U.NombreCompleto, U.Correo, U.CorreoVerificadoEn, U.DebeCompletarCuenta,
                    A.MateriaNombre, G.ProgramaId, COALESCE(PE.Nombre,'GENERAL') AS ProgramaNombre,
@@ -150,7 +167,8 @@ function SgceRecordatoriosEnviarPlaneacion(PDO $Pdo, array $Ventana, int $Dias, 
         }
         $Momento = SgceRecordatoriosTextoMomento($Dias);
         $Contenido = SgceCuentaHtmlSaludo($Docente)
-            . '<p>Tu <strong>planeación ' . (int)$Ventana['Numero'] . '</strong> ' . HGlobal($Momento) . '. La entrega cierra el <strong>' . date('d/m/Y', strtotime((string)$Ventana['FechaCierre'])) . ' a las 23:59</strong>.</p>'
+            . '<p>Tu <strong>planeación ' . (int)$Ventana['Numero'] . '</strong> ' . HGlobal($Momento) . '.</p>'
+            . SgceRecordatoriosBloqueVencimiento((string)$Ventana['FechaCierre'], $Dias)
             . '<ul style="padding-left:20px;line-height:1.7">' . $Items . '</ul>'
             . SgceCorreoBoton(SgceUrlSistema($Pdo,'Planeaciones.php'), 'REVISAR MIS PLANEACIONES');
         SgceRecordatoriosContar($Resumen, 'Planeaciones', 'Candidatos');
@@ -183,7 +201,8 @@ function SgceRecordatoriosEnviarCalificaciones(PDO $Pdo, array $Periodo, array $
         }
         $Momento = SgceRecordatoriosTextoMomento($Dias);
         $Contenido = SgceCuentaHtmlSaludo($Docente)
-            . '<p>La captura de <strong>' . HGlobal((string)$Periodo['Nombre']) . '</strong> ' . HGlobal($Momento) . '. El periodo cierra el <strong>' . date('d/m/Y', strtotime((string)$Ventana['FechaCierre'])) . ' a las 23:59</strong>.</p>'
+            . '<p>La captura de <strong>' . HGlobal((string)$Periodo['Nombre']) . '</strong> ' . HGlobal($Momento) . '.</p>'
+            . SgceRecordatoriosBloqueVencimiento((string)$Ventana['FechaCierre'], $Dias)
             . '<ul style="padding-left:20px;line-height:1.7">' . $Items . '</ul>'
             . SgceCorreoBoton(SgceUrlSistema($Pdo,'Maestro.php'), 'CAPTURAR CALIFICACIONES');
         SgceRecordatoriosContar($Resumen, 'Calificaciones', 'Candidatos');

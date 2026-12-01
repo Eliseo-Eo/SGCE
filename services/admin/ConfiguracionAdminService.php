@@ -73,7 +73,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
                 }
                 SgceGuardarConfiguracion($Pdo, [
                     'RecordatoriosAcademicosActivos' => $RecordatoriosActivos,
-                    'RecordatoriosAcademicosDias' => '7,5,3,0',
+                    'RecordatoriosAcademicosDias' => SGCE_DIAS_RECORDATORIOS_ACADEMICOS,
                 ] + $AvisosPorGuardar);
                 $Detalle = ['RecordatoriosAcademicosActivos' => $RecordatoriosActivos] + $AvisosPorGuardar;
                 RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_AUTOMATIZACION', 'ConfiguracionSistema', null, http_build_query($Detalle));
@@ -238,7 +238,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
                 'MatriculaAutomatica' => $MatriculaAutomatica,
                 'MatriculaPrefijo' => $MatriculaPrefijo,
                 'RecordatoriosAcademicosActivos' => $RecordatoriosActivos,
-                'RecordatoriosAcademicosDias' => '7,5,3,0',
+                'RecordatoriosAcademicosDias' => SGCE_DIAS_RECORDATORIOS_ACADEMICOS,
             ] + $AvisosPorGuardar);
             $OfertaIdConfigurada = SgceConfigurarEstructuraAcademicaInicial($Pdo, $NivelEducativo, $TipoPeriodizacion, $TotalEtapas, $UsaProgramas, implode(PHP_EOL, $ProgramasRealesCapturados), $NombreOfertaAcademica, SgceEtiquetaEtapaPorTipo($TipoPeriodizacion), $PeriodosCantidad, $PeriodosNombreBase, $PeriodosModo, implode(PHP_EOL, $PeriodosFinales), $UsaPlaneaciones, $TipoPlaneacion, $PlaneacionesCantidad);
 
@@ -270,7 +270,8 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
 
             SgceSincronizarPeriodosCicloOferta($Pdo, $CicloId, (int)($OfertaIdConfigurada ?? 0), $PeriodosFinales);
 
-            RegistrarBitacora($Pdo, $UserSession, 'ACTUALIZAR_CONFIGURACION', 'ConfiguracionSistema', null, 'CONFIGURACIÓN INSTITUCIONAL ACTUALIZADA · RECORDATORIOS=' . $RecordatoriosActivos . ' · DÍAS=7,5,3,0');
+            RegistrarBitacora($Pdo, $UserSession, 'ACTUALIZAR_CONFIGURACION', 'ConfiguracionSistema', null,
+                'CONFIGURACIÓN INSTITUCIONAL ACTUALIZADA · RECORDATORIOS=' . $RecordatoriosActivos . ' · DÍAS=' . SGCE_DIAS_RECORDATORIOS_ACADEMICOS);
             $Pdo->commit();
             $_SESSION['MensajeConfiguracion'] = 'Todos los cambios de configuración se guardaron correctamente.';
             $_SESSION['MensajeConfiguracionTipo'] = 'success';
@@ -288,7 +289,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
     $PreferenciasAvisos = SgceAvisosAcademicosPreferencias($Config);
     $CronEstadosConfig = SgceCronEstadosPanel($Pdo);
     $RecordatoriosActivosConfig = (string)($Config['RecordatoriosAcademicosActivos'] ?? '0') === '1';
-    $RecordatoriosDiasConfig = (string)($Config['RecordatoriosAcademicosDias'] ?? '7,5,3,0');
+    $RecordatoriosDiasConfig = implode(', ', SgceRecordatoriosDias($Config));
     $OfertaActivaConfig = SgceOfertaActiva($Pdo);
     $EtiquetaEtapaUi = SgceEtiquetaEtapaActual($Pdo, (int)($OfertaActivaConfig['Id'] ?? 0));
     $EtiquetaEtapaUiMinus = function_exists('mb_strtolower') ? mb_strtolower($EtiquetaEtapaUi, 'UTF-8') : strtolower($EtiquetaEtapaUi);
