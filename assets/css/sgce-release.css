@@ -5875,6 +5875,7 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
 /* Aspecto de los controles cerrados. La capa prevalece sobre los estilos históricos de cada módulo. */
 @layer sgce-controles {
   :root {
+    --sgce-control-radio: 11px;
     --sgce-control-fondo: #f8fbff;
     --sgce-control-activo: #eff6ff;
     --sgce-control-borde: #bfdbfe;
@@ -5891,7 +5892,7 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
     min-height: 44px !important;
     border-width: 1px !important;
     border-style: solid !important;
-    border-radius: 11px !important;
+    border-radius: var(--sgce-control-radio) !important;
     padding-inline-end: 36px !important;
     background-image: var(--sgce-select-flecha) !important;
     background-position: right 13px center !important;
@@ -5936,7 +5937,7 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
   :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"], .SgceSearchableSelectInput):not(.search-container > input, .SgceSearchBox > input, [hidden]) {
     min-height: var(--sgce-buscar-alto, 48px) !important;
     border: 2px solid var(--sgce-buscar-borde) !important;
-    border-radius: var(--sgce-buscar-radio, 18px) !important;
+    border-radius: var(--sgce-control-radio) !important;
     background: var(--sgce-buscar-fondo) !important;
     box-shadow: var(--sgce-buscar-sombra) !important;
     transform: none !important;
@@ -5988,7 +5989,6 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
 
   .SgceSearchableSelectInput {
     --sgce-buscar-alto: 44px;
-    --sgce-buscar-radio: 10px;
     --sgce-buscar-foco-offset: -2px;
   }
 
