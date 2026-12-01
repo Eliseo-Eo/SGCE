@@ -4621,12 +4621,14 @@ html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary { backgro
 html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
 @media(max-width:575px) { html body.SgceRecoveryPage .SgceRecoveryActions { flex-direction:column-reverse; } html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { width:100%; min-height:44px; } }
 
-/* Login: interacción y movimiento ambiental sutil. */
-html body.SgceLoginPage .SgceLoginShell { animation:SgceLoginSoftEntrance .6s ease-out both; }
-html body.SgceLoginPage .SgceLoginIntro { background-color:#251c41; background-image:radial-gradient(circle at 15% 15%,rgba(96,165,250,.17),transparent 42%),radial-gradient(circle at 85% 85%,rgba(167,139,250,.18),transparent 42%),linear-gradient(#251c41,#251c41); background-size:140% 140%; animation:SgceLoginAmbient 14s ease-in-out infinite alternate; }
+/* Login: entrada breve y respuesta de los campos. */
+html body.SgceLoginPage .SgceLoginShell { animation:SgceLoginSoftEntrance .36s ease-out both; }
+html body.SgceLoginPage .SgceLoginIntro { background-color:#251c41; background-image:radial-gradient(circle at 15% 15%,rgba(96,165,250,.17),transparent 42%),radial-gradient(circle at 85% 85%,rgba(167,139,250,.18),transparent 42%),linear-gradient(#251c41,#251c41); background-size:140% 140%; }
 html body.SgceLoginPage .SgceLoginFeatureIcon, html body.SgceLoginPage .SgceLoginBrandIcon { transition:transform .22s ease,box-shadow .22s ease; }
-html body.SgceLoginPage .SgceLoginControl { transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease; }
-html body.SgceLoginPage .SgceLoginControl:focus-within { transform:translateY(-1px); border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.16); }
+html body.SgceLoginPage .SgceLoginControl { transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease; }
+html body.SgceLoginPage .SgceLoginControl:focus-within { border-color:#86a9d7; background-color:#fff; box-shadow:0 0 0 3px rgba(59,130,246,.13); }
+html body.SgceLoginPage .SgceLoginControl:focus-within .SgceLoginControlIcon { color:#315d99; }
+html body.SgceLoginPage button.SgceLoginSubmit[aria-busy="true"] { cursor:wait; transform:none; }
 html body.SgceLoginPage button.SgceLoginSubmit { transition:transform .2s ease,box-shadow .2s ease,background .2s ease; }
 @media(hover:hover) {
   html body.SgceLoginPage .SgceLoginFeature:hover { transform:translateX(4px); background:rgba(255,255,255,.15); border-color:rgba(191,219,254,.5); }
@@ -4635,20 +4637,8 @@ html body.SgceLoginPage button.SgceLoginSubmit { transition:transform .2s ease,b
   html body.SgceLoginPage button.SgceLoginSubmit:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(37,99,235,.22); }
   html body.SgceLoginPage .SgceLoginFamilyButton:hover { transform:translateY(-3px); box-shadow:0 7px 16px rgba(15,23,42,.12); }
 }
-@keyframes SgceLoginSoftEntrance { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
-@keyframes SgceLoginAmbient { from { background-position:0% 0%; } to { background-position:100% 100%; } }
+@keyframes SgceLoginSoftEntrance { from { opacity:.82; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { html body.SgceLoginPage .SgceLoginShell,html body.SgceLoginPage .SgceLoginIntro { animation:none; } html body.SgceLoginPage :is(.SgceLoginFeature,.SgceLoginFeatureIcon,.SgceLoginBrandIcon,.SgceLoginControl,.SgceLoginFamilyButton,button.SgceLoginSubmit) { transition:none; transform:none !important; } }
-
-/* Entrada del login y destello sobre el fondo oscuro. */
-html body.SgceLoginPage .SgceLoginIntro { position:relative; overflow:hidden; isolation:isolate; }
-html body.SgceLoginPage .SgceLoginIntro::after { content:""; position:absolute; z-index:-1; inset:-40% auto -40% -70%; width:42%; pointer-events:none; transform:translateX(0) rotate(18deg); background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent); animation:SgceLoginSweep 1.8s .25s ease-out both; }
-html body.SgceLoginPage .SgceLoginFeature { animation:SgceLoginFeatureAppear .55s ease-out backwards; }
-html body.SgceLoginPage .SgceLoginFeature:nth-child(1) { animation-delay:.18s; }
-html body.SgceLoginPage .SgceLoginFeature:nth-child(2) { animation-delay:.28s; }
-html body.SgceLoginPage .SgceLoginFeature:nth-child(3) { animation-delay:.38s; }
-@keyframes SgceLoginSweep { 0% { transform:translateX(0) rotate(18deg); opacity:0; } 20% { opacity:1; } 100% { transform:translateX(440%) rotate(18deg); opacity:0; } }
-@keyframes SgceLoginFeatureAppear { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-@media(prefers-reduced-motion:reduce) { html body.SgceLoginPage .SgceLoginIntro::after { animation:none; display:none; } html body.SgceLoginPage .SgceLoginFeature { animation:none; } }
 
 /* Portal docente: tarjetas y acciones compactas. */
 html body.SgcePortalDocentePage .MaestroClasesGrid { gap:14px !important; }
