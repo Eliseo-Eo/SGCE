@@ -4549,8 +4549,8 @@ html body.ConsultaCalificacionesBody .ConsultaCard form .row { --bs-gutter-x:10p
 html body.ConsultaCalificacionesBody .ConsultaCard label { margin-bottom:4px; font-size:12px; font-weight:600; }
 html body.ConsultaCalificacionesBody .ConsultaCard :is(input.form-control,select.form-select) { min-height:40px !important; height:40px !important; border:1px solid #cbd5e1 !important; border-radius:8px !important; box-shadow:none !important; font-weight:400 !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard :is(input.form-control,select.form-select):focus { border-color:#60a5fa !important; box-shadow:0 0 0 3px rgba(59,130,246,.16) !important; }
-html body.ConsultaCalificacionesBody .ConsultaCard button#BtnConsultaPublicaCalificacionesVerdeMetalico:not(#_):not(#_) { margin:0 !important; min-height:40px !important; border:1px solid #bfdbfe !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; color:#1e40af !important; box-shadow:none !important; }
-html body.ConsultaCalificacionesBody .AvisoPrivacidad { margin-top:12px !important; padding:9px 12px !important; border-radius:8px !important; font-weight:400 !important; }
+html body.ConsultaCalificacionesBody .ConsultaCard button#BtnConsultaPublicaCalificacionesVerdeMetalico:not(#_):not(#_) { margin:12px 0 0 !important; min-height:40px !important; border:1px solid #bfdbfe !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; color:#1e40af !important; box-shadow:none !important; }
+html body.ConsultaCalificacionesBody .AvisoPrivacidad { margin-top:18px !important; padding:9px 12px !important; border-radius:8px !important; font-weight:400 !important; }
 @media(max-width:767px) { html body.ConsultaCalificacionesBody .ConsultaHero { padding:16px !important; } }
 
 /* Selectores buscables en consultas para familias. */
@@ -4593,6 +4593,7 @@ html body.ConsultaPublicaBody .ConsultaFamiliasGrid .SgceConsultaCompactForm > .
 html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ResultadoCard { display: block; }
 html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaPublicResultEmpty {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
 }
 .ConsultaPublicEmptyState { padding: 24px 8px; }
