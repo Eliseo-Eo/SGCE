@@ -2664,6 +2664,28 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableA
   font-size: 14px !important;
   font-weight: 400 !important;
 }
+html body #contenido-principal #asignaciones #TableAsig :is(.AsignacionGrupoBadgeFull, [data-label="Horas"] .badge.text-bg-light) {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px !important;
+  border: 1px solid #eacdd3 !important;
+  border-radius: 8px !important;
+  background: #f8eef0 !important;
+  color: #7f112a !important;
+  box-shadow: none !important;
+}
+html body #contenido-principal #asignaciones #TableAsig .AsignacionGrupoBadgeFull {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+html body #contenido-principal #asignaciones #TableAsig [data-label="Horas"] .badge.text-bg-light {
+  min-width: 38px;
+  border-color: #fde68a !important;
+  background: #fffbeb !important;
+  color: #92400e !important;
+}
 html body #contenido-principal #asignaciones #TableAsig .SgceAccionesFila {
   display: flex !important;
   align-items: center !important;
@@ -2672,11 +2694,13 @@ html body #contenido-principal #asignaciones #TableAsig .SgceAccionesFila {
   gap: 8px !important;
 }
 html body #contenido-principal #asignaciones #TableAsig .SgceAccionFila {
+  box-sizing: border-box;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 8px !important;
-  width: auto !important;
+  width: 112px !important;
+  height: 36px !important;
   min-height: 36px !important;
   padding: 7px 10px !important;
   border: 1px solid var(--asig-accion-borde) !important;
@@ -2700,10 +2724,16 @@ html body #contenido-principal #asignaciones #TableAsig .SgceAccionBaja {
 }
 html body #contenido-principal #asignaciones #TableAsig .SgceAccionFila :is(i, span) { color: inherit !important; }
 html body #contenido-principal #asignaciones #TableAsig .SgceAccionFila::after { content: none !important; }
+html body #contenido-principal #asignaciones #TableAsig .ExportIcons {
+  gap: 8px !important;
+  justify-items: center;
+}
 html body #contenido-principal #asignaciones #TableAsig .ExportIcon {
-  min-height: 30px !important;
-  height: 30px !important;
-  min-width: 58px !important;
+  box-sizing: border-box;
+  min-height: 36px !important;
+  height: 36px !important;
+  width: 68px !important;
+  min-width: 68px !important;
   padding: 4px 7px !important;
   border: 1px solid var(--asig-exportar-borde) !important;
   border-radius: 8px !important;
@@ -2736,8 +2766,12 @@ html body .SgceAsignacionEditModal > .SgceSearchableSelectPanelPortal {
   position: fixed !important;
   margin: 0 !important;
 }
+@media (max-width: 992px) {
+  html body #contenido-principal #asignaciones #TableAsig :is(.ExportIcon, .SgceAccionFila) {
+    min-height: 44px !important;
+  }
+}
 @media (max-width: 575.98px) {
-  html body #contenido-principal #asignaciones #TableAsig .SgceAccionFila { min-height: 44px !important; }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceFilterSearch .form-control {
     font-size: 16px !important;
   }
@@ -2810,14 +2844,18 @@ html body #contenido-principal #asignaciones #TableAsig .AsignacionMateriaTexto 
     min-width: 960px !important;
     max-width: none !important;
     table-layout: fixed !important;
+    --asig-col-horas: 60px;
+    --asig-col-exportar: 156px;
+    --asig-col-acciones: 248px;
+    --asig-espacio-texto: calc(100% - var(--asig-col-horas) - 2 * var(--asig-col-exportar) - var(--asig-col-acciones));
   }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(1) { width: 21% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(2) { width: 15% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(3) { width: 15% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(4) { width: 6% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(5) { width: 12% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(6) { width: 12% !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(7) { width: 19% !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(1) { width: calc(var(--asig-espacio-texto) * .42) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(2) { width: calc(var(--asig-espacio-texto) * .29) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(3) { width: calc(var(--asig-espacio-texto) * .29) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(4) { width: var(--asig-col-horas) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(5) { width: var(--asig-col-exportar) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(6) { width: var(--asig-col-exportar) !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(7) { width: var(--asig-col-acciones) !important; min-width: 0 !important; }
   html body #contenido-principal #asignaciones #TableAsig :is(.AsignacionMateriaTexto, .AsignacionGrupoBadgeFull) {
     max-width: 100% !important;
   }
@@ -3136,8 +3174,8 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .Asigna
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesImportForm {
   padding: 10px 12px !important;
   --bs-gutter-y: .5rem;
-  border-color: var(--sgce-control-borde) !important;
-  background: #f5f8fc !important;
+  border-color: #dbe4ee !important;
+  background: #f8fafc !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePicker {
   border-color: var(--sgce-control-borde) !important;
@@ -3169,8 +3207,13 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAs
   overflow-wrap: anywhere;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesImportForm .form-text code {
-  color: var(--sgce-control-texto);
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: #ecfdf3;
+  color: #166534;
   overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFilterHead {
   padding-top: 2px !important;
