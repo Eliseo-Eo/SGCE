@@ -8,10 +8,22 @@ $UserSession=VerificarSesionCookie($Pdo);
 if (!$UserSession || !SgcePuedeVerActividad($UserSession)) { http_response_code(403); exit('Solo el administrador puede exportar actividad.'); }
 $Texto=static fn($K,$Def='')=>isset($_GET[$K])&&is_string($_GET[$K])?mb_substr($_GET[$K],0,100,'UTF-8'):$Def;
 $Seccion=$Texto('Seccion','docentes');
-$D = SgceActividadAdminDatos($Pdo, $Texto('Desde'), $Texto('Hasta'), $_GET, !in_array($Seccion, ['resumen', 'servidor'], true));
+$D = SgceActividadAdminDatos($Pdo, $Texto('Desde'), $Texto('Hasta'), $_GET, !in_array($Seccion, ['resumen', 'servidor', 'detalle'], true));
 $Formato=SgceReporteFormato($Texto('Formato','Pdf'));
 $Columnas=[]; $Filas=[];
-if ($Seccion==='resumen' || $Seccion==='completo') {
+if ($Seccion === 'detalle') {
+    $Detalle = SgceActividadDetalleSeleccionado($Pdo, $D, $_GET);
+    if ($Detalle === null) {
+        http_response_code(404);
+        exit('No se encontró el detalle solicitado.');
+    }
+    $Titulo = $Detalle['Titulo'] . ' · ' . $Detalle['Docente']['NombreCompleto'];
+    $Columnas = $Detalle['Columnas'];
+    $Filas = $Detalle['Filas'];
+    $Extra = $Detalle['Tipo'] === 'asistencia'
+        ? 'Rango: ' . $D['Desde'] . ' a ' . $D['Hasta'] . ' · Sin pases: sin registros en el rango. No se compara contra un horario.'
+        : count($Filas) . ' pendiente(s) vencido(s) del ciclo activo.';
+} elseif ($Seccion==='resumen' || $Seccion==='completo') {
     $ResumenServidor=SgceActividadResumenServidor($Pdo,$D['Opciones']['Grafica']);
     $Columnas=[['key'=>'Indicador','label'=>'Indicador','excel_width'=>38],['key'=>'Valor','label'=>'Valor','excel_width'=>22],['key'=>'Alcance','label'=>'Alcance','excel_width'=>54]];
     $R=$D['ResumenFiltrado'];
@@ -71,4 +83,7 @@ if ($Seccion==='resumen' || $Seccion==='completo') {
     $Extra='Actividad/asistencia: '.$D['Desde'].' a '.$D['Hasta'].' · Planeaciones/calificaciones: ciclo activo completo (incluye ventanas futuras). Sin registro no implica incumplimiento. Búsqueda: '.($D['Buscar']?:'todas').' · Conexión: '.($D['Opciones']['Estado']?:'todos').' · Cuenta: '.($D['Opciones']['CuentaEstado']?:'todas').' · Planeaciones: '.($D['Opciones']['PlaneacionesEstado']?:'todas').' · Calificaciones: '.($D['Opciones']['CalificacionesEstado']?:'todas');
 }
 if ($Formato==='Pdf' && count($Filas)>1800) { http_response_code(413); exit('Reduce el rango o exporta Excel.'); }
-SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,SgceReporteSubtituloCiclo($Pdo,$Extra),$Columnas,$Filas,'SGCE_Actividad_'.$Seccion,'L','Actividad','ACTIVIDAD');
+$Archivo = $Seccion === 'detalle'
+    ? 'SGCE_Actividad_' . $Detalle['Tipo'] . '_docente_' . (int)$Detalle['Docente']['Id']
+    : 'SGCE_Actividad_' . $Seccion;
+SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,SgceReporteSubtituloCiclo($Pdo,$Extra),$Columnas,$Filas,$Archivo,'L','Actividad','ACTIVIDAD');

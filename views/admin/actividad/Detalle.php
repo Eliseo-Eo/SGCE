@@ -16,9 +16,9 @@ $EscaparDetalle = static fn($Valor): string => htmlspecialchars((string)$Valor, 
     <?php if ($DetalleActividad['Filas']): ?>
         <div class="activity-detail-scroll" tabindex="0" role="region" aria-label="Registros del detalle">
             <table class="activity-detail-table">
-                <thead><tr><th scope="col"><?=$EsPlaneacion ? 'Oferta y programa' : 'Grupo'?></th><th scope="col">Materia</th>
-                    <th scope="col"><?=$EsAsistencia ? 'Fecha del pase' : ($EsPlaneacion ? 'Planeación' : 'Periodo')?></th>
-                    <th scope="col"><?=$EsAsistencia ? 'Fecha de captura' : 'Fecha límite'?></th><th scope="col">Estado</th></tr></thead>
+                <thead><tr><?php foreach ($DetalleActividad['Columnas'] as $Columna): ?>
+                    <th scope="col"><?=$EscaparDetalle($Columna['label'])?></th>
+                <?php endforeach; ?></tr></thead>
                 <tbody>
                 <?php foreach ($DetalleActividad['Filas'] as $Registro): ?>
                     <?php $TonoEstado = match ($Registro['Estado']) {

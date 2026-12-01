@@ -9,23 +9,7 @@ if(!SgcePuedeVerActividad($UserSession)){SgceDenegarAcceso('Solo el administrado
 $Desde=trim((string)($_GET['Desde']??date('Y-m-d',strtotime('-29 days'))));
 $Hasta=trim((string)($_GET['Hasta']??date('Y-m-d')));
 $Datos = SgceActividadAdminDatos($Pdo, $Desde, $Hasta, $_GET);
-$TiposDetalle = ['asistencia' => 'Asistencia', 'planeaciones' => 'Planeaciones', 'calificaciones' => 'Calificaciones'];
-$TipoDetalle = $_GET['Detalle'] ?? '';
-$DetalleActividad = null;
-if (is_string($TipoDetalle) && isset($TiposDetalle[$TipoDetalle])) {
-    $IdDetalle = filter_var($_GET['DocenteDetalle'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    foreach ($Datos['Docentes'] as $Docente) {
-        if ((int)$Docente['Id'] !== $IdDetalle) { continue; }
-        $DetalleActividad = [
-            'Docente' => $Docente,
-            'Tipo' => $TipoDetalle,
-            'Titulo' => $TiposDetalle[$TipoDetalle],
-            'Filas' => SgceActividadDetalle($Pdo, (int)($Datos['Ciclo']['Id'] ?? 0), $IdDetalle,
-                $TipoDetalle, $Datos['Desde'], $Datos['Hasta']),
-        ];
-        break;
-    }
-}
+$DetalleActividad = SgceActividadDetalleSeleccionado($Pdo, $Datos, $_GET);
 if (($_GET['VistaDetalle'] ?? '') === 'fragmento') {
     header('Cache-Control: no-store');
     if ($DetalleActividad === null) {

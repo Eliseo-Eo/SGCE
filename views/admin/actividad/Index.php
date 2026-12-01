@@ -3,13 +3,13 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit; }
 function HActividad($V){return htmlspecialchars((string)$V,ENT_QUOTES,'UTF-8');}
 $Params=array_merge($Opciones,['Desde'=>$Desde,'Hasta'=>$Hasta,'Buscar'=>$Buscar]);
 $Url=static fn(array $Extra=[])=>'ActividadAdmin.php?'.http_build_query(array_merge($Params,$Extra));
-function ActividadExportar(array $P,string $S,string $Etiqueta='Exportar'):void {
+function ActividadExportar(array $P,string $S,string $Etiqueta='Exportar', bool $AbrirArriba=false):void {
     $Formatos = [
         'Excel' => ['Excel (.xlsx)', 'Hoja de cálculo editable', 'fa-file-excel'],
         'Pdf' => ['PDF', 'Documento listo para compartir', 'fa-file-pdf'],
         'Imprimir' => ['Imprimir', 'Vista optimizada para impresión', 'fa-print'],
     ]; ?>
-<div class="dropdown SgceReportExportMenu"><button class="SgceReportExportTrigger dropdown-toggle SgceActionExport" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span><?=HActividad($Etiqueta)?></span></button><ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown">
+<div class="dropdown SgceReportExportMenu<?=$AbrirArriba ? ' dropup' : ''?>"><button class="SgceReportExportTrigger dropdown-toggle SgceActionExport" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span><?=HActividad($Etiqueta)?></span></button><ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown">
 <?php foreach($Formatos as $F=>$D):?><li><a class="dropdown-item SgceReportExportOption SgceReportExport<?=HActividad($F)?>" target="_blank" rel="noopener noreferrer" href="ExportarActividad.php?<?=HActividad(http_build_query(array_merge($P,['Seccion'=>$S,'Formato'=>$F])))?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?=HActividad($D[2])?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?=HActividad($D[0])?></strong><small><?=HActividad($D[1])?></small></span></a></li><?php endforeach;?></ul></div>
 <?php }
 $M=$UltimaMetrica?:[];
@@ -89,6 +89,9 @@ $MostrarLectura = static function(array $Tarjetas): void { ?>
 <?php if (!empty($DetalleActividad)): ?>
     <section id="detalle-actividad" class="activity-detail" aria-label="Detalle docente" tabindex="-1">
         <?php require __DIR__ . '/Detalle.php'; ?>
+        <?php ActividadExportar(array_merge($Params, [
+            'Detalle' => $DetalleActividad['Tipo'], 'DocenteDetalle' => (int)$DetalleActividad['Docente']['Id'],
+        ]), 'detalle', 'Exportar detalle'); ?>
         <a class="activity-detail-link" href="<?=HActividad($Url())?>#docente-<?=(int)$DetalleActividad['Docente']['Id']?>">Cerrar detalle</a>
     </section>
 <?php endif; ?>
@@ -113,6 +116,9 @@ $MostrarLectura = static function(array $Tarjetas): void { ?>
     <div class="activity-detail-body" data-cuerpo-detalle></div>
     <p class="activity-detail-status" role="status" data-estado-detalle></p>
     <form class="SgceModalFooter" method="dialog">
+        <div data-exportar-detalle hidden>
+            <?php ActividadExportar($Params, 'detalle', 'Exportar detalle', true); ?>
+        </div>
         <button class="SgceModalButton SgceModalButton--cancel" type="submit" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button>
     </form>
 </dialog>

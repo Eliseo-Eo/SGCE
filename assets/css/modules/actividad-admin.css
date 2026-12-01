@@ -193,15 +193,36 @@ html body .SgceActivityPage .activity-teachers .activity-overdue {
 .SgceActivityPage .activity-detail-dialog[open] {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
 }
 
 .SgceActivityPage .activity-detail-dialog::backdrop { background: rgb(15 23 42 / 42%); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .SgceActivityPage .activity-detail-dialog[open]::backdrop {
+        animation: activity-detail-backdrop 190ms ease-out both !important;
+    }
+
+    .SgceActivityPage .activity-detail-dialog.activity-detail-closing::backdrop {
+        animation: activity-detail-backdrop-out 150ms ease-in both !important;
+    }
+}
+
+@keyframes activity-detail-backdrop {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes activity-detail-backdrop-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
 
 .SgceActivityPage .activity-detail-dialog > header {
     flex: none;
     min-height: 0;
     padding: 18px 24px;
+    border-radius: 15px 15px 0 0;
     background: linear-gradient(115deg, var(--sgce-modal-blue, #1d4ed8), #246da5);
 }
 
@@ -217,6 +238,7 @@ html body .SgceActivityPage .activity-teachers .activity-overdue {
     margin: 0;
     padding: 12px 24px;
     background: #f8fafc;
+    border-radius: 0 0 15px 15px;
 }
 
 html body #modal-detalle-actividad .SgceModalFooter .SgceModalButton--cancel {

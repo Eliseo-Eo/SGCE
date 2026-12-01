@@ -57,8 +57,41 @@
     const Iconos = { asistencia: '📅', planeaciones: '📋', calificaciones: '📝' };
     const Cuerpo = Modal.querySelector('[data-cuerpo-detalle]');
     const Estado = Modal.querySelector('[data-estado-detalle]');
+    const Exportacion = Modal.querySelector('[data-exportar-detalle]');
+    const MenuExportacion = Exportacion.querySelector('[data-bs-toggle="dropdown"]');
+    const EnlacesExportacion = Exportacion.querySelectorAll('a');
+    const MovimientoReducido = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const Fotogramas = [
+        { opacity: 0, transform: 'translateY(10px) scale(.985)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
+    ];
     let Boton;
     let Solicitud;
+    let Animacion;
+    let Cerrando = false;
+
+    function Animar(Cierre) {
+        Animacion?.cancel();
+        if (MovimientoReducido?.matches || typeof Modal.animate !== 'function') return null;
+        const Cuadros = Cierre ? [...Fotogramas].reverse() : Fotogramas;
+        Animacion = Modal.animate(Cuadros, { duration: Cierre ? 150 : 190, easing: Cierre ? 'ease-in' : 'ease-out', fill: Cierre ? 'forwards' : 'none' });
+        return Animacion;
+    }
+
+    async function Cerrar(Evento) {
+        Evento.preventDefault();
+        if (Cerrando) return;
+        Cerrando = true;
+        Solicitud?.abort();
+        window.bootstrap?.Dropdown?.getInstance(MenuExportacion)?.hide();
+        Modal.classList.add('activity-detail-closing');
+        try {
+            await Animar(true)?.finished;
+        } catch {
+            // El cierre también se completa si se interrumpe la animación.
+        }
+        Modal.close();
+    }
 
     async function Abrir(Enlace) {
         Boton = Enlace;
@@ -73,13 +106,15 @@
         Icono.textContent = Iconos[Enlace.dataset.abrirDetalleActividad] ?? '📋';
         Estado.textContent = 'Cargando detalle…';
         Cuerpo.replaceChildren();
+        Exportacion.hidden = true;
         Modal.showModal();
+        Animar(false);
 
         try {
             const Respuesta = await fetch(Url, { signal: Control.signal, credentials: 'same-origin' });
             if (!Respuesta.ok || Respuesta.redirected) throw new Error('Detalle no disponible');
             const Documento = new DOMParser().parseFromString(await Respuesta.text(), 'text/html');
-            if (Solicitud !== Control || !Modal.open) return;
+            if (Solicitud !== Control || !Modal.open || Cerrando) return;
             const Contenido = Documento.querySelector('[data-contenido-detalle]');
             const Encabezado = Contenido?.querySelector('[data-titulo-detalle]');
             const Categoria = Encabezado?.querySelector('[data-categoria-detalle]');
@@ -92,8 +127,15 @@
             Cuerpo.replaceChildren(Contenido);
             Cuerpo.scrollTop = 0;
             Estado.textContent = '';
+            EnlacesExportacion.forEach(function (EnlaceExportacion) {
+                const Destino = new URL(EnlaceExportacion.href);
+                Destino.searchParams.set('Detalle', Url.searchParams.get('Detalle'));
+                Destino.searchParams.set('DocenteDetalle', Url.searchParams.get('DocenteDetalle'));
+                EnlaceExportacion.href = Destino.href;
+            });
+            Exportacion.hidden = false;
         } catch (Error) {
-            if (Solicitud === Control && Modal.open) {
+            if (Solicitud === Control && Modal.open && !Cerrando) {
                 Estado.textContent = 'No se pudo cargar el detalle. Cierra la ventana y vuelve a abrirlo.';
             }
         }
@@ -108,10 +150,17 @@
         });
     });
 
+    Modal.addEventListener('submit', Cerrar);
+    Modal.addEventListener('cancel', Cerrar);
     Modal.addEventListener('close', function () {
+        Animacion?.cancel();
+        Animacion = null;
+        Cerrando = false;
+        Modal.classList.remove('activity-detail-closing');
         Solicitud?.abort();
         Solicitud = null;
         Cuerpo.replaceChildren();
+        Exportacion.hidden = true;
         Estado.textContent = '';
         Boton?.focus({ preventScroll: true });
         Boton = null;

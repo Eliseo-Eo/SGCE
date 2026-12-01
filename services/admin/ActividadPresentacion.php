@@ -48,3 +48,28 @@ function SgceActividadAlertasServidor(array $Ultima, array $Serie): array {
     foreach([['RAM',$RamPct],['Disco',$DiskPct]] as [$Nombre,$Pct])$Salida[]=['Nivel'=>$Pct===null?'NONE':($Pct>=90?'CRIT':($Pct>=75?'WARN':'OK')),'Titulo'=>$Nombre,'Detalle'=>$Pct===null?'Sin dato':number_format($Pct,1).'% utilizado'];
     return $Salida;
 }
+
+function SgceActividadDetalleSeleccionado(PDO $Pdo, array $Datos, array $Consulta): ?array {
+    $Titulos = ['asistencia' => 'Asistencia', 'planeaciones' => 'Planeaciones', 'calificaciones' => 'Calificaciones'];
+    $Tipo = $Consulta['Detalle'] ?? '';
+    $Id = filter_var($Consulta['DocenteDetalle'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!is_string($Tipo) || !isset($Titulos[$Tipo]) || $Id === false) { return null; }
+
+    foreach ($Datos['Docentes'] as $Docente) {
+        if ((int)$Docente['Id'] !== $Id) { continue; }
+        $Columnas = [
+            ['key' => 'Contexto', 'label' => $Tipo === 'planeaciones' ? 'Oferta y programa' : 'Grupo', 'excel_width' => 36, 'pdf_width' => 185],
+            ['key' => 'Materia', 'label' => 'Materia', 'excel_width' => 28, 'pdf_width' => 145],
+            ['key' => 'Referencia', 'label' => match ($Tipo) {
+                'asistencia' => 'Fecha del pase', 'planeaciones' => 'Planeación', default => 'Periodo',
+            }, 'excel_width' => 22, 'pdf_width' => 110],
+            ['key' => 'Fecha', 'label' => $Tipo === 'asistencia' ? 'Fecha de captura' : 'Fecha límite', 'excel_width' => 20, 'pdf_width' => 100],
+            ['key' => 'Estado', 'label' => 'Estado', 'excel_width' => 32, 'pdf_width' => 150],
+        ];
+        $Filas = SgceActividadDetalle($Pdo, (int)($Datos['Ciclo']['Id'] ?? 0), $Id, $Tipo, $Datos['Desde'], $Datos['Hasta']);
+        $Titulo = $Titulos[$Tipo];
+        return compact('Docente', 'Tipo', 'Titulo', 'Columnas', 'Filas');
+    }
+
+    return null;
+}
