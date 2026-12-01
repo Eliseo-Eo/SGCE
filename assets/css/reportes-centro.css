@@ -23,15 +23,62 @@ html body.SgceReportsPage .SgceAcademicReportsGrid {
 
 html body.SgceReportsPage .SgceReportSectionTitle {
   color: #25374d;
+  scroll-margin-top: 12px;
+}
+
+html body.SgceReportsPage .SgceReportSectionNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.SgceReportSectionNav a[href="#reportes-carga"] {
+  --acceso-fondo: #eef5ff;
+  --acceso-borde: #c0d5f3;
+  --acceso-texto: #274e86;
+}
+
+.SgceReportSectionNav a[href="#reportes-asistencia"] {
+  --acceso-fondo: #edf8f1;
+  --acceso-borde: #bfdecc;
+  --acceso-texto: #246245;
+}
+
+.SgceReportSectionNav a[href="#reportes-calificaciones"] {
+  --acceso-fondo: #f6f1ff;
+  --acceso-borde: #dccdf2;
+  --acceso-texto: #674092;
 }
 
 html body.SgceReportsPage .SgceReportSectionNav a {
-  color: #3c5572;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--acceso-borde);
+  border-radius: 8px;
+  background: var(--acceso-fondo);
+  color: var(--acceso-texto);
+  text-decoration: none;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+html body.SgceReportsPage .SgceReportSectionNav .SgceColorIcon {
+  flex: none;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 html body.SgceReportsPage .SgceReportSectionNav a:hover {
-  background: var(--reporte-control-fondo);
-  border-color: var(--reporte-control-borde);
+  background: color-mix(in srgb, var(--acceso-fondo) 62%, var(--acceso-borde));
+  border-color: color-mix(in srgb, var(--acceso-borde) 75%, currentColor);
+}
+
+html body.SgceReportsPage .SgceReportSectionNav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 html body.SgceReportsPage :is(.SgceAcademicReportCard, .SgceReportCard),

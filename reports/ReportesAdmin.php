@@ -98,7 +98,13 @@ function RptOpcionAlumno(array $Al): string {
     </section>
 
 
-    <h2 class="SgceReportSectionTitle">Carga académica y padrón</h2>
+    <nav class="SgceReportSectionNav" aria-label="Secciones de reportes">
+        <a href="#reportes-carga"><span class="SgceColorIcon" aria-hidden="true">🏫</span>Carga y padrón</a>
+        <a href="#reportes-asistencia"><span class="SgceColorIcon" aria-hidden="true">📅</span>Asistencia</a>
+        <a href="#reportes-calificaciones"><span class="SgceColorIcon" aria-hidden="true">📝</span>Calificaciones</a>
+    </nav>
+
+    <h2 id="reportes-carga" class="SgceReportSectionTitle">Carga académica y padrón</h2>
     <div class="SgceAcademicReportsGrid mb-4">
         <section class="SgceAcademicReportCard">
             <h3><span class="SgceColorIcon" aria-hidden="true">👩‍🏫</span>Carga por docente</h3>
@@ -198,7 +204,7 @@ function RptOpcionAlumno(array $Al): string {
         </section>
     </div>
 
-    <h2 class="SgceReportSectionTitle">Asistencia</h2>
+    <h2 id="reportes-asistencia" class="SgceReportSectionTitle">Asistencia</h2>
     <div class="SgceReportCards">
         <section class="SgceReportCard AccentBlue">
             <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h3>Avance de asistencia por docente</h3><p>Consulta los pases registrados por grupo y materia.</p></div></div>
@@ -254,7 +260,7 @@ function RptOpcionAlumno(array $Al): string {
 
 
     </div>
-    <h2 class="SgceReportSectionTitle">Calificaciones</h2>
+    <h2 id="reportes-calificaciones" class="SgceReportSectionTitle">Calificaciones</h2>
     <div class="SgceReportCards">
         <section class="SgceReportCard AccentBlue">
             <div class="SgceReportCardHead"><span class="SgceReportIcon"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span><div><h3>Avance de calificaciones por docente</h3><p>Consulta la captura por grupo y materia.</p></div></div>
