@@ -3527,6 +3527,21 @@ html body.ExpedienteAlumnoBody .ExpedienteEstadoBadge.EstadoJ { background: #eff
   html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) > .ExpedienteTableWrap { flex: 1 1 auto; }
 }
 html body.ExpedienteAlumnoBody .ExpedientePanelActions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+html body.ExpedienteAlumnoBody .ExpedientePanelActions .PanelCount {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 1px solid #99f6e4;
+  border-radius: 6px;
+  background: #f0fdfa;
+  color: #115e59;
+  box-shadow: none;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: none;
+  white-space: nowrap;
+}
 html body.ExpedienteAlumnoBody .ExpedienteExportBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; color: #1e40af; text-decoration: none; font-size: 12px; font-weight: 700; }
 html body.ExpedienteAlumnoBody .ExpedienteExportBtn:hover { background: #dbeafe; color: #1e40af; }
 html body.ExpedienteAlumnoBody .ExpedienteExportBtn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
