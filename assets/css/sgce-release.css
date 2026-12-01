@@ -1284,7 +1284,7 @@ html body .SgceAccionesFila .SgceAccionFila:not(#_):focus-visible,
 /* Panel de maestros */
 #maestros .MaestrosHelpText { text-transform: none; font-size: .875rem; line-height: 1.5; }
 #maestros #TableMaestros td.searchable { font-size: .875rem !important; font-weight: 400 !important; }
-html body #maestros #TableMaestros .SgceAccionesFila .SgceAccionFila {
+html body :is(#maestros #TableMaestros, #grupos #TableGrupos) .SgceAccionesFila .SgceAccionFila {
   box-sizing: border-box;
   width: 132px !important;
   height: 36px !important;
@@ -1607,10 +1607,32 @@ html body :is(#contenido-principal, .ConductaAdminPage, .SgceActivityPage) .Sgce
   &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 }
 
+html body #grupos #TableGrupos :is(.GruposGrupoBadge, .GruposTurnoBadge) {
+  box-sizing: border-box;
+  min-height: 26px !important;
+  border: 1px solid #eacdd3 !important;
+  border-radius: 8px !important;
+  background: #f8eef0 !important;
+  color: #7f112a !important;
+  box-shadow: none !important;
+}
+html body #grupos #TableGrupos .GruposGrupoBadge { min-width: 38px !important; }
+html body #grupos #TableGrupos .GruposTurnoBadge { min-width: 100px !important; }
+
+html body #grupos #TableGrupos .ExportIcons {
+  gap: 8px !important;
+  justify-items: center;
+}
 html body #grupos #TableGrupos .ExportIcon {
-  min-height: 30px !important;
-  height: 30px !important;
-  min-width: 58px !important;
+  box-sizing: border-box;
+  min-height: 36px !important;
+  height: 36px !important;
+  width: 68px !important;
+  min-width: 68px !important;
+
+  @media (max-width: 992px) {
+    min-height: 44px !important;
+  }
   padding: 4px 7px !important;
   border: 1px solid var(--grupo-exportar-borde) !important;
   border-radius: 8px !important;
