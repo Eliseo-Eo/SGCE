@@ -47,17 +47,17 @@ html body.SgceConfigPage .SgceCronCenter .SgceCronGrid > .SgceCronCard {
     grid-column: auto !important;
     order: initial !important;
     border: 1px solid #dce5ef !important;
-    border-top: 3px solid var(--cron-acento, #97a9c0) !important;
+    border-top: 3px solid color-mix(in srgb, var(--cron-acento, #97a9c0) 88%, white) !important;
     border-radius: 14px !important;
     box-shadow: 0 5px 14px rgb(15 23 42 / 5%) !important;
 }
 
-.SgceCronCard--metricas_sistema { --cron-acento: #80a9ed; --cron-icono: #eaf2ff; --cron-tinta: #1e40af; }
-.SgceCronCard--recordatorios { --cron-acento: #b39aeb; --cron-icono: #f2ebff; --cron-tinta: #5b21b6; }
-.SgceCronCard--backup_diario { --cron-acento: #77b4cf; --cron-icono: #e9f6fa; --cron-tinta: #155e75; }
-.SgceCronCard--mantenimiento_diario { --cron-acento: #d49c67; --cron-icono: #fff4e8; --cron-tinta: #92400e; }
-.SgceCronCard--backup_semanal { --cron-acento: #81b8a4; --cron-icono: #e8f7f0; --cron-tinta: #115e59; }
-.SgceCronCard--envios { --cron-acento: #cb8fac; --cron-icono: #fbedf4; --cron-tinta: #9d174d; }
+.SgceCronCard--metricas_sistema { --cron-acento: #80a9ed; --cron-icono: #eaf2ff; --cron-tinta: #304b86; }
+.SgceCronCard--recordatorios { --cron-acento: #b39aeb; --cron-icono: #f2ebff; --cron-tinta: #5f4381; }
+.SgceCronCard--backup_diario { --cron-acento: #77b4cf; --cron-icono: #e9f6fa; --cron-tinta: #2c5b6a; }
+.SgceCronCard--mantenimiento_diario { --cron-acento: #d49c67; --cron-icono: #fff4e8; --cron-tinta: #784c2f; }
+.SgceCronCard--backup_semanal { --cron-acento: #81b8a4; --cron-icono: #e8f7f0; --cron-tinta: #305d55; }
+.SgceCronCard--envios { --cron-acento: #cb8fac; --cron-icono: #fbedf4; --cron-tinta: #82435d; }
 
 html body.SgceConfigPage .SgceCronCenter .SgceCronGrid .SgceCronCardIcon {
     flex: 0 0 30px;
@@ -73,6 +73,7 @@ html body.SgceConfigPage .SgceCronCenter .SgceCronGrid .SgceCronCardIcon {
     padding: 4px 6px;
     border-radius: 6px;
     font-size: .68rem;
+    font-weight: 600;
     line-height: 1.15;
     text-align: center;
 }
@@ -84,9 +85,10 @@ html body.SgceConfigPage .SgceCronGrid .SgceCronCard h3 {
     margin: 8px 0 4px !important;
     padding-inline: 6px;
     border-radius: 8px;
-    background: var(--cron-icono, #f1f5f9);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cron-acento, #97a9c0) 48%, white);
+    background: color-mix(in srgb, var(--cron-icono, #f1f5f9) 86%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cron-acento, #97a9c0) 40%, white);
     color: var(--cron-tinta, #25374d);
+    font-weight: 500;
 }
 
 html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl {
@@ -100,7 +102,11 @@ html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl > div {
     padding-top: 5px !important;
 }
 
-.SgceCronGrid .SgceCronCard dd { text-align: left; }
+.SgceCronGrid .SgceCronCard dt { font-weight: 400; }
+.SgceCronGrid .SgceCronCard dd {
+    text-align: left;
+    font-weight: 500;
+}
 
 .SgceCronDetails {
     margin-top: auto;
@@ -112,13 +118,13 @@ html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl > div {
 .SgceCronDetails summary {
     padding: 7px 8px;
     border: 1px solid #dce5ef;
-    border-color: color-mix(in srgb, var(--cron-acento, #97a9c0) 42%, white);
+    border-color: color-mix(in srgb, var(--cron-acento, #97a9c0) 35%, white);
     border-radius: 8px;
     background: #f4f7fc;
-    background: color-mix(in srgb, var(--cron-icono, #f1f5f9) 70%, white);
+    background: color-mix(in srgb, var(--cron-icono, #f1f5f9) 60%, white);
     color: var(--cron-tinta, #344f71);
     cursor: pointer;
-    font-weight: 700;
+    font-weight: 500;
 }
 
 .SgceCronDetails summary:hover,
