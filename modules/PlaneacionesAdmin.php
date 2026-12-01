@@ -449,7 +449,8 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
         </div>
         <div class="PlaneacionesResumenEstados" aria-label="Resumen de resultados filtrados">
             <span class="PlaneacionesResumenTitulo">Resultados filtrados</span>
-            <span class="PlaneacionesResumenDocentes"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i><strong><?= (int)($StatsPlaneaciones['DocentesConEntrega'] ?? 0) ?></strong> docentes con entregas</span>
+            <span class="PlaneacionesResumenDocentes"><i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i><strong><?= (int)($StatsPlaneaciones['DocentesConEntrega'] ?? 0) ?></strong> docentes con al menos una entrega</span>
+            <span class="PlaneacionesResumenSubidas"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i><strong><?= $TotalSubidas ?></strong> planeaciones subidas</span>
             <span class="PlaneacionesResumenPendientes"><i class="fa-solid fa-file-circle-minus" aria-hidden="true"></i><strong><?= $TotalPendientes ?></strong> sin subir</span>
             <span class="PlaneacionesResumenRevision"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><strong><?= (int)($StatsPlaneaciones['PorRevisar'] ?? 0) ?></strong> por revisar</span>
             <span class="PlaneacionesResumenAprobadas"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><strong><?= (int)($StatsPlaneaciones['Aprobadas'] ?? 0) ?></strong> aprobadas</span>
