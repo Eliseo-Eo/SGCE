@@ -28,39 +28,39 @@ $DiscoLibre=max(0,(int)($M['DiscoTotalBytes']??0)-(int)($M['DiscoUsadoBytes']??0
 <section class="SgceActivityKpis" aria-label="Resumen general">
 <?php foreach([['Usuarios en línea',$EnLinea,'Todos los roles · últimos '.$OnlineMin.' min'],['Usuarios inactivos',$Inactivos,'Sin pulso de '.$OnlineMin.' a '.$IdleMin.' min'],['Docentes activos hoy',$ActivosHoy,'Con actividad registrada hoy'],['Cuentas pendientes',$CuentasPendientes,'Aún no completan activación'],['Correo sin verificar',$CorreosSinVerificar,'Cuenta iniciada, correo pendiente'],['Cuentas completas',$CuentasCompletas,'Activación y correo verificados'],['Docentes sin ingreso',$Nunca,'Sin acceso en historial disponible']] as $I=>$K):?><article><i class="fa-solid <?=HActividad(['fa-users','fa-clock','fa-user-check','fa-user-clock','fa-envelope','fa-circle-check','fa-user-slash'][$I])?>" aria-hidden="true"></i><strong><?=HActividad($K[1])?></strong><span><?=HActividad($K[0])?></span><small><?=HActividad($K[2])?></small></article><?php endforeach;?></section>
 <?php
-$MemActual = $LecturaActual['Memoria'];
-$MemPorcentaje = SgceActividadPorcentaje($MemActual['Usada'] ?? 0, $MemActual['Total'] ?? 0);
-$DiscoTotal = $LecturaActual['DiscoTotal'];
-$DiscoLibre = $LecturaActual['DiscoLibre'];
-$DiscoUsado = $DiscoTotal !== null && $DiscoLibre !== null ? max(0, $DiscoTotal - $DiscoLibre) : null;
-$DiscoPorcentaje = $DiscoUsado !== null ? SgceActividadPorcentaje($DiscoUsado, $DiscoTotal) : null;
-$LecturaTarjetas = [
-    ['fa-microchip','CPU', $LecturaActual['Cpu'] === null ? 'Sin dato' : number_format($LecturaActual['Cpu'],1).'%', 'Carga 1/5/15 min: '.implode(' / ', array_map(static fn($valor) => number_format((float)$valor, 2), $LecturaActual['Carga'] ?: []))],
-    ['fa-memory','Memoria RAM', $MemPorcentaje === null ? 'Sin dato' : number_format($MemPorcentaje,1).'%', $Bytes($MemActual['Usada'] ?? 0).' usados · '.$Bytes($MemActual['Total'] ?? 0).' totales'],
-    ['fa-hard-drive','Almacenamiento SGCE', $DiscoPorcentaje === null ? 'Sin dato' : number_format($DiscoPorcentaje,1).'%', $Bytes($DiscoLibre ?? 0).' disponibles · '.$Bytes($DiscoTotal ?? 0).' totales'],
-    ['fa-server','Infraestructura', isset($Infraestructura['NucleosLogicos']) ? $Infraestructura['NucleosLogicos'].' procesadores lógicos' : 'Sin dato', 'PHP '.($Infraestructura['PhpVersion'] ?? PHP_VERSION)],
-    ['fa-database','Conexiones BD', ($LecturaActual['Conexiones'] ?? 'Sin dato').' / '.($Infraestructura['DbMaxConexiones'] ?? '—'), 'Activas / límite configurado'],
-];
 $CargaCron = [];
 foreach (['Carga1', 'Carga5', 'Carga15'] as $ClaveCarga) {
     $CargaCron[] = isset($M[$ClaveCarga]) ? number_format((float)$M[$ClaveCarga], 2) : '—';
 }
 $CronTarjetas = [
-    ['fa-microchip', 'CPU', isset($M['CpuPorcentaje']) ? number_format((float)$M['CpuPorcentaje'], 1).'%' : 'Sin dato', 'Carga 1/5/15 min: '.implode(' / ', $CargaCron)],
+    ['fa-microchip', 'CPU', isset($M['CpuPorcentaje']) ? number_format((float)$M['CpuPorcentaje'], 1).'%' : 'Sin dato', (isset($MetadatosServidor['LapsoCpuSegundos']) ? 'Intervalo de CPU: '.$MetadatosServidor['LapsoCpuSegundos'].' s · ' : '').'Carga 1/5/15 min: '.implode(' / ', $CargaCron)],
     ['fa-memory', 'Memoria RAM', $Ram === null ? 'Sin dato' : number_format($Ram, 1).'%', $Bytes($M['MemoriaUsadaBytes'] ?? 0).' usados · '.$Bytes($M['MemoriaTotalBytes'] ?? 0).' totales'],
     ['fa-hard-drive', 'Almacenamiento SGCE', $Disco === null ? 'Sin dato' : number_format($Disco, 1).'%', $Bytes($M['DiscoTotalBytes'] ?? 0).' totales · '.(isset($M['DiscoTotalBytes'], $M['DiscoUsadoBytes']) ? $Bytes($DiscoLibre) : 'Sin dato').' disponibles'],
-    ['fa-server', 'Infraestructura', 'Sin dato histórico', 'El cron no guarda procesadores ni versión de PHP.'],
-    ['fa-database', 'Conexiones BD', isset($M['ConexionesDb']) ? (string)$M['ConexionesDb'] : 'Sin dato', 'Conexiones registradas; límite histórico no guardado'],
+    ['fa-server', 'Infraestructura',
+        isset($MetadatosServidor['NucleosLogicos']) ? (int)$MetadatosServidor['NucleosLogicos'].' procesadores lógicos' : 'Sin dato',
+        isset($MetadatosServidor['PhpVersion']) ? ($MetadatosServidor['Sistema'] ?? '').' · PHP CLI '.$MetadatosServidor['PhpVersion'] : 'Pendiente de una muestra con infraestructura'],
+    ['fa-database', 'Conexiones BD',
+        isset($M['ConexionesDb']) ? $M['ConexionesDb'].(isset($MetadatosServidor['DbMaxConexiones']) ? ' / '.$MetadatosServidor['DbMaxConexiones'] : '') : 'Sin dato',
+        isset($MetadatosServidor['DbHilosActivos']) ? 'Abiertas / límite · '.$MetadatosServidor['DbHilosActivos'].' hilos en ejecución' : 'Conexiones abiertas'],
 ];
+if (isset($MetadatosServidor['UptimeSegundos'])) {
+    $Segundos = (int)$MetadatosServidor['UptimeSegundos'];
+    $CronTarjetas[] = ['fa-clock','Tiempo encendido', intdiv($Segundos, 86400).' d '.intdiv($Segundos % 86400, 3600).' h', 'Desde el último arranque'];
+}
+if (isset($MetadatosServidor['SwapTotalBytes'], $MetadatosServidor['SwapUsadaBytes']) && $MetadatosServidor['SwapTotalBytes'] > 0) {
+    $SwapTotal = (int)$MetadatosServidor['SwapTotalBytes'];
+    $SwapUsada = (int)$MetadatosServidor['SwapUsadaBytes'];
+    $CronTarjetas[] = ['fa-memory','Memoria de intercambio', $SwapUsada === 0 ? '0 GiB usados' : $Bytes($SwapUsada).' usados', $Bytes($SwapTotal).' totales'];
+}
+if (isset($MetadatosServidor['DbVersion'])) {
+    $CronTarjetas[] = ['fa-database','Motor de base de datos', $MetadatosServidor['DbVersion'], 'Versión registrada por el cron'];
+}
 $MostrarLectura = static function(array $Tarjetas): void { ?>
 <div class="SgceActivityServerGrid activity-current-grid"><?php foreach($Tarjetas as $Tarjeta): ?><article><span><i class="fa-solid <?=HActividad($Tarjeta[0])?>" aria-hidden="true"></i> <?=HActividad($Tarjeta[1])?></span><strong><?=HActividad($Tarjeta[2])?></strong><small><?=HActividad($Tarjeta[3])?></small></article><?php endforeach; ?></div>
 <?php }; ?>
-<section class="SgceActivityPanel"><div class="activity-heading"><div><h2>Estado del servidor</h2><p>Lectura actual · <?=HActividad($LecturaActual['Sistema'])?> · <?=HActividad(date('d/m/Y H:i:s'))?></p></div></div>
-<?php $MostrarLectura($LecturaTarjetas); ?>
-<p class="SgceActivityNotice">Historial: <?=HActividad($EstadoM)?> · última muestra <?=HActividad($M['FechaRegistro']??'sin registro')?>. El cron guarda las muestras para la evolución.</p></section>
 <section class="SgceActivityPanel activity-live"><div class="activity-heading"><div><h2>Última lectura del cron</h2><p><?=HActividad($EstadoM)?> · <?=HActividad($M['FechaRegistro']??'Sin registro')?></p></div><a href="ConfiguracionAdmin.php#EstadoCron" class="SgceBtnVolverInicio">Ver tareas programadas</a></div>
 <?php $MostrarLectura($CronTarjetas); ?>
-<p class="SgceActivityNotice">Esta lectura procede de la última muestra guardada por el cron. Los datos de infraestructura y el límite de conexiones no se guardan en la muestra.</p></section>
+<p class="SgceActivityNotice">El cron toma las muestras del servidor. Si la última aparece atrasada, revisa las tareas programadas.</p></section>
 <section class="SgceActivityPanel"><div class="activity-heading"><div><h2>Evolución del servidor</h2><p>Resumen y gráficas de las muestras guardadas por el cron en el periodo elegido.</p></div><div class="activity-actions"><?php foreach(['24h'=>'24 horas','7d'=>'7 días','30d'=>'30 días'] as $K=>$T):?><a class="activity-range <?=$Opciones['Grafica']===$K?'selected':''?>" href="<?=HActividad($Url(['Grafica'=>$K]))?>"><?=HActividad($T)?></a><?php endforeach;?><?php ActividadExportar($Params,'servidor','Exportar servidor');?></div></div><div class="SgceActivityPeriodSummary"><?php foreach([['Muestras',$ResumenServidor['Muestras']??0],['CPU promedio',isset($ResumenServidor['CpuPromedio'])?number_format((float)$ResumenServidor['CpuPromedio'],1).'%':'Sin dato'],['CPU máxima',isset($ResumenServidor['CpuMaximo'])?number_format((float)$ResumenServidor['CpuMaximo'],1).'%':'Sin dato'],['Usuarios máximo',$ResumenServidor['UsuariosMaximo']??0],['RAM promedio',isset($ResumenServidor['RamPromedio'])?number_format((float)$ResumenServidor['RamPromedio'],1).'%':'Sin dato'],['Disco promedio',isset($ResumenServidor['DiscoPromedio'])?number_format((float)$ResumenServidor['DiscoPromedio'],1).'%':'Sin dato'],['Conexiones BD máximas',$ResumenServidor['ConexionesMaximas']??'Sin dato']] as $I=>$R):?><span><i class="fa-solid <?=HActividad(['fa-chart-column','fa-microchip','fa-gauge-high','fa-users','fa-memory','fa-hard-drive','fa-database'][$I])?>" aria-hidden="true"></i><small><?=HActividad($R[0])?></small><strong><?=HActividad($R[1])?></strong></span><?php endforeach;?></div>
 <?php if(!$SerieGrafica):?><p class="activity-empty">Todavía no hay muestras en este rango.</p><?php else:?>
 <div class="activity-charts" data-activity-series="<?=HActividad(json_encode($SerieGrafica,JSON_INVALID_UTF8_SUBSTITUTE))?>"><figure><figcaption>Usuarios simultáneos · máximo</figcaption><canvas data-series-key="UsuariosPico" aria-label="Usuarios simultáneos" role="img"></canvas></figure><figure><figcaption>CPU · promedio (%)</figcaption><canvas data-series-key="CpuPromedio" aria-label="CPU" role="img"></canvas></figure></div>
