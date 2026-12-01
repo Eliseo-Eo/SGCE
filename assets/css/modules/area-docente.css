@@ -27,15 +27,54 @@ html body .SgceDocenteShell > .SgceDocenteHero:not(#_) {
   gap: 8px;
 }
 
-html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions > :is(a.SgceHeroAccountBtn, a.SgceHeroLogout):not(#_):not(#_):not(#_) {
-  min-height: 44px !important;
+html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 8px;
+  width: min(100%, 308px);
 }
 
-html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions > a.SgceHeroLogout:not(#_):not(#_):not(#_) > span {
-  border: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+.MaestroSesionAcciones .MaestroSesionBoton {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--sesion-borde, #dbe4ee);
+  border-radius: 8px;
+  background: var(--sesion-fondo, #fff);
+  color: var(--sesion-texto, #334155);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.MaestroSesionAcciones .MaestroSesionSalir {
+  --sesion-borde: #fecdd3;
+  --sesion-fondo: #fff1f2;
+  --sesion-texto: #9f1239;
+  --sesion-hover: #ffe4e6;
+}
+
+.MaestroSesionAcciones .MaestroSesionBoton i {
+  flex: 0 0 16px;
+  font-size: 14px;
+}
+
+.MaestroSesionAcciones .MaestroSesionBoton:hover {
+  background: var(--sesion-hover, #f1f5f9);
+  color: var(--sesion-texto, #334155);
+}
+
+.MaestroSesionAcciones .MaestroSesionBoton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .SgceDocenteStats {
@@ -128,14 +167,8 @@ html body.SgcePortalDocentePage .SgceDocenteShell .CardClase a.BotonAccion:not(#
     padding: 16px !important;
   }
 
-  html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
     width: 100%;
-  }
-
-  html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions > :is(a.SgceHeroAccountBtn, a.SgceHeroLogout):not(#_):not(#_):not(#_) {
-    min-width: 0 !important;
   }
 
   .SgceDocenteStats {
