@@ -93,7 +93,10 @@
         const Cerrar = document.createElement('button');
         Cerrar.type = 'button';
         Cerrar.className = 'SgceOperacionCerrar';
-        Cerrar.textContent = 'Cerrar';
+        const IconoCerrar = document.createElement('i');
+        IconoCerrar.className = 'fa-solid fa-xmark';
+        IconoCerrar.setAttribute('aria-hidden', 'true');
+        Cerrar.append(IconoCerrar, 'Cerrar');
         Cerrar.hidden = true;
         Cerrar.addEventListener('click', () => Dialogo.close());
         Dialogo.addEventListener('cancel', Evento => {

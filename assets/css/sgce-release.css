@@ -5051,18 +5051,30 @@ html body.AvisosBody .AvisoModalEdicion .SgceModalContext {
 .SgceOperacionDialogo [hidden] { display: none; }
 .SgceOperacionEstado[data-resultado="listo"] { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
 .SgceOperacionEstado[data-resultado="error"] { border-color: #fecdd3; background: #fff1f2; color: #9f1239; }
-.SgceOperacionCerrar {
-  display: block;
-  min-height: 40px;
+.SgceOperacionDialogo > .SgceOperacionCerrar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
   margin: 14px 0 0 auto;
   padding: 0 16px;
   border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 8px !important;
+  background: #f8fafc;
   color: #334155;
+  font-size: 13px;
   font-weight: 700;
+  line-height: 1.2;
+  box-shadow: none !important;
 }
-.SgceOperacionCerrar:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.SgceOperacionDialogo > .SgceOperacionCerrar:not([hidden]):is(:hover, :active) {
+  background: #e2e8f0;
+  filter: none !important;
+  transform: none !important;
+}
+.SgceOperacionDialogo > .SgceOperacionCerrar::after { content: none !important; }
+.SgceOperacionDialogo > .SgceOperacionCerrar:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
 #SgceConfirmModalGlobal[data-sgce-confirm-context="conducta-cancelar"] .SgceModalRecord {
   margin-top: 16px !important;
