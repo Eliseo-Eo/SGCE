@@ -27,7 +27,7 @@ html body .SgceDocenteShell > .SgceDocenteHero:not(#_) {
   gap: 8px;
 }
 
-html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
+html body .SgceDocenteShell > .SgceDocenteHero .SgceSesionAcciones {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   align-items: stretch;
@@ -35,7 +35,7 @@ html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
   width: min(100%, 308px);
 }
 
-.MaestroSesionAcciones .MaestroSesionBoton {
+.SgceSesionAcciones .SgceSesionBoton {
   display: inline-flex;
   box-sizing: border-box;
   align-items: center;
@@ -55,24 +55,24 @@ html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
   text-decoration: none;
 }
 
-.MaestroSesionAcciones .MaestroSesionSalir {
+.SgceSesionAcciones .SgceSesionSalir {
   --sesion-borde: #fecdd3;
   --sesion-fondo: #fff1f2;
   --sesion-texto: #9f1239;
   --sesion-hover: #ffe4e6;
 }
 
-.MaestroSesionAcciones .MaestroSesionBoton i {
+.SgceSesionAcciones .SgceSesionBoton i {
   flex: 0 0 16px;
   font-size: 14px;
 }
 
-.MaestroSesionAcciones .MaestroSesionBoton:hover {
+.SgceSesionAcciones .SgceSesionBoton:hover {
   background: var(--sesion-hover, #f1f5f9);
   color: var(--sesion-texto, #334155);
 }
 
-.MaestroSesionAcciones .MaestroSesionBoton:focus-visible {
+.SgceSesionAcciones .SgceSesionBoton:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -167,7 +167,7 @@ html body.SgcePortalDocentePage .SgceDocenteShell .CardClase a.BotonAccion:not(#
     padding: 16px !important;
   }
 
-  html body.SgcePortalDocentePage .MaestroHero .MaestroSesionAcciones {
+  html body .SgceDocenteShell > .SgceDocenteHero .SgceSesionAcciones {
     width: 100%;
   }
 
