@@ -1566,7 +1566,7 @@ html body.PlaneacionesAdminPage .SgceBtnSave:not(#_) {
   justify-content: center !important;
   gap: .45rem !important;
   width: 100% !important;
-  height: auto !important;
+  height: var(--UsersControlHeight, auto) !important;
   min-height: 44px !important;
   padding: 7px 12px !important;
   border: 1px solid var(--doc-borde, #bfdbfe) !important;
@@ -1738,8 +1738,8 @@ html body :is(#contenido-principal :is(#grupos, #materias, #alumnos, #asignacion
 }
 html body :is(#contenido-principal :is(#grupos, #materias, #alumnos, #asignaciones, #bitacora), .SgceUsersPage)
   :is(.SgceQuickFilter, .SgceUsersFilterBar select, .SgceFilterBar select, .SgceBitacoraToolbarForm select, .SgceClearFiltersBtn, .SgceReportExportTrigger):not(#_) {
-  height: 40px !important;
-  min-height: 40px !important;
+  height: var(--UsersControlHeight, 40px) !important;
+  min-height: var(--UsersControlHeight, 40px) !important;
 }
 html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
   .SgceClearFiltersBtn:not(#_):not(#_) {
@@ -4448,7 +4448,9 @@ html body.SgceLoginPage button.SgceLoginSubmit:hover { background: var(--sgce-lo
 
 /* Usuarios y roles: controles compactos con acabado uniforme. */
 html body .SgceUsersPage {
-  --UsersControlHeight: 38px;
+  --UsersControlHeight: 44px;
+  --sgce-buscar-alto: var(--UsersControlHeight);
+  --sgce-control-radio: var(--UsersControlRadius);
   --UsersControlRadius: 8px;
   --UsersControlBorder: #d7dfeb;
   --UsersControlText: #24364b;
@@ -4490,8 +4492,8 @@ html body .SgceUsersPage .SgceUsersCreateCard .form-label {
 }
 html body .SgceUsersPage .SgceUsersFilterBar > .form-control,
 html body .SgceUsersPage .SgceUsersFilterBar > .form-select {
-  min-height: 38px !important;
-  height: 38px !important;
+  min-height: var(--UsersControlHeight) !important;
+  height: var(--UsersControlHeight) !important;
 }
 html body .SgceUsersPage .SgceToolbarActions .BtnFilter {
   display: inline-flex !important;
@@ -4501,8 +4503,8 @@ html body .SgceUsersPage .SgceToolbarActions .BtnFilter {
   width: auto !important;
   min-width: 82px !important;
   max-width: none !important;
-  height: 40px !important;
-  min-height: 40px !important;
+  height: var(--UsersControlHeight) !important;
+  min-height: var(--UsersControlHeight) !important;
   padding: 0 12px !important;
   border: 1px solid #bfdbfe !important;
   border-radius: 8px !important;
@@ -4523,8 +4525,8 @@ html body .SgceUsersPage .SgceToolbarActions .BtnFilter:focus-visible {
   outline-offset: 2px !important;
 }
 html body .SgceUsersPage .SgceReportExportTrigger {
-  height: 38px !important;
-  min-height: 38px !important;
+  height: var(--UsersControlHeight) !important;
+  min-height: var(--UsersControlHeight) !important;
   border-radius: 8px !important;
   background: #fff !important;
   box-shadow: none !important;
@@ -4538,8 +4540,8 @@ html body .SgceUsersPage .SgceReportExportTrigger:focus-visible {
   box-shadow: 0 0 0 3px rgba(116,64,148,.10) !important;
 }
 html body .SgceUsersPage .SgceUsersCreateCard #BtnGuardarUsuarioVerdeMetalico {
-  min-height: 38px !important;
-  height: 38px !important;
+  min-height: var(--UsersControlHeight) !important;
+  height: var(--UsersControlHeight) !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   font-size: 11px !important;
@@ -4574,8 +4576,8 @@ html body .SgceUsersPage .SgceUsersTable .ActionsInline form {
   margin: 0 !important;
 }
 html body .SgceUsersPage .SgceUsersTable .ActionsInline .BtnSmall {
-  min-height: 36px !important;
-  height: 36px !important;
+  min-height: var(--UsersControlHeight) !important;
+  height: var(--UsersControlHeight) !important;
   padding: 0 9px !important;
   border: 1px solid transparent !important;
   border-radius: 8px !important;
@@ -4698,7 +4700,7 @@ html body .SgceUsersPage .SgceUsersTable th:nth-child(4) { width:13%; }
 html body .SgceUsersPage .SgceUsersTable th:nth-child(5) { width:10%; }
 html body .SgceUsersPage .SgceUsersTable th:nth-child(6) { width:27%; }
 html body .SgceUsersPage .SgceUsersTable .ActionsInline { flex-wrap:wrap !important; gap:8px !important; }
-html body .SgceUsersPage .SgceUsersTable .ActionsInline .BtnSmall { padding:0 7px !important; font-size:10px !important; }
+html body .SgceUsersPage .SgceUsersTable .ActionsInline .BtnSmall { font-size:12px !important; }
 html body .SgceUsersPage .SgceUsersTable .ActionsInline button.BtnUserSave { background:#eff6ff !important; background-image:none !important; border-color:#bfdbfe !important; color:#1e40af !important; box-shadow:none !important; }
 @media (max-width:720px) { html body .SgceUsersPage .SgceUsersTable { min-width:1100px; } }
 
@@ -4711,13 +4713,22 @@ html body .SgceUsersPage .SgceUsersTable th:nth-child(4), html body .SgceUsersPa
 html body .SgceUsersPage .SgceUsersTable th:nth-child(5), html body .SgceUsersPage .SgceUsersTable td:nth-child(5) { width: 10% !important; }
 html body .SgceUsersPage .SgceUsersTable th:nth-child(6), html body .SgceUsersPage .SgceUsersTable td:nth-child(6) { width: 32% !important; }
 html body .SgceUsersPage .SgceUsersTable td .form-control, html body .SgceUsersPage .SgceUsersTable td .form-select { min-width: 0 !important; width: 100% !important; }
-html body .SgceUsersPage .SgceUsersTable .ActionsInline { justify-content: center !important; flex-wrap: wrap !important; gap: 8px !important; }
+html body .SgceUsersPage .SgceUsersTable .ActionsInline { justify-content: center !important; flex-wrap: wrap !important; gap: 12px !important; }
 html body .SgceUsersPage .SgceUsersTable .ActionsInline form { flex: 0 0 auto !important; }
-html body .SgceUsersPage .SgceUsersTable .ActionsInline button.BtnSmall { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: auto !important; min-width: 0 !important; padding: 0 7px !important; white-space: nowrap !important; }
+html body .SgceUsersPage .SgceUsersTable .ActionsInline button.BtnSmall {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 96px !important;
+  min-width: 96px !important;
+  padding: 0 8px !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+}
 
 /* Controles de usuarios: mismo lenguaje visual que los demás módulos. */
 html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) input.form-control:not(#_) {
-  height: 40px !important; min-height: 40px !important; border: 1px solid #cbd5e1 !important;
+  height: var(--UsersControlHeight) !important; min-height: var(--UsersControlHeight) !important; border: 1px solid #cbd5e1 !important;
   border-radius: 8px !important; background: #fff !important; color: #334155 !important;
   font-size: 12px !important; font-weight: 400 !important; padding: 0 11px !important;
   box-shadow: none !important; transition: border-color .16s ease, box-shadow .16s ease !important;
@@ -4725,7 +4736,7 @@ html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUse
 html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) input.form-control:not(#_):hover { border-color: #94a3b8 !important; }
 html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) input.form-control:not(#_):focus { border-color: #60a5fa !important; box-shadow: 0 0 0 3px rgba(59,130,246,.16) !important; outline: none !important; }
 html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) .SgceSearchableSelectWrap { width: 100% !important; min-width: 0 !important; }
-html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) .SgceSearchableSelectButton:not(#_):not(#_):not(#_) { height: 40px !important; min-height: 40px !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 400 !important; }
+html body .SgceUsersPage :is(.SgceUsersCreateForm, .SgceUsersFilterBar, .SgceUsersTable) .SgceSearchableSelectButton:not(#_):not(#_):not(#_) { height: var(--UsersControlHeight) !important; min-height: var(--UsersControlHeight) !important; border-radius: 8px !important; font-size: 12px !important; font-weight: 400 !important; }
 html body .SgceUsersPage .SgceUsersFilterBar > .SgceSearchableSelectWrap { width: auto !important; }
 html body .SgceUsersPage .SgceUsersCreateForm .form-label { font-size: 12px !important; font-weight: 600 !important; }
 
