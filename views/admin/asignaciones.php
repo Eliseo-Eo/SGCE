@@ -159,9 +159,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <form method="GET" class="SgceFilterBar SgceFilterBarAsignaciones SgceServerFilterBar" data-sgce-server-filter="1">
                             <input type="hidden" name="Tab" value="asignaciones">
                             <input type="hidden" name="PagAsig" value="1">
-                            <div class="input-group search-container SgceFilterSearch">
-                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-                                <input type="text" id="SearchAsig" name="BuscarAsignaciones" data-sgce-min-length="1" value="<?= htmlspecialchars((string)($FiltroAsignaciones['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control border-start-0" placeholder="Buscar carga...">
+                            <div class="input-group input-group-sm search-container SgceFilterSearch">
+                                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                                <input type="text" aria-label="Buscar carga académica" id="SearchAsig" name="BuscarAsignaciones" data-sgce-min-length="1" value="<?= htmlspecialchars((string)($FiltroAsignaciones['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" class="form-control" placeholder="Buscar carga...">
                             </div>
                             <select data-sgce-select="neutral" name="MateriaFiltro" class="form-select form-select-sm SgceQuickFilter" aria-label="Filtrar asignaciones por materia">
                                 <option value="">Materia</option>
