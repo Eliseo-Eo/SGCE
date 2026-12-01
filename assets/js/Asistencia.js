@@ -1,15 +1,8 @@
 document.addEventListener("DOMContentLoaded", function() {
     const Alertas = document.querySelectorAll('.alert-success');
 
-    Alertas.forEach(function(Alerta){
-        setTimeout(function(){
-            Alerta.style.transition = "all .5s ease";
-            Alerta.style.opacity = "0";
-            Alerta.style.transform = "translateY(-10px)";
-            setTimeout(function(){
-                Alerta.remove();
-            },500);
-        },3000);
+    Alertas.forEach(function (Alerta) {
+        setTimeout(function () { Alerta.remove(); }, 3000);
     });
 
     const Selects = document.querySelectorAll('.EstadoSelect');

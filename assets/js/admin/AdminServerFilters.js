@@ -146,7 +146,6 @@ document.addEventListener('DOMContentLoaded', function(){
         const Tab = Json.tab || SgceServerTab(RegionActual.querySelector('form[data-sgce-server-filter="1"]'));
         const Modals = Tab ? document.querySelector('[data-sgce-partial-modals="' + Tab + '"]') : null;
 
-        RegionActual.classList.add('SgceServerFilterUpdating');
         window.requestAnimationFrame(function(){
             if (Signal.aborted) return;
             if (Tbody) Tbody.innerHTML = Json.tbody || '';
@@ -176,7 +175,6 @@ document.addEventListener('DOMContentLoaded', function(){
             }
 
             SgceNotificarTablaActualizada(RegionActual);
-            setTimeout(function(){ RegionActual.classList.remove('SgceServerFilterUpdating'); }, 120);
         });
     }
 

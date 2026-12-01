@@ -1,0 +1,23 @@
+/* Las animaciones y el desplazamiento suave quedan reservados para el inicio de sesión. */
+@layer sgce-movimiento {
+    html:has(> body:not(.SgceLoginPage)) {
+        scroll-behavior: auto !important;
+    }
+
+    body:not(.SgceLoginPage),
+    body:not(.SgceLoginPage) *,
+    body:not(.SgceLoginPage)::before,
+    body:not(.SgceLoginPage)::after,
+    body:not(.SgceLoginPage) *::before,
+    body:not(.SgceLoginPage) *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+        will-change: auto !important;
+    }
+
+    body:not(.SgceLoginPage) *::backdrop {
+        animation: none !important;
+        transition: none !important;
+    }
+}

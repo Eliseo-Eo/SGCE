@@ -188,7 +188,7 @@ function SgceLayoutHeadBase(string $Titulo, PDO $Pdo, array $CssExtra = []): str
     $Html[] = SgceLayoutResponsiveCss();
     // Sistema de diseño canónico y ajustes consolidados de producción.
     $Html[] = SgceLayoutCssTags(['assets/css/sgce-design-system.css']);
-    $Html[] = SgceLayoutCssTags(['assets/css/sgce-release.css']);
+    $Html[] = SgceLayoutCssTags(['assets/css/sgce-release.css', 'assets/css/sgce-movimiento.css']);
     return implode("\n", array_filter($Html, static fn($Linea) => trim((string)$Linea) !== ''));
 }
 

@@ -23,6 +23,7 @@ function InstalarHeadAssets(): string {
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-bundle.min.css'), ENT_QUOTES, 'UTF-8') . '">',
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-responsive-bundle.min.css'), ENT_QUOTES, 'UTF-8') . '">',
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-installer.min.css'), ENT_QUOTES, 'UTF-8') . '">',
+        '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-movimiento.css'), ENT_QUOTES, 'UTF-8') . '">',
     ]);
 }
 

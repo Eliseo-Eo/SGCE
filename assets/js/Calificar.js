@@ -2,16 +2,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     const Alertas = document.querySelectorAll('.alert-success');
 
-    Alertas.forEach(function(Alerta) {
-        setTimeout(function() {
-            Alerta.style.transition = "all .5s ease";
-            Alerta.style.opacity = "0";
-            Alerta.style.transform = "translateY(-10px)";
-
-            setTimeout(function() {
-                Alerta.remove();
-            }, 500);
-        }, 3000);
+    Alertas.forEach(function (Alerta) {
+        setTimeout(function () { Alerta.remove(); }, 3000);
     });
 
     const FormCalificaciones = document.getElementById('FormCalificaciones');
@@ -82,10 +74,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     Alerta.classList.remove('d-none');
                 }
 
-                window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                });
+                window.scrollTo({top: 0});
             }
         });
     }

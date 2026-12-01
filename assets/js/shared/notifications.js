@@ -7,6 +7,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         Alerta.dataset.Ocultando = '1';
+        if (!document.body.classList.contains('SgceLoginPage')) {
+            Alerta.remove();
+            return;
+        }
+
         Alerta.style.transition = 'opacity .45s ease, transform .45s ease, max-height .45s ease, margin .45s ease, padding .45s ease';
         Alerta.style.opacity = '0';
         Alerta.style.transform = 'translateY(-12px)';

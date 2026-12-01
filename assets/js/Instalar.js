@@ -1,8 +1,7 @@
 window.SgceCerrarAlertaInstalador = function (Boton) {
     var Alerta = Boton ? Boton.closest('.SgceInstallerAlert, .alert') : null;
     if (!Alerta) { return; }
-    Alerta.classList.add('SgceAlertLeaving');
-    window.setTimeout(function () { Alerta.remove(); }, 180);
+    Alerta.remove();
 };
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -20,13 +19,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var Tarjeta = Form.closest('.SgcePanel');
         if (Contenedor && Tarjeta) { Contenedor.insertBefore(Alerta, Tarjeta); }
         else if (Contenedor) { Contenedor.prepend(Alerta); }
-        Alerta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        Alerta.scrollIntoView({block: 'center'});
     }
 
     function CerrarAlerta(Alerta) {
         if (!Alerta) { return; }
-        Alerta.classList.add('SgceAlertLeaving');
-        window.setTimeout(function () { Alerta.remove(); }, 180);
+        Alerta.remove();
     }
 
     document.addEventListener('click', function (Evento) {
