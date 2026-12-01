@@ -96,19 +96,24 @@ $MostrarLectura = static function(array $Tarjetas): void { ?>
 <?php foreach($Docentes as $D):?><tr id="docente-<?=(int)$D['Id']?>"><td data-label="Docente"><strong><?=HActividad($D['NombreCompleto'])?></strong><small><?=HActividad($D['Username'])?></small><span class="SgceStatus account-<?=HActividad(strtolower($D['CuentaEstado']))?>"><?=HActividad(['PENDIENTE'=>'Activación pendiente','SIN_VERIFICAR'=>'Correo sin verificar','COMPLETA'=>'Cuenta completa'][$D['CuentaEstado']]??$D['CuentaEstado'])?></span></td><td data-label="Conexión"><span class="SgceStatus <?=strtolower(HActividad($D['EstadoConexion']))?>"><?=HActividad(str_replace('_',' ',$D['EstadoConexion']))?></span><small><?=HActividad($D['UltimaConexion']??'Sin registro')?></small></td><td data-label="Uso del rango"><strong><?=HActividad(number_format($D['SegundosActivos']/3600,1))?> h aprox.</strong><small><?=(int)$D['IniciosSesion']?> accesos · <?=(int)$D['DiasActivos']?> días</small></td>
 <?php foreach([['Asistencia','AsistenciaPct','AsistenciasMismoDia','Asistencias','Sin registros',''],['Planeaciones','PlaneacionesPct','PlaneacionesATiempo','PlaneacionesEsperadas','Sin calendario evaluable','PlaneacionesPendientesVencidas'],['Calificaciones','CalificacionesPct','CalificacionesATiempo','CalificacionesEsperadas','Sin calendario / línea base','CalificacionesPendientesVencidas']] as $C):?><td data-label="<?=HActividad($C[0])?>"><strong><?=$D[$C[1]]===null?HActividad($C[4]):HActividad($D[$C[1]]).'%'?></strong><?php if($D[$C[1]]!==null):?><progress max="100" value="<?=HActividad(min(100,$D[$C[1]]))?>" aria-label="<?=HActividad($C[0])?>"></progress><small><?=(int)$D[$C[2]]?> / <?=(int)$D[$C[3]]?> <?=$C[0]==='Asistencia'?'pases el mismo día':'a tiempo / programadas'?></small><?php if($C[5]!=='' && (int)$D[$C[5]]>0):?><span class="SgceStatus activity-overdue"><?=(int)$D[$C[5]]?> pendiente(s) vencida(s)</span><?php endif;?><?php endif;?>
 <?php $TipoColumna = ['Asistencia' => 'asistencia', 'Planeaciones' => 'planeaciones', 'Calificaciones' => 'calificaciones'][$C[0]]; ?>
-<a class="activity-detail-link" data-abrir-detalle-actividad href="<?=HActividad($Url(['Detalle' => $TipoColumna, 'DocenteDetalle' => (int)$D['Id']]))?>#detalle-actividad"
+<a class="activity-detail-link" data-abrir-detalle-actividad="<?=HActividad($TipoColumna)?>" href="<?=HActividad($Url(['Detalle' => $TipoColumna, 'DocenteDetalle' => (int)$D['Id']]))?>#detalle-actividad"
     aria-label="<?=HActividad('Ver detalle de '.$C[0].' de '.$D['NombreCompleto'])?>"><i class="fa-solid fa-list" aria-hidden="true"></i> Ver detalle</a>
 </td><?php endforeach;?></tr><?php endforeach;?><?php if(!$Docentes):?><tr><td colspan="6">No hay docentes para estos filtros.</td></tr><?php endif;?></tbody></table></div>
 <?=SgceRenderPager('Pagina',$Opciones['Pagina'],$TotalFiltrados,$Opciones['PorPagina'],array_diff_key($Params,['Pagina'=>true]))?>
 <p class="SgceActivityNotice">El tiempo es aproximado: una pestaña visible no demuestra trabajo efectivo. La asistencia mide registro el mismo día, no puntualidad por clase. El historial anterior a la activación del seguimiento puede ser incompleto.</p></section>
 <dialog id="modal-detalle-actividad" class="activity-detail-dialog" aria-labelledby="titulo-modal-detalle">
-    <header class="activity-detail-heading">
-        <h2 id="titulo-modal-detalle">Detalle docente</h2>
-        <form method="dialog">
-            <button class="activity-detail-link" type="submit" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button>
-        </form>
+    <header class="SgceModalHeader">
+        <span class="SgceModalIcon SgceColorIcon" data-icono-detalle aria-hidden="true">📋</span>
+        <div class="SgceModalHeading">
+            <p class="SgceModalEyebrow">Seguimiento docente</p>
+            <h2 class="SgceModalTitle" id="titulo-modal-detalle">Detalle docente</h2>
+            <p class="SgceModalContext" data-contexto-detalle hidden></p>
+        </div>
     </header>
     <div class="activity-detail-body" data-cuerpo-detalle></div>
     <p class="activity-detail-status" role="status" data-estado-detalle></p>
+    <form class="SgceModalFooter" method="dialog">
+        <button class="SgceModalButton SgceModalButton--cancel" type="submit" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button>
+    </form>
 </dialog>
 </main><?=SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/modules/actividad-admin.js'])?></body></html>

@@ -6,11 +6,12 @@ $DocenteDetalle = $DetalleActividad['Docente'];
 $EscaparDetalle = static fn($Valor): string => htmlspecialchars((string)$Valor, ENT_QUOTES, 'UTF-8');
 ?>
 <div data-contenido-detalle>
-    <h3 data-titulo-detalle><?=$EscaparDetalle($DetalleActividad['Titulo'])?> · <?=$EscaparDetalle($DocenteDetalle['NombreCompleto'])?></h3>
+    <h3 data-titulo-detalle><span data-categoria-detalle><?=$EscaparDetalle($DetalleActividad['Titulo'])?></span> · <span data-docente-detalle><?=$EscaparDetalle($DocenteDetalle['NombreCompleto'])?></span></h3>
     <?php if ($EsAsistencia): ?>
-        <p><?=$EscaparDetalle($Desde)?> al <?=$EscaparDetalle($Hasta)?>. «Sin pases en el rango» indica que la asignación no tiene registros en esas fechas. Este indicador no compara contra un horario de clases.</p>
+        <p class="activity-detail-summary"><strong><?=$EscaparDetalle($Desde)?> al <?=$EscaparDetalle($Hasta)?></strong> «Sin pases en el rango» indica que la asignación no tiene registros en esas fechas. Este indicador no compara contra un horario de clases.</p>
     <?php else: ?>
-        <p><?=count($DetalleActividad['Filas'])?> pendiente(s) vencida(s) del ciclo activo. <?=$EsPlaneacion ? 'Cada planeación corresponde a una materia y programa.' : 'Cada captura corresponde a una materia, grupo y periodo.'?></p>
+        <?php $TotalPendientes = count($DetalleActividad['Filas']); ?>
+        <p class="activity-detail-summary"><strong><?=$TotalPendientes?> <?=$TotalPendientes === 1 ? 'pendiente vencido' : 'pendientes vencidos'?></strong> del ciclo activo. <?=$EsPlaneacion ? 'Cada planeación corresponde a una materia y programa.' : 'Cada captura corresponde a una materia, grupo y periodo.'?></p>
     <?php endif; ?>
     <?php if ($DetalleActividad['Filas']): ?>
         <div class="activity-detail-scroll" tabindex="0" role="region" aria-label="Registros del detalle">
@@ -20,9 +21,14 @@ $EscaparDetalle = static fn($Valor): string => htmlspecialchars((string)$Valor, 
                     <th scope="col"><?=$EsAsistencia ? 'Fecha de captura' : 'Fecha límite'?></th><th scope="col">Estado</th></tr></thead>
                 <tbody>
                 <?php foreach ($DetalleActividad['Filas'] as $Registro): ?>
+                    <?php $TonoEstado = match ($Registro['Estado']) {
+                        'Registrado el mismo día' => 'completo',
+                        'Sin pases en el rango', 'Registrado en otra fecha' => 'aviso',
+                        default => 'pendiente',
+                    }; ?>
                     <tr><td><?=$EscaparDetalle($Registro['Contexto'])?></td><td><?=$EscaparDetalle($Registro['Materia'])?></td>
                         <td><?=$EscaparDetalle($Registro['Referencia'] ?? '—')?></td><td><?=$EscaparDetalle($Registro['Fecha'] ?? '—')?></td>
-                        <td><?=$EscaparDetalle($Registro['Estado'])?></td></tr>
+                        <td><span class="activity-detail-tag is-<?=$TonoEstado?>"><?=$EscaparDetalle($Registro['Estado'])?></span></td></tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>

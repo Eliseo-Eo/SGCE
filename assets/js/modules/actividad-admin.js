@@ -52,6 +52,9 @@
     if (!Modal || typeof Modal.showModal !== 'function' || typeof fetch !== 'function') return;
 
     const Titulo = Modal.querySelector('#titulo-modal-detalle');
+    const Contexto = Modal.querySelector('[data-contexto-detalle]');
+    const Icono = Modal.querySelector('[data-icono-detalle]');
+    const Iconos = { asistencia: '📅', planeaciones: '📋', calificaciones: '📝' };
     const Cuerpo = Modal.querySelector('[data-cuerpo-detalle]');
     const Estado = Modal.querySelector('[data-estado-detalle]');
     let Boton;
@@ -65,6 +68,9 @@
         Url.hash = '';
         Url.searchParams.set('VistaDetalle', 'fragmento');
         Titulo.textContent = 'Detalle docente';
+        Contexto.hidden = true;
+        Contexto.textContent = '';
+        Icono.textContent = Iconos[Enlace.dataset.abrirDetalleActividad] ?? '📋';
         Estado.textContent = 'Cargando detalle…';
         Cuerpo.replaceChildren();
         Modal.showModal();
@@ -76,8 +82,12 @@
             if (Solicitud !== Control || !Modal.open) return;
             const Contenido = Documento.querySelector('[data-contenido-detalle]');
             const Encabezado = Contenido?.querySelector('[data-titulo-detalle]');
-            if (!Encabezado) throw new Error('Respuesta de detalle incompleta');
-            Titulo.textContent = Encabezado.textContent.trim();
+            const Categoria = Encabezado?.querySelector('[data-categoria-detalle]');
+            const Docente = Encabezado?.querySelector('[data-docente-detalle]');
+            if (!Categoria || !Docente) throw new Error('Respuesta de detalle incompleta');
+            Titulo.textContent = Categoria.textContent;
+            Contexto.textContent = Docente.textContent;
+            Contexto.hidden = false;
             Encabezado.remove();
             Cuerpo.replaceChildren(Contenido);
             Cuerpo.scrollTop = 0;

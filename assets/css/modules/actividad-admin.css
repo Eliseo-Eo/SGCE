@@ -200,21 +200,49 @@ html body .SgceActivityPage .activity-teachers .activity-overdue {
 
 .SgceActivityPage .activity-detail-dialog > header {
     flex: none;
-    align-items: center;
-    padding: 14px 18px;
-    border-bottom: 1px solid #dce5ef;
-    background: #f2f6fb;
+    min-height: 0;
+    padding: 18px 24px;
+    background: linear-gradient(115deg, var(--sgce-modal-blue, #1d4ed8), #246da5);
 }
 
-.SgceActivityPage .activity-detail-dialog h2 {
-    margin: 0;
-    font-size: 1rem;
+.SgceActivityPage .activity-detail-dialog .SgceModalIcon { font-size: 1.4rem; }
+
+.SgceActivityPage .activity-detail-dialog :is(.SgceModalTitle, .SgceModalContext) {
+    color: #fff;
+    white-space: normal;
     overflow-wrap: anywhere;
 }
 
-.SgceActivityPage .activity-detail-dialog .activity-detail-link {
+.SgceActivityPage .activity-detail-dialog .SgceModalFooter {
     margin: 0;
+    padding: 12px 24px;
+    background: #f8fafc;
+}
+
+html body #modal-detalle-actividad .SgceModalFooter .SgceModalButton--cancel {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
     min-height: 44px;
+    min-width: 132px;
+    padding: 6px 14px;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: #334155 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transform: none !important;
+}
+
+html body #modal-detalle-actividad .SgceModalFooter .SgceModalButton--cancel:hover {
+    background: #edf3f9 !important;
+    border-color: #a6b9ce !important;
+}
+
+html body #modal-detalle-actividad .SgceModalFooter .SgceModalButton--cancel::after {
+    content: none !important;
 }
 
 .SgceActivityPage .activity-detail-dialog :focus-visible {
@@ -230,13 +258,44 @@ html body .SgceActivityPage .activity-teachers .activity-overdue {
 }
 
 .SgceActivityPage .activity-detail-body:not(:empty),
-.SgceActivityPage .activity-detail-status:not(:empty) { padding: 16px 18px; }
+.SgceActivityPage .activity-detail-status:not(:empty) { padding: 18px 24px; }
 
 .SgceActivityPage .activity-detail-status { margin: 0; }
+
+.SgceActivityPage .activity-detail-body .activity-detail-summary {
+    padding: 11px 14px;
+    border: 1px solid #d5e4f5;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #274768;
+}
+
+.SgceActivityPage .activity-detail-body .activity-detail-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.SgceActivityPage .activity-detail-tag {
+    display: inline-block;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: #fff1f2;
+    color: #9f1239;
+    font-weight: 650;
+}
+
+.SgceActivityPage .activity-detail-tag.is-aviso { background: #fff6df; color: #824b12; }
+.SgceActivityPage .activity-detail-tag.is-completo { background: #eaf8ef; color: #226044; }
 
 @media (max-width: 650px) {
     .SgceActivityPage .activity-detail-dialog {
         width: calc(100% - 16px);
         max-height: calc(100dvh - 16px);
+    }
+
+    .SgceActivityPage .activity-detail-dialog > header,
+    .SgceActivityPage .activity-detail-dialog .SgceModalFooter,
+    .SgceActivityPage .activity-detail-body:not(:empty),
+    .SgceActivityPage .activity-detail-status:not(:empty) {
+        padding: 14px;
     }
 }
