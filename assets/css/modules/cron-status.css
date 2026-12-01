@@ -31,3 +31,110 @@ html body.SgceConfigPage .SgceCronCorreoOpcion {
 @media (max-width: 700px) {
   .SgceCronCorreoGrid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Tarjetas resumidas con el mismo ritmo visual que Centro de reportes. */
+html body.SgceConfigPage .SgceCronCenter .SgceCronGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    align-items: start !important;
+    gap: 10px !important;
+}
+
+html body.SgceConfigPage .SgceCronCenter .SgceCronGrid > .SgceCronCard {
+    display: flex;
+    flex-direction: column;
+    align-self: start !important;
+    min-height: 204px;
+    grid-column: auto !important;
+    order: initial !important;
+    border: 1px solid #dce5ef !important;
+    border-top: 3px solid var(--cron-acento, #97a9c0) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 5px 14px rgb(15 23 42 / 5%) !important;
+}
+
+.SgceCronCard--metricas_sistema { --cron-acento: #80a9ed; --cron-icono: #eaf2ff; }
+.SgceCronCard--recordatorios { --cron-acento: #b39aeb; --cron-icono: #f2ebff; }
+.SgceCronCard--backup_diario { --cron-acento: #77b4cf; --cron-icono: #e9f6fa; }
+.SgceCronCard--mantenimiento_diario { --cron-acento: #d49c67; --cron-icono: #fff4e8; }
+.SgceCronCard--backup_semanal { --cron-acento: #81b8a4; --cron-icono: #e8f7f0; }
+.SgceCronCard--envios { --cron-acento: #cb8fac; --cron-icono: #fbedf4; }
+
+html body.SgceConfigPage .SgceCronCenter .SgceCronGrid .SgceCronCardIcon {
+    flex: 0 0 30px;
+    width: 30px !important;
+    height: 30px !important;
+    border: 0 !important;
+    background: var(--cron-icono, #f1f5f9) !important;
+    box-shadow: none !important;
+    font-size: 1rem;
+}
+
+.SgceCronGrid .SgceCronBadge {
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: .68rem;
+    line-height: 1.15;
+    text-align: center;
+}
+
+html body.SgceConfigPage .SgceCronGrid .SgceCronCard h3 {
+    min-height: 2.5em;
+    margin: 8px 0 4px !important;
+    color: #25374d;
+}
+
+html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl {
+    gap: 5px !important;
+    margin-bottom: 8px;
+}
+
+html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl > div {
+    display: grid;
+    gap: 2px;
+    padding-top: 5px !important;
+}
+
+.SgceCronGrid .SgceCronCard dd { text-align: left; }
+
+.SgceCronDetails {
+    margin-top: auto;
+    color: #475569;
+    font-size: .74rem;
+    line-height: 1.4;
+}
+
+.SgceCronDetails summary {
+    padding: 7px 8px;
+    border: 1px solid #dce5ef;
+    border-radius: 8px;
+    background: #f4f7fc;
+    color: #344f71;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.SgceCronDetails summary:hover { background: #eaf1fb; }
+.SgceCronDetails summary:focus-visible { outline: 2px solid #2563eb; }
+.SgceCronDetails p { margin: 7px 0 0; }
+html body.SgceConfigPage .SgceCronGrid .SgceCronMailSplit {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+@media (max-width: 1199px) {
+    html body.SgceConfigPage .SgceCronCenter .SgceCronGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 767px) {
+    html body.SgceConfigPage .SgceCronCenter .SgceCronGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 480px) {
+    html body.SgceConfigPage .SgceCronCenter .SgceCronGrid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body.SgceConfigPage .SgceCronGrid .SgceCronCard h3 { min-height: 0; }
+}

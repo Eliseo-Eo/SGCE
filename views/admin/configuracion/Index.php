@@ -2,7 +2,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Configuración | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css', 'assets/css/modules/cron-status.css']) ?>
+<?= SgceLayoutHeadBase('Configuración | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css']) ?>
+<?= SgceLayoutCssTags(['assets/css/modules/cron-status.css']) ?>
 </head>
 <body class="SgceConfigPage">
 <div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
@@ -52,40 +53,80 @@
         </div>
 
         <div class="SgceCronGrid">
-            <?php foreach ($CronEstadosConfig as $CronEstado):
+            <?php
+            $CronIconos = ['metricas_sistema' => '📊', 'recordatorios' => '📬', 'backup_diario' => '💾', 'mantenimiento_diario' => '🛠️', 'backup_semanal' => '📦'];
+            $CronHorariosCortos = ['metricas_sistema' => 'Cada minuto', 'recordatorios' => 'Cada hora · min 10', 'backup_diario' => 'Diario · 01:00', 'mantenimiento_diario' => 'Diario · 02:00'];
+            foreach ($CronEstadosConfig as $CronEstado):
+                $CronId = $CronEstado['Id'];
                 $CronDatos = $CronEstado['Datos'];
                 $CronVisual = (string)$CronEstado['EstadoVisual'];
                 $CronEtiqueta = match ($CronVisual) {
-                    'CORRECTO' => 'CORRECTO',
-                    'FALLO' => 'FALLÓ',
-                    'EJECUTANDO' => 'EJECUTANDO',
-                    'ATRASADO' => 'ATRASADO',
-                    default => 'SIN EJECUCIONES',
+                    'CORRECTO' => 'Correcto',
+                    'FALLO' => 'Falló',
+                    'EJECUTANDO' => 'Ejecutando',
+                    'ATRASADO' => 'Atrasado',
+                    default => 'Sin ejecuciones',
                 };
                 $CronFin = trim((string)($CronDatos['Fin'] ?? ''));
-                $CronResumen = is_array($CronDatos['Resumen'] ?? null) ? $CronDatos['Resumen'] : [];
             ?>
-            <article class="SgceCronCard SgceCronCard--<?= HGlobal($CronEstado['Id']) ?> Is<?= HGlobal($CronVisual) ?>">
-                <div class="SgceCronCardTop"><span class="SgceCronCardIcon"><i class="fa-solid <?= HGlobal($CronEstado['Icono']) ?>" aria-hidden="true"></i></span><span class="SgceCronBadge"><?= HGlobal($CronEtiqueta) ?></span></div>
-                <h3><?= HGlobal($CronEstado['Nombre']) ?></h3>
-                <p><?= HGlobal($CronEstado['Descripcion']) ?></p>
-                <dl>
-                    <div><dt>Horario esperado</dt><dd><?= HGlobal($CronEstado['Horario']) ?></dd></div>
-                    <div><dt>Última ejecución</dt><dd><?= $CronFin !== '' ? HGlobal(date('d/m/Y H:i:s', strtotime($CronFin))) : 'Todavía no registrada' ?></dd></div>
-                    <?php if (isset($CronDatos['DuracionMs']) && $CronDatos['DuracionMs'] !== null): ?><div><dt>Duración</dt><dd><?= HGlobal(number_format(((int)$CronDatos['DuracionMs']) / 1000, 2)) ?> s</dd></div><?php endif; ?>
-                </dl>
-                <?php if ($CronEstado['Id'] === 'recordatorios'): $ResumenPlan = is_array($CronResumen['Planeaciones'] ?? null) ? $CronResumen['Planeaciones'] : []; $ResumenCal = is_array($CronResumen['Calificaciones'] ?? null) ? $CronResumen['Calificaciones'] : []; ?>
-                    <div class="SgceCronMailSplit">
-                        <div><small>Planeaciones</small><strong><?= (int)($ResumenPlan['Enviados'] ?? 0) ?> enviados</strong><span><?= (int)($ResumenPlan['Candidatos'] ?? 0) ?> candidatos · <?= (int)($ResumenPlan['OmitidosDuplicado'] ?? 0) ?> duplicados</span><span><?= (int)($ResumenPlan['DocentesSinCorreo'] ?? 0) ?> sin correo · <?= (int)($ResumenPlan['Fallidos'] ?? 0) ?> fallidos</span></div>
-                        <div><small>Calificaciones</small><strong><?= (int)($ResumenCal['Enviados'] ?? 0) ?> enviados</strong><span><?= (int)($ResumenCal['Candidatos'] ?? 0) ?> candidatos · <?= (int)($ResumenCal['OmitidosDuplicado'] ?? 0) ?> duplicados</span><span><?= (int)($ResumenCal['DocentesSinCorreo'] ?? 0) ?> sin correo · <?= (int)($ResumenCal['Fallidos'] ?? 0) ?> fallidos</span></div>
+                <article class="SgceCronCard SgceCronCard--<?= HGlobal($CronId) ?> Is<?= HGlobal($CronVisual) ?>">
+                    <div class="SgceCronCardTop">
+                        <span class="SgceCronCardIcon SgceColorIcon" aria-hidden="true"><?= HGlobal($CronIconos[$CronId] ?? '⚙️') ?></span>
+                        <span class="SgceCronBadge"><?= HGlobal($CronEtiqueta) ?></span>
                     </div>
-                    <details class="SgceCronHelp"><summary>¿Qué significan estos datos?</summary><p>Candidatos: avisos que correspondían hoy. Duplicados: ya enviados y omitidos con seguridad. Sin correo: docentes sin correo verificado. Fallidos: intentos que el servidor de correo no pudo completar.</p></details>
-                    <?php if (!$ResumenPlan && !$ResumenCal && $CronResumen): ?><div class="SgceCronPreviousSummary">Resultado anterior combinado: <?= (int)($CronResumen['Enviados'] ?? 0) ?> enviados · <?= (int)($CronResumen['Fallidos'] ?? 0) ?> fallidos.</div><?php endif; ?>
-                <?php elseif (!empty($CronDatos['Mensaje'])): ?>
-                    <div class="SgceCronMessage"><?= HGlobal($CronDatos['Mensaje']) ?></div>
-                <?php endif; ?>
-            </article>
+                    <h3><?= HGlobal($CronEstado['Nombre']) ?></h3>
+                    <dl>
+                        <div><dt>Horario</dt><dd><?= HGlobal($CronHorariosCortos[$CronId] ?? $CronEstado['Horario']) ?></dd></div>
+                        <div><dt>Última ejecución</dt><dd><?= $CronFin !== '' ? HGlobal(date('d/m/Y H:i', strtotime($CronFin))) : 'Sin registro' ?></dd></div>
+                    </dl>
+                    <details class="SgceCronDetails">
+                        <summary>Ver detalle</summary>
+                        <p><?= HGlobal($CronEstado['Descripcion']) ?></p>
+                        <p><?= HGlobal($CronEstado['Horario']) ?><?php if ($CronFin !== ''): ?> · <?= HGlobal(date('H:i:s', strtotime($CronFin))) ?><?php endif; ?></p>
+                        <?php if (isset($CronDatos['DuracionMs'])): ?><p>Duración: <?= HGlobal(number_format(((int)$CronDatos['DuracionMs']) / 1000, 2)) ?> s</p><?php endif; ?>
+                        <?php if (!empty($CronDatos['Mensaje'])): ?><div class="SgceCronMessage"><?= HGlobal($CronDatos['Mensaje']) ?></div><?php endif; ?>
+                    </details>
+                </article>
             <?php endforeach; ?>
+
+            <?php
+            $ResumenCorreo = $CronEstadosConfig['recordatorios']['Datos']['Resumen'] ?? [];
+            $ResumenCorreo = is_array($ResumenCorreo) ? $ResumenCorreo : [];
+            $ResumenPlan = is_array($ResumenCorreo['Planeaciones'] ?? null) ? $ResumenCorreo['Planeaciones'] : [];
+            $ResumenCal = is_array($ResumenCorreo['Calificaciones'] ?? null) ? $ResumenCorreo['Calificaciones'] : [];
+            $DesgloseCorreo = $ResumenPlan || $ResumenCal;
+            $EnviadosCorreo = $DesgloseCorreo ? (int)($ResumenPlan['Enviados'] ?? 0) + (int)($ResumenCal['Enviados'] ?? 0) : (int)($ResumenCorreo['Enviados'] ?? 0);
+            $FallidosCorreo = $DesgloseCorreo ? (int)($ResumenPlan['Fallidos'] ?? 0) + (int)($ResumenCal['Fallidos'] ?? 0) : (int)($ResumenCorreo['Fallidos'] ?? 0);
+            ?>
+            <article class="SgceCronCard SgceCronCard--envios">
+                <div class="SgceCronCardTop">
+                    <span class="SgceCronCardIcon SgceColorIcon" aria-hidden="true">✉️</span>
+                    <span class="SgceCronBadge">Resumen</span>
+                </div>
+                <h3>Envíos de recordatorios</h3>
+                <dl>
+                    <div><dt>Enviados</dt><dd><?= $ResumenCorreo ? $EnviadosCorreo : 'Sin registro' ?></dd></div>
+                    <div><dt>Fallidos</dt><dd><?= $ResumenCorreo ? $FallidosCorreo : 'Sin registro' ?></dd></div>
+                </dl>
+                <details class="SgceCronDetails">
+                    <summary>Ver detalle</summary>
+                    <?php if ($DesgloseCorreo): ?>
+                        <div class="SgceCronMailSplit">
+                            <?php foreach (['Planeaciones' => $ResumenPlan, 'Calificaciones' => $ResumenCal] as $TipoCorreo => $DatosCorreo): ?>
+                                <div>
+                                    <small><?= HGlobal($TipoCorreo) ?></small>
+                                    <strong><?= (int)($DatosCorreo['Enviados'] ?? 0) ?> enviados</strong>
+                                    <span><?= (int)($DatosCorreo['Candidatos'] ?? 0) ?> candidatos · <?= (int)($DatosCorreo['OmitidosDuplicado'] ?? 0) ?> duplicados</span>
+                                    <span><?= (int)($DatosCorreo['DocentesSinCorreo'] ?? 0) ?> sin correo · <?= (int)($DatosCorreo['Fallidos'] ?? 0) ?> fallidos</span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <p>Candidatos: avisos que correspondían hoy. Duplicados: ya enviados. Sin correo: docentes sin correo verificado. Fallidos: envíos que el servidor de correo no completó.</p>
+                    <?php else: ?>
+                        <p><?= $ResumenCorreo ? 'La última ejecución solo registró un resultado combinado.' : 'Aún no hay resultados de envío.' ?></p>
+                    <?php endif; ?>
+                </details>
+            </article>
         </div>
         <div class="SgceCronFoot"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Después de instalar la actualización, respaldo y mantenimiento mostrarán su primera ejecución cuando llegue su siguiente horario. El cron de Moodle es independiente y no aparece aquí.</span></div>
     </section>
