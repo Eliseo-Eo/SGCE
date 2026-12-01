@@ -4668,35 +4668,105 @@ html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaPublicResultEmpty {
     .ConsultaFamiliasGrid .ConsultaPublicExportButton, .ConsultaPublicPager a { min-height: 44px; }
 }
 
-/* Recuperación: tarjeta compacta y controles consistentes con el acceso. */
-html body.SgceRecoveryPage main.container { max-width:620px; padding-top:clamp(32px,8vh,76px) !important; }
-html body.SgceRecoveryPage .SgceAccountShell { max-width:560px; }
-html body.SgceRecoveryPage .SgceAccountCard { border:1px solid #dbe4ee; border-radius:14px; }
-html body.SgceRecoveryPage .SgceAccountHead { display:flex; align-items:center; justify-content:flex-start; flex-wrap:nowrap; gap:12px; padding:20px 22px; background:linear-gradient(135deg,var(--SgceGuindaOscuro,#3e245a),var(--SgceGuinda,#613583)); }
-html body.SgceRecoveryPage .SgceRecoveryIcon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border:1px solid rgba(255,255,255,.22); border-radius:8px; background:rgba(255,255,255,.15); color:#fff; }
-html body.SgceRecoveryPage .SgceAccountHead h1 { font-size:1.35rem; }
-html body.SgceRecoveryPage .SgceAccountHead p { margin:4px 0 0; font-size:.88rem; font-weight:400; }
-html body.SgceRecoveryPage .SgceAccountBody { padding:20px 22px; }
-html body.SgceRecoveryPage .SgceAccountAlert { padding:10px 12px; margin-bottom:14px; border-radius:8px; font-size:.85rem; font-weight:400; }
-html body.SgceRecoveryPage .form-label { margin-bottom:5px; font-weight:600; }
-html body.SgceRecoveryPage .form-control { min-height:42px; border:1px solid #cbd5e1; border-radius:8px; }
-html body.SgceRecoveryPage .form-control:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.16); }
-html body.SgceRecoveryPage .SgceRecoveryHint { margin-top:6px; color:#475569; font-size:.82rem; }
-html body.SgceRecoveryPage .SgceRecoveryActions { display:flex; justify-content:space-between; gap:8px; margin-top:16px; }
-html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { min-height:40px; padding:8px 12px; border-radius:8px; font-size:.85rem; font-weight:600; box-shadow:none; }
+/* Recuperación de contraseña */
+html body.SgceRecoveryPage main.container {
+    max-width: 664px;
+    padding-top: clamp(32px, 8vh, 76px) !important;
+}
+html body.SgceRecoveryPage .SgceAccountShell { max-width: 600px; }
+html body.SgceAccountPage.SgceRecoveryPage .SgceAccountCard {
+    border: 1px solid #dbe4ee;
+    border-radius: 16px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, .10), 0 3px 10px rgba(15, 23, 42, .05);
+}
+html body.SgceAccountPage.SgceRecoveryPage .SgceAccountHead {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 16px;
+    padding: clamp(18px, 4vw, 28px);
+    border-bottom: 3px solid rgba(255, 255, 255, .24);
+    background: radial-gradient(ellipse at 96% 0%, rgba(255, 255, 255, .18), transparent 58%),
+        linear-gradient(132deg, var(--SgceGuindaOscuro), var(--SgceGuinda));
+}
+html body.SgceRecoveryPage .SgceRecoveryIcon {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    flex: 0 0 50px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1e40af;
+    font-size: 1.15rem;
+}
+html body.SgceRecoveryPage .SgceAccountHead h1 { font-size: clamp(1.25rem, 4vw, 1.65rem); }
+html body.SgceRecoveryPage .SgceAccountHead p { margin: 5px 0 0; font-size: .9rem; font-weight: 400; }
+html body.SgceRecoveryPage .SgceAccountBody { padding: clamp(18px, 4vw, 28px); }
+html body.SgceRecoveryPage .SgceAccountAlert { margin-bottom: 18px; font-size: .875rem; }
+html body.SgceRecoveryPage .SgceRecoveryGuide {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #bfdbfe;
+    border-inline-start: 3px solid #60a5fa;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-weight: 400;
+    line-height: 1.5;
+}
+.SgceRecoveryGuide > i { font-size: 1rem; margin-top: .15em; }
+.SgceRecoveryGuide p { margin: 2px 0 0; color: #334155; }
+html body.SgceRecoveryPage .form-label { margin-bottom: 6px; font-weight: 650; }
+.SgceRecoveryField { position: relative; }
+.SgceRecoveryField > i {
+    position: absolute;
+    inset-inline-start: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #526680;
+    pointer-events: none;
+}
+html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryField .form-control:not(#_) {
+    min-height: 46px;
+    padding-inline-start: 40px;
+    border-radius: 8px;
+}
+html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryField .form-control:not(#_):focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .16);
+}
+html body.SgceRecoveryPage .SgceRecoveryActions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn:not(#_) {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: .875rem;
+    font-weight: 650;
+}
 html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary:not(#_) {
-    border:1px solid var(--SgceGuinda);
-    background:var(--SgceGuinda);
-    color:#fff;
-    box-shadow:0 2px 6px rgba(var(--SgceGuindaRGB),.16);
+    border: 1px solid var(--SgceGuinda);
+    background: linear-gradient(128deg, var(--SgceGuindaOscuro), var(--SgceGuinda));
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(var(--SgceGuindaRGB), .16);
 }
 html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary:not(#_):hover {
-    border-color:var(--SgceGuindaOscuro);
-    background:var(--SgceGuindaOscuro);
-    color:#fff;
+    background: var(--SgceGuindaOscuro);
+    color: #fff;
 }
-html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
-@media(max-width:575px) { html body.SgceRecoveryPage .SgceRecoveryActions { flex-direction:column-reverse; } html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { width:100%; min-height:44px; } }
+@media (max-width: 575px) {
+    html body.SgceRecoveryPage .SgceRecoveryActions { flex-direction: column-reverse; }
+    html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { width: 100%; }
+}
 
 /* Login: entrada breve y respuesta de los campos. */
 html body.SgceLoginPage .SgceLoginShell { animation:SgceLoginSoftEntrance .36s ease-out both; }
