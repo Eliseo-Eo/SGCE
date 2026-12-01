@@ -162,10 +162,16 @@ $TotalSubidas = 0;
 $TotalAprobadas = 0;
 $TotalDevueltas = 0;
 $EntregasPorMateria = [];
+$PermisosPorMateria = [];
+$TotalDisponibles = 0;
 foreach ($MateriasPermitidas as $Llave => $MateriaPermitida) {
     $EntregasPorMateria[$Llave] = 0;
     for ($Numero = 1; $Numero <= $CantidadPlaneaciones; $Numero++) {
-        $Estado = $Planeaciones[$Llave][$Numero]['Estado'] ?? 'PENDIENTE';
+        $Registro = $Planeaciones[$Llave][$Numero] ?? null;
+        $Permiso = SgcePlaneacionPermisoSubida($Pdo, $CicloId, $OfertaIdPlaneacion, $Numero, $Registro, $VentanasPlaneacion[$Numero] ?? null);
+        $PermisosPorMateria[$Llave][$Numero] = $Permiso;
+        $TotalDisponibles += (int)$Permiso['Permitida'];
+        $Estado = $Registro['Estado'] ?? 'PENDIENTE';
         if (!in_array($Estado, ['SUBIDA', 'APROBADA', 'DEVUELTA'], true)) { continue; }
         $EntregasPorMateria[$Llave]++;
         $TotalSubidas++;
@@ -182,7 +188,7 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase($NombreEscuela . ' - Planeaciones', $Pdo, ['assets/css/modules/planeaciones-docente.css', 'assets/css/modules/area-docente.css']) ?>
+<?= SgceLayoutHeadBase($NombreEscuela . ' - Planeaciones', $Pdo, ['assets/css/modules/planeaciones-docente.css', 'assets/css/modules/area-docente.css', 'assets/css/modules/planeaciones-captura-docente.css']) ?>
 </head>
 <body class="SgcePlaneacionesDocentePage">
 <div class="SgcePageWrap SgceModuleWrap SgceDocenteShell">
@@ -205,7 +211,7 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
     $EtiquetaResumenDocente = 'Resumen de planeaciones del ciclo';
     $ContadoresDocente = [
         ['☁️', 'Planeaciones subidas', $TotalSubidas . ' de ' . $TotalRequeridas, 'azul', ''],
-        ['📝', 'Pendientes de subir', $TotalRequeridas - $TotalSubidas, 'naranja', ''],
+        ['📝', 'Sin entregar', $TotalRequeridas - $TotalSubidas, 'naranja', ''],
         ['✅', 'Aprobadas', $TotalAprobadas, 'verde', ''],
         ['↩️', 'Devueltas', $TotalDevueltas, 'rojo', ''],
     ];
@@ -217,26 +223,52 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
     <?php elseif (empty($MateriasDocente)): ?>
         <section class="SgceConfigCard p-4"><div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">ℹ️</span></span><div><h2>Sin materias asignadas</h2><p>Cuando administración te asigne materias, aquí podrás subir tus planeaciones.</p></div></div></section>
     <?php else: ?>
-        <div class="PlaneacionesMateriaGrid">
-            <?php
-            $MateriasParaMostrar = $MateriasDocente;
-            if ($MateriaSeleccionada !== '') {
-                $MateriasCoincidentes = [];
-                $MateriasRestantes = [];
-                foreach ($MateriasParaMostrar as $MateriaOrden) {
-                    if (SgceNormalizarMateriaPlaneacion($MateriaOrden['MateriaNombre'] ?? '') === $MateriaSeleccionada
-                        && ($ProgramaSeleccionado === 0 || (int)$MateriaOrden['ProgramaId'] === $ProgramaSeleccionado)) {
-                        $MateriasCoincidentes[] = $MateriaOrden;
-                    } else {
-                        $MateriasRestantes[] = $MateriaOrden;
-                    }
+        <?php
+        $MateriasParaMostrar = $MateriasDocente;
+        if ($MateriaSeleccionada !== '') {
+            $MateriasCoincidentes = [];
+            $MateriasRestantes = [];
+            foreach ($MateriasParaMostrar as $MateriaOrden) {
+                if (SgceNormalizarMateriaPlaneacion($MateriaOrden['MateriaNombre'] ?? '') === $MateriaSeleccionada
+                    && ($ProgramaSeleccionado === 0 || (int)$MateriaOrden['ProgramaId'] === $ProgramaSeleccionado)) {
+                    $MateriasCoincidentes[] = $MateriaOrden;
+                } else {
+                    $MateriasRestantes[] = $MateriaOrden;
                 }
-                $MateriasParaMostrar = array_merge($MateriasCoincidentes, $MateriasRestantes);
             }
-            ?>
+            $MateriasParaMostrar = array_merge($MateriasCoincidentes, $MateriasRestantes);
+        }
+        ?>
+        <div class="SgcePlaneacionHerramientas" id="PlaneacionHerramientas">
+            <div class="SgcePlaneacionDisponibilidad">
+                <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
+                <span><strong><?= $TotalDisponibles ?></strong> <?= $TotalDisponibles === 1 ? 'entrega disponible para carga' : 'entregas disponibles para carga' ?></span>
+            </div>
+            <div class="SgcePlaneacionControles" id="PlaneacionControles" hidden>
+                <?php if ($TotalDisponibles > 0): ?>
+                    <button type="button" id="PlaneacionSoloDisponibles" aria-pressed="false">
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i> Solo disponibles
+                    </button>
+                <?php endif; ?>
+                <?php if (count($MateriasParaMostrar) > 1): ?>
+                    <div>
+                        <label for="PlaneacionIrMateria">Ir a materia</label>
+                        <select id="PlaneacionIrMateria" class="form-select">
+                            <option value="">Elige una materia</option>
+                            <?php foreach ($MateriasParaMostrar as $OpcionMateria): ?>
+                                <?php $OpcionId = (int)($OpcionMateria['ProgramaId'] ?? 0) . '|' . $OpcionMateria['MateriaNombre']; ?>
+                                <option value="Materia<?= md5($OpcionId) ?>"><?= HPlan(implode(' · ', array_filter([$OpcionMateria['MateriaNombre'], $OpcionMateria['ProgramaNombre'] ?? '', $OpcionMateria['Grupos'] ?? '']))) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <span class="visually-hidden" id="PlaneacionFiltroEstado" role="status"></span>
+        </div>
+        <div class="PlaneacionesMateriaGrid">
             <?php foreach ($MateriasParaMostrar as $MateriaInfo): ?>
                 <?php $Materia = (string)$MateriaInfo['MateriaNombre']; $ProgramaIdMateria = (int)($MateriaInfo['ProgramaId'] ?? 0); $LlavePlaneacion = $ProgramaIdMateria . '|' . $Materia; ?>
-                <section class="PlaneacionMateriaCard" id="Materia<?= md5($LlavePlaneacion) ?>">
+                <section class="PlaneacionMateriaCard" id="Materia<?= md5($LlavePlaneacion) ?>" tabindex="-1">
                     <div class="PlaneacionMateriaHeader">
                         <span class="PlaneacionMateriaIcon"><span class="SgceColorIcon" aria-hidden="true">📘</span></span>
                         <div>
@@ -244,7 +276,10 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                             <p><?= HPlan((($MateriaInfo['ProgramaNombre'] ?? '') !== 'GENERAL' ? (($MateriaInfo['ProgramaNombre'] ?? '') . ' · ') : '') . ($MateriaInfo['Grupos'] ?? '')) ?></p>
                         </div>
                     </div>
-                    <p class="SgceDocenteEntregas"><?= $EntregasPorMateria[$LlavePlaneacion] ?> de <?= $CantidadPlaneaciones ?> entregas subidas</p>
+                    <div class="SgcePlaneacionAvance">
+                        <p class="SgceDocenteEntregas"><?= $EntregasPorMateria[$LlavePlaneacion] ?> de <?= $CantidadPlaneaciones ?> entregas subidas</p>
+                        <progress aria-hidden="true" value="<?= $EntregasPorMateria[$LlavePlaneacion] ?>" max="<?= $CantidadPlaneaciones ?>"></progress>
+                    </div>
                     <div class="PlaneacionesEntregaGrid">
                         <?php for ($Numero = 1; $Numero <= $CantidadPlaneaciones; $Numero++): ?>
                             <?php
@@ -257,18 +292,25 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                     default => '⏳',
                                 };
                                 $VentanaActual = $VentanasPlaneacion[$Numero] ?? null;
-                                $PermisoActual = SgcePlaneacionPermisoSubida($Pdo, $CicloId, $OfertaIdPlaneacion, $Numero, $Registro, $VentanaActual);
-                                $InfoVentana = $PermisoActual['InfoVentana'];
+                                $PermisoActual = $PermisosPorMateria[$LlavePlaneacion][$Numero];
+                                $Disponible = $PermisoActual['Permitida'];
+                                $ModoEntrega = $PermisoActual['Modo'];
+                                $EstadoVisible = $Estado === 'SUBIDA' ? 'En revisión' : $Estado;
+                                $TextoPlazo = match ($ModoEntrega) {
+                                    'CERRADA' => 'Plazo cerrado el ' . date('d/m/Y', strtotime((string)$VentanaActual['FechaCierre'])) . '.',
+                                    'SIN_CONFIGURAR' => 'Sin fecha de entrega asignada.',
+                                    default => $PermisoActual['Mensaje'],
+                                };
                                 $VersionesActuales = $Registro ? ($VersionesPorPlaneacion[(int)$Registro['Id']] ?? []) : [];
                             ?>
-                            <article class="PlaneacionEntregaItem <?= PlaneacionEstadoClase($Estado) ?>">
+                            <article class="PlaneacionEntregaItem <?= PlaneacionEstadoClase($Estado) ?>" data-planeacion-disponible="<?= (int)$Disponible ?>">
                                 <div class="PlaneacionEntregaTop">
-                                    <div><strong>Planeación <?= $Numero ?></strong><small><?= HPlan($Estado) ?></small></div>
+                                    <div><strong>Planeación <?= $Numero ?></strong><small><?= HPlan($EstadoVisible) ?></small></div>
                                     <span class="PlaneacionEstadoIcono" aria-hidden="true"><?= HPlan($IconoEstado) ?></span>
                                 </div>
-                                <div class="PlaneacionVentanaBox <?= HPlan($PermisoActual['Modo'] === 'PRORROGA' ? 'PlaneacionVentanaProrroga' : $InfoVentana['Clase']) ?>">
-                                    <div class="PlaneacionVentanaBadge"><?= HPlan($PermisoActual['Modo'] === 'PRORROGA' ? 'PRÓRROGA' : $InfoVentana['Etiqueta']) ?></div>
-                                    <div class="PlaneacionVentanaMensaje"><?= HPlan($PermisoActual['Mensaje']) ?></div>
+                                <div class="SgcePlaneacionPlazo">
+                                    <i class="fa-solid <?= $Disponible ? 'fa-calendar-check' : ($ModoEntrega === 'CERRADA' ? 'fa-lock' : 'fa-calendar') ?>" aria-hidden="true"></i>
+                                    <span><?= HPlan($TextoPlazo) ?></span>
                                 </div>
                                 <?php if ($Registro): ?>
                                     <div class="PlaneacionArchivoInfo">
@@ -299,10 +341,8 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                             <div class="SgceModalFooter"><button type="button" class="SgceModalButton SgceModalButton--cancel" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button></div>
                                         </div></div>
                                     </div>
-                                <?php else: ?>
-                                    <p class="PlaneacionPendienteTexto">Sin archivo enviado.</p>
                                 <?php endif; ?>
-                                <?php if (!empty($PermisoActual['Permitida'])): ?>
+                                <?php if ($Disponible): ?>
                                     <form method="post" enctype="multipart/form-data" class="PlaneacionUploadForm">
                                         <?= CampoCsrf() ?>
                                         <input type="hidden" name="MateriaNombre" value="<?= HPlan($Materia) ?>">
@@ -312,8 +352,6 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                                         <input type="file" name="ArchivoPlaneacion" class="form-control FormControl" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" required>
                                         <button type="submit" name="SubirPlaneacion" value="1" class="BtnPrimary PlaneacionUploadBtn"><span class="SgceColorIcon" aria-hidden="true">☁️</span> <?= $Registro ? 'Subir nueva versión' : 'Subir planeación' ?></button>
                                     </form>
-                                <?php else: ?>
-                                    <div class="PlaneacionUploadLocked"><i class="fa-solid fa-lock" aria-hidden="true"></i><span>Carga no disponible.</span></div>
                                 <?php endif; ?>
                             </article>
                         <?php endfor; ?>
@@ -323,6 +361,6 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
         </div>
     <?php endif; ?>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/shared/file-picker.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/file-picker.js', 'assets/js/PlaneacionesDocente.js']) ?>
 </body>
 </html>
