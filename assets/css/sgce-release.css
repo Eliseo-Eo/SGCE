@@ -3228,7 +3228,8 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
   gap: 10px !important;
   align-items: end !important;
 }
-html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesGroupField {
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesGroupField,
+html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .ExpedienteAlumnoFilterField {
   --sgce-control-activo: #f1f6fd;
   --sgce-control-borde: #cbdcf1;
   --sgce-control-texto: #334a66;
