@@ -3539,17 +3539,20 @@ html body.ExpedienteAlumnoBody .ExpedienteEstadoBadge.EstadoJ { background: #eff
   html body.ExpedienteAlumnoBody :is(.ExpedienteCalificacionesPanel, .ExpedienteAsistenciasPanel) > .ExpedienteTableWrap { flex: 1 1 auto; }
 }
 html body.ExpedienteAlumnoBody .ExpedientePanelActions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
-html body.ExpedienteAlumnoBody .ExpedientePanelActions .PanelCount {
+html body.ExpedienteAlumnoBody .ExpedientePanelActions :is(.PanelCount, .SgceReportExportTrigger):not(#_) {
   box-sizing: border-box;
-  height: auto;
-  min-height: 26px;
+  height: 44px !important;
+  min-height: 44px !important;
+  min-width: 118px !important;
+  border-radius: 8px !important;
+  font-size: .8rem !important;
+}
+html body.ExpedienteAlumnoBody .ExpedientePanelActions .PanelCount {
   padding: 4px 8px;
   border: 1px solid #99f6e4;
-  border-radius: 6px;
   background: #f0fdfa;
   color: #115e59;
   box-shadow: none;
-  font-size: .75rem;
   font-weight: 700;
   text-transform: none;
   white-space: nowrap;
