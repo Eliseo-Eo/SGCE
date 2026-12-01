@@ -4672,8 +4672,8 @@ html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaPublicResultEmpty {
 html body.SgceRecoveryPage main.container { max-width:620px; padding-top:clamp(32px,8vh,76px) !important; }
 html body.SgceRecoveryPage .SgceAccountShell { max-width:560px; }
 html body.SgceRecoveryPage .SgceAccountCard { border:1px solid #dbe4ee; border-radius:14px; }
-html body.SgceRecoveryPage .SgceAccountHead { display:flex; align-items:center; gap:12px; padding:20px 22px; background:linear-gradient(135deg,var(--SgceGuindaOscuro,#3e245a),var(--SgceGuinda,#613583)); }
-html body.SgceRecoveryPage .SgceRecoveryIcon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:8px; background:#dbeafe; color:#1d4ed8; }
+html body.SgceRecoveryPage .SgceAccountHead { display:flex; align-items:center; justify-content:flex-start; flex-wrap:nowrap; gap:12px; padding:20px 22px; background:linear-gradient(135deg,var(--SgceGuindaOscuro,#3e245a),var(--SgceGuinda,#613583)); }
+html body.SgceRecoveryPage .SgceRecoveryIcon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border:1px solid rgba(255,255,255,.22); border-radius:8px; background:rgba(255,255,255,.15); color:#fff; }
 html body.SgceRecoveryPage .SgceAccountHead h1 { font-size:1.35rem; }
 html body.SgceRecoveryPage .SgceAccountHead p { margin:4px 0 0; font-size:.88rem; font-weight:400; }
 html body.SgceRecoveryPage .SgceAccountBody { padding:20px 22px; }
@@ -4681,9 +4681,20 @@ html body.SgceRecoveryPage .SgceAccountAlert { padding:10px 12px; margin-bottom:
 html body.SgceRecoveryPage .form-label { margin-bottom:5px; font-weight:600; }
 html body.SgceRecoveryPage .form-control { min-height:42px; border:1px solid #cbd5e1; border-radius:8px; }
 html body.SgceRecoveryPage .form-control:focus { border-color:#60a5fa; box-shadow:0 0 0 3px rgba(59,130,246,.16); }
+html body.SgceRecoveryPage .SgceRecoveryHint { margin-top:6px; color:#475569; font-size:.82rem; }
 html body.SgceRecoveryPage .SgceRecoveryActions { display:flex; justify-content:space-between; gap:8px; margin-top:16px; }
 html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { min-height:40px; padding:8px 12px; border-radius:8px; font-size:.85rem; font-weight:600; box-shadow:none; }
-html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary { background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary:not(#_) {
+    border:1px solid var(--SgceGuinda);
+    background:var(--SgceGuinda);
+    color:#fff;
+    box-shadow:0 2px 6px rgba(var(--SgceGuindaRGB),.16);
+}
+html body.SgceAccountPage.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtnPrimary:not(#_):hover {
+    border-color:var(--SgceGuindaOscuro);
+    background:var(--SgceGuindaOscuro);
+    color:#fff;
+}
 html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
 @media(max-width:575px) { html body.SgceRecoveryPage .SgceRecoveryActions { flex-direction:column-reverse; } html body.SgceRecoveryPage .SgceRecoveryActions .SgceAccountBtn { width:100%; min-height:44px; } }
 
