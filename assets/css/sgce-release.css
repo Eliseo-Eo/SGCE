@@ -4520,10 +4520,9 @@ html body.SgceConsultaAsistenciaPage .ConsultaAvisosCard { padding:14px 16px !im
 html body.SgceConsultaAsistenciaPage .ConsultaPadresAvisosHeader { margin-bottom:10px !important; }
 html body.SgceConsultaAsistenciaPage .ConsultaPadresAvisoItem { padding:10px 12px !important; border-radius:8px !important; }
 html body.SgceConsultaAsistenciaPage .ConsultaPadresAvisoItemIcon { width:32px !important; height:32px !important; }
-html body.SgceConsultaAsistenciaPage .ConsultaGrid { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:12px !important; }
 html body.SgceConsultaAsistenciaPage .ConsultaCard, html body.SgceConsultaAsistenciaPage .ResultadoCard { height:auto !important; min-height:0 !important; padding:16px !important; border-radius:12px !important; }
 html body.SgceConsultaAsistenciaPage .ConsultaCard > p { margin-bottom:12px !important; font-weight:400 !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px 12px; }
+html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm { align-items:end; }
 html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm > .mb-3 { margin:0 !important; }
 html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm > .row { --bs-gutter-x:10px; --bs-gutter-y:8px; margin-top:0 !important; }
 html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm label { margin-bottom:4px; font-size:12px; font-weight:600; }
@@ -4533,11 +4532,7 @@ html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges { margin:0 !important;
 html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges button { min-height:36px !important; border-radius:7px !important; box-shadow:none !important; }
 html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm button#BtnConsultaPublicaAsistenciaVerdeMetalico:not(#_):not(#_) { margin:0 !important; min-height:40px !important; border:1px solid #bfdbfe !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; color:#1e40af !important; box-shadow:none !important; }
 html body.SgceConsultaAsistenciaPage .AvisoPrivacidad { margin-top:12px !important; padding:9px 12px !important; border-radius:8px !important; font-weight:400 !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:12px !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty .EstadoIcon { margin:0 !important; width:36px !important; height:36px !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty h3 { margin:0 !important; font-size:1rem !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty p { font-weight:400 !important; }
-@media(max-width:767px) { html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm { grid-template-columns:1fr; } html body.SgceConsultaAsistenciaPage .ConsultaHero { padding:16px !important; } }
+@media(max-width:767px) { html body.SgceConsultaAsistenciaPage .ConsultaHero { padding:16px !important; } }
 
 /* Consulta de calificaciones: densidad y controles como asistencia. */
 html body.ConsultaCalificacionesBody .ConsultaHero { padding:18px 22px !important; border-radius:14px !important; }
@@ -4547,7 +4542,6 @@ html body.ConsultaCalificacionesBody .ConsultaAvisosCard { padding:14px 16px !im
 html body.ConsultaCalificacionesBody .ConsultaPadresAvisosHeader { margin-bottom:10px !important; }
 html body.ConsultaCalificacionesBody .ConsultaPadresAvisoItem { padding:10px 12px !important; border-radius:8px !important; }
 html body.ConsultaCalificacionesBody .ConsultaPadresAvisoItemIcon { width:32px !important; height:32px !important; }
-html body.ConsultaCalificacionesBody .ConsultaGridCalificaciones { gap:12px !important; align-items:start !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard, html body.ConsultaCalificacionesBody .ResultadoCalificacionesCard { height:auto !important; min-height:0 !important; padding:16px !important; border-radius:12px !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard > p { margin-bottom:12px !important; font-weight:400 !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard form > .mb-3 { margin-bottom:10px !important; }
@@ -4555,25 +4549,12 @@ html body.ConsultaCalificacionesBody .ConsultaCard form .row { --bs-gutter-x:10p
 html body.ConsultaCalificacionesBody .ConsultaCard label { margin-bottom:4px; font-size:12px; font-weight:600; }
 html body.ConsultaCalificacionesBody .ConsultaCard :is(input.form-control,select.form-select) { min-height:40px !important; height:40px !important; border:1px solid #cbd5e1 !important; border-radius:8px !important; box-shadow:none !important; font-weight:400 !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard :is(input.form-control,select.form-select):focus { border-color:#60a5fa !important; box-shadow:0 0 0 3px rgba(59,130,246,.16) !important; }
-html body.ConsultaCalificacionesBody .ConsultaCard button#BtnConsultaPublicaCalificacionesVerdeMetalico:not(#_):not(#_) { margin-top:12px !important; min-height:40px !important; border:1px solid #bfdbfe !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; color:#1e40af !important; box-shadow:none !important; }
+html body.ConsultaCalificacionesBody .ConsultaCard button#BtnConsultaPublicaCalificacionesVerdeMetalico:not(#_):not(#_) { margin:0 !important; min-height:40px !important; border:1px solid #bfdbfe !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; color:#1e40af !important; box-shadow:none !important; }
 html body.ConsultaCalificacionesBody .AvisoPrivacidad { margin-top:12px !important; padding:9px 12px !important; border-radius:8px !important; font-weight:400 !important; }
-html body.ConsultaCalificacionesBody .SgceCalificacionesEmpty { padding:16px !important; }
-html body.ConsultaCalificacionesBody .SgceCalificacionesEmpty .EstadoIcon { width:42px !important; height:42px !important; margin-bottom:8px !important; }
-html body.ConsultaCalificacionesBody .SgceCalificacionesEmpty h3 { font-size:1.1rem !important; margin-bottom:4px !important; }
-html body.ConsultaCalificacionesBody .SgceCalificacionesEmpty p { font-weight:400 !important; }
 @media(max-width:767px) { html body.ConsultaCalificacionesBody .ConsultaHero { padding:16px !important; } }
 
-/* Consulta de calificaciones: resultados del alto del formulario con scroll propio. */
-@media (min-width: 992px) {
-  html body.ConsultaCalificacionesBody .ConsultaGridCalificaciones { align-items:stretch !important; }
-  html body.ConsultaCalificacionesBody .ConsultaGridCalificaciones > div:nth-child(2) { position:relative; min-width:0; }
-  html body.ConsultaCalificacionesBody .ConsultaGridCalificaciones .ResultadoCalificacionesCard { position:absolute; inset:0; height:100% !important; overflow:auto !important; overscroll-behavior:contain; }
-}
-@media (max-width: 991px) {
-  html body.ConsultaCalificacionesBody .ConsultaGridCalificaciones .ResultadoCalificacionesCard { position:static; max-height:70vh; overflow:auto !important; }
-}
-
-/* Selectores buscables en consulta de calificaciones. */
+/* Selectores buscables en consultas para familias. */
+html body.SgceConsultaAsistenciaPage .ConsultaCard .SgceSearchableSelectButton:not(#_):not(#_):not(#_) { height:40px !important; min-height:40px !important; border-radius:8px !important; font-size:13px !important; font-weight:400 !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard .SgceSearchableSelectWrap { width:100% !important; min-width:0 !important; }
 html body.ConsultaCalificacionesBody .ConsultaCard .SgceSearchableSelectButton:not(#_):not(#_):not(#_) { height:40px !important; min-height:40px !important; border-radius:8px !important; font-size:13px !important; font-weight:400 !important; }
 
@@ -4591,16 +4572,100 @@ html body:is(.ConsultaCalificacionesBody,.SgceConsultaAsistenciaPage) .SgceSearc
 
 html body:is(.ConsultaCalificacionesBody,.SgceConsultaAsistenciaPage) .SgceSearchableSelectOption .SgceSearchableSelectCheck { margin-left:auto; }
 
-/* Asistencia: misma composición de búsqueda y resultados que calificaciones. */
-html body.SgceConsultaAsistenciaPage .ConsultaGrid { grid-template-columns:minmax(0, 5fr) minmax(0, 9fr) !important; align-items:stretch !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaCompactForm { grid-template-columns:1fr !important; }
-html body.SgceConsultaAsistenciaPage .ConsultaCard .SgceSearchableSelectWrap { width:100%; min-width:0; }
-html body.SgceConsultaAsistenciaPage .ConsultaCard .SgceSearchableSelectButton:not(#_):not(#_):not(#_) { height:40px !important; min-height:40px !important; border-radius:8px !important; font-size:13px !important; font-weight:400 !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty { display:block; text-align:center; padding:16px !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty .EstadoIcon { width:42px !important; height:42px !important; margin:0 auto 8px !important; }
-html body.SgceConsultaAsistenciaPage .SgceConsultaEmpty h3 { font-size:1.1rem !important; margin:0 0 4px !important; }
-@media(min-width:992px) { html body.SgceConsultaAsistenciaPage .ConsultaGrid > div:nth-child(2) { position:relative; min-width:0; } html body.SgceConsultaAsistenciaPage .ResultadoCard { position:absolute; inset:0; height:100% !important; overflow:auto !important; overscroll-behavior:contain; } }
-@media(max-width:991px) { html body.SgceConsultaAsistenciaPage .ConsultaGrid { grid-template-columns:1fr !important; } html body.SgceConsultaAsistenciaPage .ResultadoCard { max-height:70vh; overflow:auto !important; } }
+/* Consultas para familias: composición y acciones compartidas. */
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 9fr) !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+}
+.ConsultaFamiliasGrid > div { min-width: 0; }
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid .SgceConsultaCompactForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid .SgceConsultaCompactForm > .mb-3,
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid .SgceConsultaCompactForm > .row {
+    margin-block: 0 !important;
+}
+.ConsultaFamiliasGrid .ConsultaCard .SgceSearchableSelectWrap { width: 100%; min-width: 0; }
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ResultadoCard { display: block; }
+html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaPublicResultEmpty {
+    display: grid;
+    align-content: center;
+}
+.ConsultaPublicEmptyState { padding: 24px 8px; }
+.ConsultaPublicEmptyState .EstadoIcon { width: 42px; height: 42px; margin: 0 auto 8px !important; }
+.ConsultaPublicEmptyState h3 { font-size: 1.1rem; margin: 0 0 4px; }
+.ConsultaPublicEmptyState p { font-weight: 400; }
+
+.ConsultaFamiliasGrid .ConsultaPublicActions,
+.ConsultaPublicPagerControls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.ConsultaFamiliasGrid .ConsultaPublicExportButton,
+.ConsultaPublicPager a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #334155;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.ConsultaFamiliasGrid .ConsultaPublicExportPdf { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+.ConsultaFamiliasGrid .ConsultaPublicExportExcel { background: #ecfdf5; border-color: #a7f3d0; color: #166534; }
+.ConsultaFamiliasGrid .ConsultaPublicExportButton:hover,
+.ConsultaPublicPager a:hover { border-color: currentColor; }
+.ConsultaFamiliasGrid :is(.ResultadoCard, .ConsultaPublicExportButton, .ConsultaPublicPager a):focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
+.ConsultaPublicPager {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 10px;
+    border-top: 1px solid #e2e8f0;
+    color: #334155;
+    text-align: center;
+}
+.ConsultaPublicPagerControls {
+    justify-content: center;
+    align-items: center;
+    font-size: .875rem;
+    font-weight: 600;
+}
+.ConsultaPublicPager a { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.ConsultaFamiliasGrid .ConsultaDetalleTable { scroll-margin-top: 12px; }
+.ConsultaFamiliasGrid .ConsultaDetalleHeader { flex-wrap: wrap; }
+
+@media (min-width: 992px) {
+    html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaCard { min-height: 35rem !important; }
+    .ConsultaFamiliasGrid > div:nth-child(2) { position: relative; }
+    html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ResultadoCard {
+        position: absolute !important;
+        inset: 0;
+        height: 100% !important;
+        overflow: auto !important;
+        overscroll-behavior: contain;
+    }
+}
+@media (max-width: 991px) {
+    html body.ConsultaPublicaBody .ConsultaFamiliasGrid { grid-template-columns: minmax(0, 1fr) !important; }
+    html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ResultadoCard { max-height: none; }
+    .ConsultaFamiliasGrid .ConsultaPublicExportButton, .ConsultaPublicPager a { min-height: 44px; }
+}
 
 /* Recuperación: tarjeta compacta y controles consistentes con el acceso. */
 html body.SgceRecoveryPage main.container { max-width:620px; padding-top:clamp(32px,8vh,76px) !important; }

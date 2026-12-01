@@ -22,14 +22,21 @@ function SgcePublicoUrlRaizProyecto(): string {
     return $Dir === '/' ? '/' : $Dir . '/';
 }
 
-function SgcePublicoLimiteDetalleAsistencia(PDO $Pdo = null): int {
-    $Limite = 600;
-    if ($Pdo instanceof PDO && function_exists('SgceObtenerConfiguracion')) {
-        $ConfigPublica = SgceObtenerConfiguracion($Pdo);
-        $Valor = (int)($ConfigPublica['ConsultaPublicaAsistenciaLimiteDetalle'] ?? $Limite);
-        if ($Valor > 0) { $Limite = $Valor; }
-    }
-    return max(100, min(5000, $Limite));
+function SgcePublicoPagina(int $Total, int $Solicitada): array {
+    $PorPagina = 10;
+    $Paginas = max(1, intdiv($Total + $PorPagina - 1, $PorPagina));
+    $Actual = max(1, min($Paginas, $Solicitada));
+    return [
+        'Total' => $Total,
+        'Paginas' => $Paginas,
+        'Actual' => $Actual,
+        'Limite' => $PorPagina,
+        'Inicio' => ($Actual - 1) * $PorPagina,
+    ];
+}
+
+function SgcePublicoPaginaSolicitada(string $Campo): int {
+    return filter_var($_GET[$Campo] ?? null, FILTER_VALIDATE_INT) ?: 1;
 }
 
 function SgcePublicoNormalizarGrupo($Valor) {
@@ -221,13 +228,14 @@ function SgcePublicoValidarRangoFechas($FechaInicio, $FechaFin, &$Error = '', $M
     return [$FechaInicio, $FechaFin];
 }
 
-function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInicio, $FechaFin) {
+function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInicio, $FechaFin, ?int $PaginaSolicitada = null) {
     $Conteos = ['A' => 0, 'F' => 0, 'R' => 0, 'J' => 0];
     $GrupoInfo = SgceGrupoObtenerPorId($Pdo, (int)$GrupoId);
     $CicloId = (int)($GrupoInfo['CicloId'] ?? 0);
 
     $TotalMaterias = 0;
     $Detalle = [];
+    $TotalDetalle = 0;
     if ($CicloId > 0) {
         $StmtTotalMaterias = $Pdo->prepare("SELECT COUNT(*) FROM Asignaciones WHERE CicloId = ? AND GrupoId = ? AND Activo = 1");
         $StmtTotalMaterias->execute([$CicloId, (int)$GrupoId]);
@@ -251,25 +259,22 @@ function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInici
         $StmtConteos->execute($ParamsAsistencia);
         foreach ($StmtConteos->fetchAll() as $FilaConteo) {
             $EstadoConteo = (string)($FilaConteo['Estado'] ?? '');
+            $TotalDetalle += (int)$FilaConteo['Total'];
             if (isset($Conteos[$EstadoConteo])) { $Conteos[$EstadoConteo] = (int)$FilaConteo['Total']; }
         }
 
-        $LimiteDetalle = SgcePublicoLimiteDetalleAsistencia($Pdo);
-        $LimiteConsulta = $LimiteDetalle + 1;
+        $Pagina = SgcePublicoPagina($TotalDetalle, $PaginaSolicitada ?? 1);
+        $LimiteSql = $PaginaSolicitada === null ? '' : " LIMIT {$Pagina['Limite']} OFFSET {$Pagina['Inicio']}";
         $StmtDetalle = $Pdo->prepare("
             SELECT Asis.FechaDia, DATE_FORMAT(Asis.FechaDia, '%d/%m/%Y') AS FechaTexto, Asis.Estado,
                    Asg.MateriaNombre, U.NombreCompleto AS Maestro
             " . $SqlBaseAsistencia . "
-            ORDER BY Asis.FechaDia DESC, Asg.MateriaNombre ASC
-            LIMIT {$LimiteConsulta}
+            ORDER BY Asis.FechaDia DESC, Asg.MateriaNombre ASC, Asis.AsignacionId ASC, Asis.Id ASC
+            {$LimiteSql}
         ");
         $StmtDetalle->execute($ParamsAsistencia);
         $Detalle = $StmtDetalle->fetchAll();
     }
-
-    $LimiteDetalle = SgcePublicoLimiteDetalleAsistencia($Pdo);
-    $RegistrosTruncados = count($Detalle) > $LimiteDetalle;
-    if ($RegistrosTruncados) { $Detalle = array_slice($Detalle, 0, $LimiteDetalle); }
 
     $RegistrosCapturados = array_sum($Conteos);
     $EsHoy = ($FechaInicio === date('Y-m-d') && $FechaFin === date('Y-m-d'));
@@ -308,9 +313,7 @@ function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInici
         'Conteos' => $Conteos,
         'Detalle' => $Detalle,
         'RegistrosCapturados' => $RegistrosCapturados,
-        'RegistrosDetalleMostrados' => count($Detalle),
-        'RegistrosTruncados' => $RegistrosTruncados,
-        'LimiteDetalle' => $LimiteDetalle,
+        'Paginacion' => $Pagina ?? SgcePublicoPagina(0, 1),
         'SinCapturarHoy' => $SinCapturarHoy,
         'EstatusGeneral' => $EstatusGeneral,
         'ClaseEstado' => $ClaseEstado,
@@ -329,19 +332,47 @@ function SgcePublicoResumenAsistencia(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInici
     ];
 }
 
-function SgcePublicoResumenConducta(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInicio, $FechaFin) {
-    $Resultado = ['Total' => 0, 'Graves' => 0, 'Detalle' => []];
-    if (!SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return $Resultado; }
+function SgcePublicoResumenConducta(PDO $Pdo, $AlumnoId, $GrupoId, $FechaInicio, $FechaFin, ?int $PaginaSolicitada = null) {
+    $Vacio = ['Total' => 0, 'Graves' => 0, 'Detalle' => [], 'Paginacion' => SgcePublicoPagina(0, 1)];
+    if (!SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return $Vacio; }
     $GrupoInfo = SgceGrupoObtenerPorId($Pdo, (int)$GrupoId);
     $CicloId = (int)($GrupoInfo['CicloId'] ?? 0);
-    if ($CicloId <= 0) { return $Resultado; }
-    $Stmt = $Pdo->prepare("\n        SELECT CR.*, DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto,\n               Asg.MateriaNombre, U.NombreCompleto AS ReportaNombre\n        FROM ConductaRegistros CR\n        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId\n        LEFT JOIN Usuarios U ON U.Id = CR.ReportaUsuarioId\n        WHERE CR.AlumnoId = ?\n          AND CR.CicloId = ?\n          AND CR.GrupoId = ?\n          AND CR.FechaDia BETWEEN ? AND ?\n          AND CR.VisiblePadre = 1\n          AND CR.Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')\n        ORDER BY CR.FechaIncidente DESC, CR.Id DESC\n        LIMIT 100\n    ");
-    $Stmt->execute([(int)$AlumnoId, $CicloId, (int)$GrupoId, $FechaInicio, $FechaFin]);
-    $Detalle = $Stmt->fetchAll();
-    $Resultado['Detalle'] = $Detalle;
-    $Resultado['Total'] = count($Detalle);
-    foreach ($Detalle as $D) { if (($D['Severidad'] ?? '') === 'GRAVE') { $Resultado['Graves']++; } }
-    return $Resultado;
+    if ($CicloId <= 0) { return $Vacio; }
+
+    $Filtro = "
+        WHERE CR.AlumnoId = ?
+          AND CR.CicloId = ?
+          AND CR.GrupoId = ?
+          AND CR.FechaDia BETWEEN ? AND ?
+          AND CR.VisiblePadre = 1
+          AND CR.Estado IN ('VALIDADO','EN_SEGUIMIENTO','CERRADO')
+    ";
+    $Params = [(int)$AlumnoId, $CicloId, (int)$GrupoId, $FechaInicio, $FechaFin];
+    $Conteo = $Pdo->prepare("SELECT COUNT(*) AS Total, SUM(CR.Severidad = 'GRAVE') AS Graves
+        FROM ConductaRegistros CR {$Filtro}");
+    $Conteo->execute($Params);
+    $Resumen = $Conteo->fetch();
+    $Total = (int)$Resumen['Total'];
+    if ($Total === 0) { return $Vacio; }
+
+    $Pagina = SgcePublicoPagina($Total, $PaginaSolicitada ?? 1);
+    $LimiteSql = $PaginaSolicitada === null ? '' : " LIMIT {$Pagina['Limite']} OFFSET {$Pagina['Inicio']}";
+    $Stmt = $Pdo->prepare("
+        SELECT DATE_FORMAT(CR.FechaDia, '%d/%m/%Y') AS FechaTexto, Asg.MateriaNombre,
+               CR.Origen, CR.Tipo, CR.Severidad, CR.Estado, CR.MotivoCorto, CR.AccionTomada
+        FROM ConductaRegistros CR
+        LEFT JOIN Asignaciones Asg ON Asg.Id = CR.AsignacionId
+        {$Filtro}
+        ORDER BY CR.FechaIncidente DESC, CR.Id DESC
+        {$LimiteSql}
+    ");
+    $Stmt->execute($Params);
+    return [
+        'Total' => $Total,
+        'Graves' => (int)$Resumen['Graves'],
+        'Detalle' => $Stmt->fetchAll(),
+        'Paginacion' => $Pagina,
+    ];
 }
 
 function SgcePublicoCalificacionesCiclo(PDO $Pdo, $AlumnoId, $GrupoId) {
@@ -372,7 +403,7 @@ function SgcePublicoCalificacionesCiclo(PDO $Pdo, $AlumnoId, $GrupoId) {
         FROM Asignaciones A
         INNER JOIN Usuarios U ON U.Id = A.MaestroId
         WHERE A.CicloId = ? AND A.GrupoId = ? AND A.Activo = 1 AND U.Activo = 1
-        ORDER BY A.MateriaNombre ASC
+        ORDER BY A.MateriaNombre ASC, A.Id ASC
     ");
     $StmtAsignaciones->execute([$CicloId, (int)$GrupoId]);
     $Asignaciones = $StmtAsignaciones->fetchAll();
@@ -485,4 +516,28 @@ function SgcePublicoTokenDesdeGet(): string {
 
 function SgcePublicoFormatoCalificacion($Valor) {
     return $Valor !== null && $Valor !== '' ? number_format((float)$Valor, 2) : '-';
+}
+
+function SgcePublicoResponderExportacion(PDO $Pdo, string $Formato, string $Titulo, string $Subtitulo,
+    array $Cabeceras, array $Filas, string $Archivo, array $Anchos): void {
+    if ($Formato === 'Pdf') {
+        SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Cabeceras, $Filas, $Archivo, 'L', $Anchos);
+        return;
+    }
+
+    $Columnas = [];
+    foreach ($Cabeceras as $Indice => $Etiqueta) {
+        $Ancho = $Anchos[$Indice];
+        $Columnas[] = ['key' => $Indice, 'label' => $Etiqueta, 'pdf_width' => $Ancho, 'excel_width' => max(10, $Ancho / 5)];
+    }
+
+    if ($Formato === 'Excel') {
+        require_once __DIR__ . '/SGCE_Xlsx.php';
+        $Config = SgceObtenerConfiguracion($Pdo);
+        $Color = (string)($Config['ColorInstitucional'] ?? '#97051E');
+        SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, 'Reporte', $Color);
+        return;
+    }
+
+    SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, SinCache: true);
 }

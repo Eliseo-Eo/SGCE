@@ -114,7 +114,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
             <div class="ConsultaHeroText">
                 <div class="ConsultaSchoolName"><?= HCC($NombreEscuelaConsulta) ?></div>
                 <h1>Consulta de calificaciones</h1>
-                <p>Consulta calificaciones por materia y parcial del ciclo activo. También puedes descargar la boleta del alumno consultado.</p>
+                <p>Consulta calificaciones por materia y parcial del ciclo activo. También puedes exportar la boleta en PDF, Excel o para imprimir.</p>
             </div>
         </div>
         <div class="ConsultaHeroActions">
@@ -146,7 +146,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
         </section>
     <?php endif; ?>
 
-    <div class="ConsultaGrid ConsultaGridCalificaciones">
+    <div class="ConsultaFamiliasGrid ConsultaGrid ConsultaGridCalificaciones">
         <div>
             <div class="ConsultaCard">
                 <h4 class="fw-bold mb-1"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">🔎</span>Buscar alumno</h4>
@@ -156,7 +156,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <div class="alert alert-danger mb-4"><i class="fa-solid fa-circle-exclamation me-2" aria-hidden="true"></i><?= HCC($Error) ?></div>
                 <?php endif; ?>
 
-                <form method="POST" autocomplete="off">
+                <form method="POST" autocomplete="off" class="SgceConsultaCompactForm">
                     <?php echo CampoCsrf(); ?>
                     <?php echo SgcePublicoCampoHoneypot(); ?>
                     <div class="mb-3">
@@ -210,8 +210,13 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
         </div>
 
         <div>
-            <div class="ResultadoCard ResultadoCalificacionesCard">
+            <div class="ResultadoCard ResultadoCalificacionesCard<?= $Resultado ? '' : ' ConsultaPublicResultEmpty' ?>"<?= $Resultado ? ' tabindex="0" role="region" aria-label="Resultados de la consulta"' : '' ?>>
                 <?php if($Resultado): ?>
+                    <?php
+                    $PaginaMaterias = SgcePublicoPagina(count($Resultado['Filas']), SgcePublicoPaginaSolicitada('MateriaPagina'));
+                    $FilasPagina = array_slice($Resultado['Filas'], $PaginaMaterias['Inicio'], $PaginaMaterias['Limite']);
+                    $ParametrosPagina = ['ConsultaToken' => $ConsultaToken];
+                    ?>
                     <?php $PromedioTexto = $Resultado['PromedioGeneral'] !== null ? number_format((float)$Resultado['PromedioGeneral'], 2) : '-'; ?>
                     <div class="EstadoBox <?= $Resultado['PromedioGeneral'] !== null ? 'success' : 'secondary' ?> mb-4">
                         <div class="EstadoIcon"><span class="SgceColorIcon" aria-hidden="true">📊</span></div>
@@ -230,14 +235,12 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                         <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Capturadas'] ?></div><div class="Texto">CALIFICACIONES</div></div></div>
                     </div>
 
-                    <div class="ConsultaPublicActions mt-4">
-                        <form method="GET" action="ExportarBoletaPublica.php" target="_blank" rel="noopener noreferrer">
-                            <input type="hidden" name="ConsultaToken" value="<?= HCC($ConsultaToken) ?>">
-                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>DESCARGAR BOLETA PDF</button>
-                        </form>
-                    </div>
+                    <?php
+                    $RutaExportacion = 'ExportarBoletaPublica.php';
+                    require dirname(__DIR__) . '/views/public/partials/exportar-consulta.php';
+                    ?>
 
-                    <div class="ConsultaDetalleTable mt-4">
+                    <div class="ConsultaDetalleTable mt-4" id="calificaciones">
                         <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-table-list" aria-hidden="true"></i>Calificaciones por materia</h4><span><?= count($Resultado['Filas']) ?> materias</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0 ConsultaCalificacionesTable">
@@ -249,7 +252,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach($Resultado['Filas'] as $Fila): ?>
+                                    <?php foreach($FilasPagina as $Fila): ?>
                                         <tr>
                                             <td><strong><?= HCC($Fila['MateriaNombre']) ?></strong><br><small class="text-muted"><?= HCC($Fila['Maestro']) ?></small></td>
                                             <?php foreach($Resultado['Periodos'] as $P): ?>
@@ -264,12 +267,19 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                                 </tbody>
                             </table>
                         </div>
+                        <?php
+                        $CampoPagina = 'MateriaPagina';
+                        $IdTabla = 'calificaciones';
+                        $EtiquetaPaginador = 'Paginación de materias';
+                        $Pagina = $PaginaMaterias;
+                        require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                        ?>
                     </div>
                 <?php else: ?>
-                    <div class="text-center SgceCalificacionesEmpty">
+                    <div class="text-center ConsultaPublicEmptyState">
                         <div class="EstadoIcon mb-3"><span class="SgceColorIcon" aria-hidden="true">📈</span></div>
                         <h3 class="fw-bold">Resultado de la consulta</h3>
-                        <p class="text-muted mb-0">Aquí aparecerán las calificaciones y la opción para descargar la boleta.</p>
+                        <p class="text-muted mb-0">Aquí aparecerán las calificaciones del alumno consultado.</p>
                     </div>
                 <?php endif; ?>
             </div>

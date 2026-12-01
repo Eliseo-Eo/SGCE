@@ -13,6 +13,8 @@ $NombreEscuelaConsulta = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'
 $UrlInicioProyecto = SgcePublicoUrlRaizProyecto();
 $Hoy = date('Y-m-d');
 $Resultado = null;
+$PaginaAsistencia = SgcePublicoPaginaSolicitada('AsistenciaPagina');
+$PaginaConducta = SgcePublicoPaginaSolicitada('ConductaPagina');
 $Error = '';
 
 $StmtAvisosPadres = $Pdo->query("SELECT Titulo, Mensaje, FechaCreacion FROM Avisos WHERE Activo = 1 AND Publico IN ('TODOS','PADRES') ORDER BY FechaCreacion DESC LIMIT 3");
@@ -54,8 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $ConsultaToken !== '') {
             if ($DatosAlumno) {
                 $Alumno = $DatosAlumno['Alumno'];
                 $InfoGrupo = $DatosAlumno['Grupo'];
-                $Resumen = SgcePublicoResumenAsistencia($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin);
-                $ConductaResumen = SgcePublicoResumenConducta($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin);
+                $Resumen = SgcePublicoResumenAsistencia($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin, $PaginaAsistencia);
+                $ConductaResumen = SgcePublicoResumenConducta($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin, $PaginaConducta);
 
                 $Resultado = [
                     'Alumno' => $Alumno['NombreCompleto'],
@@ -171,7 +173,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
         </section>
     <?php endif; ?>
 
-    <div class="ConsultaGrid">
+    <div class="ConsultaFamiliasGrid ConsultaGrid">
         <div>
             <div class="ConsultaCard">
                 <h4 class="fw-bold mb-1"><span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">🔎</span>Buscar alumno</h4>
@@ -255,8 +257,15 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
         </div>
 
         <div>
-            <div class="ResultadoCard">
+            <div class="ResultadoCard<?= $Resultado ? '' : ' ConsultaPublicResultEmpty' ?>"<?= $Resultado ? ' tabindex="0" role="region" aria-label="Resultados de la consulta"' : '' ?>>
                 <?php if($Resultado): ?>
+                    <?php
+                    $ParametrosPagina = [
+                        'ConsultaToken' => $ConsultaToken,
+                        'AsistenciaPagina' => $Resultado['Paginacion']['Actual'],
+                        'ConductaPagina' => $Resultado['Conducta']['Paginacion']['Actual'],
+                    ];
+                    ?>
                     <div class="EstadoBox <?= HCP($Resultado['ClaseEstado']) ?> mb-4">
                         <div class="EstadoIcon"><span class="SgceColorIcon" aria-hidden="true"><?= HCP($Resultado['IconoEmoji'] ?? '📋') ?></span></div>
                         <h3 class="fw-bold mb-2"><?= HCP($Resultado['EstatusGeneral']) ?></h3>
@@ -283,19 +292,13 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         <div class="AvisoPrivacidad mt-4"><strong>Pendientes de hoy:</strong> <?= (int)$Resultado['SinCapturarHoy'] ?> materia(s) sin pase de lista capturado.</div>
                     <?php endif; ?>
 
-                    <?php if(!empty($Resultado['RegistrosTruncados'])): ?>
-                        <div class="alert alert-warning mt-4 mb-0 fw-semibold rounded-4 border-0"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>El resumen usa todos los registros encontrados, pero el detalle solo muestra los <?= (int)$Resultado['LimiteDetalle'] ?> registros más recientes para mantener rápida la consulta.</div>
-                    <?php endif; ?>
+                    <?php
+                    $RutaExportacion = 'ExportarConsultaAsistencia.php';
+                    require dirname(__DIR__) . '/views/public/partials/exportar-consulta.php';
+                    ?>
 
-                    <div class="ConsultaPublicActions mt-4">
-                        <form method="GET" action="ExportarConsultaAsistencia.php" target="_blank" rel="noopener noreferrer">
-                            <input type="hidden" name="ConsultaToken" value="<?= HCP($ConsultaToken) ?>">
-                            <button type="submit" class="BtnPrincipal BtnPdfPublico"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i>DESCARGAR ASISTENCIA PDF</button>
-                        </form>
-                    </div>
-
-                    <div class="ConsultaDetalleTable mt-4">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i>Detalle de asistencias</h4><span><?= count($Resultado['Detalle']) ?><?= !empty($Resultado['RegistrosTruncados']) ? ' de ' . (int)$Resultado['RegistrosCapturados'] : '' ?> registros</span></div>
+                    <div class="ConsultaDetalleTable mt-4" id="asistencias">
+                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i>Detalle de asistencias</h4><span><?= $Resultado['Paginacion']['Total'] ?> registros</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0">
                                 <thead><tr><th>Fecha</th><th>Materia</th><th>Docente</th><th>Estado</th></tr></thead>
@@ -314,9 +317,16 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                                 </tbody>
                             </table>
                         </div>
+                        <?php
+                        $CampoPagina = 'AsistenciaPagina';
+                        $IdTabla = 'asistencias';
+                        $EtiquetaPaginador = 'Paginación de asistencias';
+                        $Pagina = $Resultado['Paginacion'];
+                        require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                        ?>
                     </div>
 
-                    <div class="ConsultaDetalleTable mt-4">
+                    <div class="ConsultaDetalleTable mt-4" id="conducta">
                         <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-compass" aria-hidden="true"></i>Conducta y disciplina</h4><span><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?> reportes visibles</span></div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0">
@@ -337,9 +347,16 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                                 </tbody>
                             </table>
                         </div>
+                        <?php
+                        $CampoPagina = 'ConductaPagina';
+                        $IdTabla = 'conducta';
+                        $EtiquetaPaginador = 'Paginación de conducta';
+                        $Pagina = $Resultado['Conducta']['Paginacion'];
+                        require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                        ?>
                     </div>
                 <?php else: ?>
-                    <div class="text-center SgceConsultaEmpty">
+                    <div class="text-center ConsultaPublicEmptyState">
                         <div class="EstadoIcon mb-3"><span class="SgceColorIcon" aria-hidden="true">📋</span></div>
                         <h3 class="fw-bold">Resultado de la consulta</h3>
                         <p class="text-muted mb-0">Aquí aparecerá la asistencia del alumno consultado.</p>

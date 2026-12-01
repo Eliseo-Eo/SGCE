@@ -4,13 +4,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/services/ConductaService.php';
 require_once dirname(__DIR__) . '/includes/SGCE_PublicConsultas.php';
-require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 
 SgcePublicoEnviarHeaders();
 SgceEnviarHeadersNoCacheDescarga();
 
 $ConsultaToken = SgcePublicoTokenDesdeGet();
 $Error = '';
+$FormatoSolicitado = $_GET['Formato'] ?? '';
+$Formato = SgceReporteFormato(is_string($FormatoSolicitado) ? $FormatoSolicitado : '');
 
 if ($ConsultaToken === '') {
     SgcePublicoRegistrarFallo($Pdo, 'exportar_asistencia_publica', 'TOKEN_INVALIDO', 4, 16, 15);
@@ -54,18 +56,23 @@ $InfoGrupo = $DatosAlumno['Grupo'];
 $Resumen = SgcePublicoResumenAsistencia($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin);
 $ConductaResumen = SgcePublicoResumenConducta($Pdo, (int)$Alumno['Id'], (int)$InfoGrupo['Id'], $FechaInicio, $FechaFin);
 
-$FilasPdf = [];
+$Filas = [];
 foreach ($Resumen['Detalle'] as $D) {
-    $FilasPdf[] = [$D['FechaTexto'], $D['MateriaNombre'], $D['Maestro'], SgcePublicoTextoEstado($D['Estado'])];
+    $Filas[] = [$D['FechaTexto'], $D['MateriaNombre'], $D['Maestro'], SgcePublicoTextoEstado($D['Estado']), ''];
 }
 foreach (($ConductaResumen['Detalle'] ?? []) as $C) {
-    $FilasPdf[] = [$C['FechaTexto'], $C['MateriaNombre'] ?: $C['Origen'], 'CONDUCTA: ' . SgceConductaTextoTipo((string)$C['Tipo']), SgceConductaTextoEstado((string)$C['Estado']) . ' - ' . ($C['MotivoCorto'] ?? '')];
+    $Filas[] = [
+        $C['FechaTexto'],
+        $C['MateriaNombre'] ?: $C['Origen'],
+        SgceConductaTextoTipo((string)$C['Tipo']) . ' · ' . SgceConductaTextoSeveridad((string)$C['Severidad']),
+        SgceConductaTextoEstado((string)$C['Estado']),
+        trim(($C['MotivoCorto'] ?? '') . "\n" . ($C['AccionTomada'] ?? '')),
+    ];
 }
 
 $GrupoTexto = trim((($InfoGrupo['ProgramaNombre'] ?? '') !== '' ? ($InfoGrupo['ProgramaNombre'] . ' / ') : '') . ($InfoGrupo['Grado'] ?? '') . ' ' . ($InfoGrupo['Grupo'] ?? '') . ' ' . ($InfoGrupo['Turno'] ?? ''));
 $Subtitulo = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Grupo: ' . $GrupoTexto . ' | Rango: ' . SgceFechaYmdFormato($FechaInicio) . ' al ' . SgceFechaYmdFormato($FechaFin) . ' | A ' . $Resumen['Conteos']['A'] . ' / F ' . $Resumen['Conteos']['F'] . ' / R ' . $Resumen['Conteos']['R'] . ' / J ' . $Resumen['Conteos']['J'];
-if (!empty($Resumen['RegistrosTruncados'])) {
-    $Subtitulo .= ' | Detalle limitado a ' . (int)$Resumen['LimiteDetalle'] . ' registros más recientes';
-}
-RegistrarBitacora($Pdo, ['Id' => null, 'Rol' => 'publico'], 'EXPORTAR_ASISTENCIA_PUBLICA', 'Alumnos', (int)$Alumno['Id'], 'PDF PÚBLICO DE ASISTENCIA Y CONDUCTA');
-SgcePdfRespuestaTabla($Pdo, 'Reporte de asistencia y conducta individual', $Subtitulo, ['Fecha', 'Materia', 'Docente', 'Estado'], $FilasPdf, 'Asistencia_Conducta_' . $Alumno['NombreCompleto'] . '_' . $FechaInicio . '_' . $FechaFin, 'L', [85, 230, 230, 120]);
+RegistrarBitacora($Pdo, ['Id' => null, 'Rol' => 'publico'], 'EXPORTAR_ASISTENCIA_PUBLICA', 'Alumnos', (int)$Alumno['Id'], strtoupper($Formato) . ' PÚBLICO DE ASISTENCIA Y CONDUCTA');
+SgcePublicoResponderExportacion($Pdo, $Formato, 'Reporte de asistencia y conducta individual', $Subtitulo,
+    ['Fecha', 'Materia o área', 'Docente o tipo de conducta', 'Estado', 'Motivo o acción'],
+    $Filas, 'Asistencia_Conducta_' . $Alumno['NombreCompleto'] . '_' . $FechaInicio . '_' . $FechaFin, [70, 130, 160, 100, 200]);

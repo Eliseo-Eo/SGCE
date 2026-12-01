@@ -40,7 +40,7 @@ function SgceReporteFilasPdf(array $Columnas, array $Filas): array {
     return $Salida;
 }
 
-function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Orientacion = 'L', array $Fijas = [], ?int $Total = null): void {
+function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Orientacion = 'L', array $Fijas = [], ?int $Total = null, bool $SinCache = false): void {
     require_once __DIR__ . '/SGCE_Pdf.php';
     $Titulos = array_map(static fn($Col) => (string)($Col['label'] ?? $Col['key'] ?? ''), $Columnas);
     $Anchos = SgcePdfAnchosColumnas($Titulos, array_map(static fn($C) => $C['pdf_width'] ?? 0, $Columnas));
@@ -56,7 +56,7 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
     };
     if (ob_get_length()) { ob_end_clean(); }
     header('Content-Type: text/html; charset=UTF-8');
-    header('Cache-Control: private, max-age=0, must-revalidate');
+    header($SinCache ? 'Cache-Control: private, no-store' : 'Cache-Control: private, max-age=0, must-revalidate');
     ?><!doctype html>
 <html lang="es">
 <head>

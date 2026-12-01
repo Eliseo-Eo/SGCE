@@ -3,13 +3,15 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_PublicConsultas.php';
-require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 
 SgcePublicoEnviarHeaders();
 SgceEnviarHeadersNoCacheDescarga();
 
 $ConsultaToken = SgcePublicoTokenDesdeGet();
 $Error = '';
+$FormatoSolicitado = $_GET['Formato'] ?? '';
+$Formato = SgceReporteFormato(is_string($FormatoSolicitado) ? $FormatoSolicitado : '');
 
 if ($ConsultaToken === '') {
     SgcePublicoRegistrarFallo($Pdo, 'exportar_boleta_publica', 'TOKEN_INVALIDO', 4, 16, 15);
@@ -52,14 +54,16 @@ $Columnas = ['Materia'];
 foreach ($DatosCal['Periodos'] as $P) { $Columnas[] = $P['Nombre']; }
 $Columnas[] = 'Promedio';
 
-$FilasPdf = [];
+$ValorExportado = static fn($Valor) => $Formato === 'Excel' && is_numeric($Valor)
+    ? (float)$Valor : SgcePublicoFormatoCalificacion($Valor);
+$Filas = [];
 foreach ($DatosCal['Filas'] as $Fila) {
     $Row = [$Fila['MateriaNombre']];
     foreach ($DatosCal['Periodos'] as $P) {
-        $Row[] = SgcePublicoFormatoCalificacion($Fila['Valores'][(int)$P['Id']] ?? null);
+        $Row[] = $ValorExportado($Fila['Valores'][(int)$P['Id']] ?? null);
     }
-    $Row[] = SgcePublicoFormatoCalificacion($Fila['PromedioMateria']);
-    $FilasPdf[] = $Row;
+    $Row[] = $ValorExportado($Fila['PromedioMateria']);
+    $Filas[] = $Row;
 }
 
 $GrupoTexto = trim((($InfoGrupo['ProgramaNombre'] ?? '') !== '' ? ($InfoGrupo['ProgramaNombre'] . ' / ') : '') . ($InfoGrupo['Grado'] ?? '') . ' ' . ($InfoGrupo['Grupo'] ?? '') . ' ' . ($InfoGrupo['Turno'] ?? ''));
@@ -69,5 +73,5 @@ $Anchos = [230];
 for ($I = 0; $I < count($DatosCal['Periodos']); $I++) { $Anchos[] = 92; }
 $Anchos[] = 92;
 
-RegistrarBitacora($Pdo, ['Id' => null, 'Rol' => 'publico'], 'EXPORTAR_BOLETA_PUBLICA', 'Alumnos', (int)$Alumno['Id'], 'BOLETA PÚBLICA GENERADA');
-SgcePdfRespuestaTabla($Pdo, 'Boleta individual', $Subtitulo, $Columnas, $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'L', $Anchos);
+RegistrarBitacora($Pdo, ['Id' => null, 'Rol' => 'publico'], 'EXPORTAR_BOLETA_PUBLICA', 'Alumnos', (int)$Alumno['Id'], 'BOLETA PÚBLICA · ' . strtoupper($Formato));
+SgcePublicoResponderExportacion($Pdo, $Formato, 'Boleta individual', $Subtitulo, $Columnas, $Filas, 'Boleta_' . $Alumno['NombreCompleto'], $Anchos);
