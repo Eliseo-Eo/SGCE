@@ -8,6 +8,8 @@ if (PHP_SAPI !== 'cli') {
 
 define('SGCE_APP', true);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Configuracion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_RecordatoriosAcademicos.php';
 
 $Root = dirname(__DIR__);
 $Checks = [];
@@ -106,8 +108,9 @@ try {
         $ExisteCron = is_file($Root . '/' . $RutaCron);
         $add($ExisteCron ? 'OK' : 'ERROR', $NombreCron, $ExisteCron ? 'Archivo disponible: ' . $RutaCron . '.' : 'Falta ' . $RutaCron . '.');
     }
-    $DiasRecordatorios = trim((string)($ConfigSistema['RecordatoriosAcademicosDias'] ?? ''));
-    $add($DiasRecordatorios === '7,5,3,0' ? 'OK' : 'WARN', 'Momentos de aviso', 'Configuración detectada: ' . ($DiasRecordatorios !== '' ? $DiasRecordatorios : 'sin definir') . '; esperado: 7,5,3,0.');
+    $DiasRecordatorios = implode(',', SgceRecordatoriosDias($ConfigSistema));
+    $add($DiasRecordatorios === SGCE_DIAS_RECORDATORIOS_ACADEMICOS ? 'OK' : 'WARN', 'Momentos de aviso',
+        'Calendario efectivo: ' . $DiasRecordatorios . '; esperado: ' . SGCE_DIAS_RECORDATORIOS_ACADEMICOS . '.');
     $CalendarioActivo = (string)($ConfigSistema['CalendarioCalificacionesActivo'] ?? '0') === '1';
     $RecordatoriosActivos = (string)($ConfigSistema['RecordatoriosAcademicosActivos'] ?? '0') === '1';
     $VentanasCalendario = json_decode((string)($ConfigSistema['CalendarioCalificacionesJson'] ?? '{}'), true);
