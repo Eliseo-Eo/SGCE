@@ -5316,3 +5316,47 @@ html body.ConsultaPublicaBody :is(.SgceBtnVolverInicio, .BtnConsultaPublicaVerde
     color: inherit !important;
   }
 }
+
+/* Centro de reportes: campos alineados y opciones de varias líneas. */
+html body.SgceReportsPage .SgceAcademicReportCard .SgceReportFormatField { gap: 6px; }
+html body.SgceReportsPage .SgceAcademicReportFilters { gap: 9px !important; }
+html body.SgceReportsPage .SgceReportCard form.SgceReportForm { gap: 12px !important; }
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 576px) {
+    html body.SgceReportsPage .SgceAcademicReportCard {
+      display: grid !important;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+  }
+}
+@supports not (grid-template-rows: subgrid) {
+  @media (min-width: 1200px) {
+    html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 2.6em; }
+    html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 2.8em !important; }
+  }
+}
+html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectInput { margin-bottom: 8px; }
+html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectList {
+  display: flex !important;
+  flex-direction: column;
+  gap: 5px !important;
+}
+html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectOption:not(#_):not(#_) {
+  flex: 0 0 auto;
+  height: auto !important;
+  min-height: 44px !important;
+  max-height: none !important;
+  padding: 8px 10px !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  line-height: 1.4 !important;
+}
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectButton):not(#_):not(#_) {
+  border: 1px solid #93b5ea !important;
+  background: #f0f6ff !important;
+}
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectButton):not(#_):not(#_):is(:hover, :focus-visible) {
+  border-color: #477ecb !important;
+}
