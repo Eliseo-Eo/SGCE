@@ -5343,11 +5343,11 @@ html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectOption
   line-height: 1.4 !important;
 }
 html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_) {
-  border: 2px solid #73a1e1 !important;
+  border: 2px solid #a9c2e5 !important;
   border-radius: 8px !important;
-  background: #eff6ff !important;
-  box-shadow: 0 0 0 3px #dbeafe !important;
+  background: #f7faff !important;
+  box-shadow: 0 0 0 2px #edf4fd !important;
 }
 html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible) {
-  border-color: #477ecb !important;
+  border-color: #7196c9 !important;
 }
