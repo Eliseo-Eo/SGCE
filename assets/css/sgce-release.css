@@ -3089,11 +3089,11 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes :is(#Btn
   outline-offset: 2px;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField .BtnExpedienteClean {
-  --expediente-accion-fondo: #fef3c7;
-  --expediente-accion-borde: #f59e0b;
+  --expediente-accion-fondo: #fff7dc;
+  --expediente-accion-borde: #f5c665;
   --expediente-accion-texto: #78350f;
-  --expediente-accion-hover: #fde68a;
-  --expediente-accion-borde-hover: #d97706;
+  --expediente-accion-hover: #fef3c7;
+  --expediente-accion-borde-hover: #e9ac45;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_) {
   box-sizing: border-box;
