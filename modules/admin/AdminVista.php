@@ -4,9 +4,9 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutAdminCss($Pdo) ?>
+<?= SgceLayoutAdminCss($Pdo, ['assets/css/modules/admin-navegacion.css']) ?>
 </head>
-<body>
+<body class="SgceAdminNavegacion">
 
 <main id="contenido-principal" class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4">
     <?php
