@@ -51,3 +51,38 @@
     .SgceActivityPage .SgceReportExportTrigger,
     .SgceActivityPage .SgceBtnVolverInicio { min-height:44px; width:100%; justify-content:center; }
 }
+
+html body .SgceActivityPage .ActivityPictogram {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: #eaf0f8;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+html body .SgceActivityPage .SgceActivityKpis article > .ActivityPictogram {
+    grid-column: 1;
+    width: 36px;
+    height: 36px;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+html body .SgceActivityPage .SgceActivityPeriodSummary .ActivityPictogram {
+    min-height: 0;
+    padding: 0;
+}
+
+.SgceActivityPage .activity-heading h2,
+.SgceActivityPage .activity-summary-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
