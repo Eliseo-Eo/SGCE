@@ -10,26 +10,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var FechaInicio = document.querySelector('input[name="FechaInicio"]');
     var FechaFin = document.querySelector('input[name="FechaFin"]');
+    var RangoRapido = document.querySelector('input[name="RangoRapido"]');
     var BotonesRango = document.querySelectorAll('.ConsultaQuickRanges button[data-range]');
 
-    function FormatoFecha(Fecha) {
-        var Y = Fecha.getFullYear();
-        var M = String(Fecha.getMonth() + 1).padStart(2, '0');
-        var D = String(Fecha.getDate()).padStart(2, '0');
-        return Y + '-' + M + '-' + D;
+    if (!FechaInicio || !FechaFin || !RangoRapido) return;
+
+    function MarcarRango(Clave) {
+        RangoRapido.value = Clave;
+        BotonesRango.forEach(function (Boton) {
+            Boton.setAttribute('aria-pressed', String(Boton.dataset.range === Clave));
+        });
     }
 
     BotonesRango.forEach(function (Boton) {
         Boton.addEventListener('click', function () {
-            if (!FechaInicio || !FechaFin) { return; }
-            var Hoy = new Date();
-            var Inicio = new Date(Hoy.getFullYear(), Hoy.getMonth(), Hoy.getDate());
-            var Fin = new Date(Hoy.getFullYear(), Hoy.getMonth(), Hoy.getDate());
-            var Rango = Boton.getAttribute('data-range');
-            if (Rango === 'semana') { Inicio.setDate(Fin.getDate() - 6); }
-            if (Rango === 'mes') { Inicio = new Date(Fin.getFullYear(), Fin.getMonth(), 1); }
-            FechaInicio.value = FormatoFecha(Inicio);
-            FechaFin.value = FormatoFecha(Fin);
+            FechaInicio.value = Boton.dataset.inicio;
+            FechaFin.value = FechaFin.max;
+            MarcarRango(Boton.dataset.range);
         });
+    });
+
+    [FechaInicio, FechaFin].forEach(function (Campo) {
+        Campo.addEventListener('input', function () { MarcarRango(''); });
     });
 });

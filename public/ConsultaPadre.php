@@ -12,6 +12,12 @@ $ConfigSistema = SgceObtenerConfiguracion($Pdo);
 $NombreEscuelaConsulta = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
 $UrlInicioProyecto = SgcePublicoUrlRaizProyecto();
 $Hoy = date('Y-m-d');
+$RangosRapidos = [
+    'hoy' => ['Etiqueta' => 'Hoy', 'Inicio' => $Hoy],
+    'semana' => ['Etiqueta' => 'Últimos 7 días', 'Inicio' => date('Y-m-d', strtotime($Hoy . ' -6 days'))],
+    'mes' => ['Etiqueta' => 'Mes actual', 'Inicio' => substr($Hoy, 0, 7) . '-01'],
+];
+$RangoRapido = 'hoy';
 $Resultado = null;
 $PaginaAsistencia = SgcePublicoPaginaSolicitada('AsistenciaPagina');
 $PaginaConducta = SgcePublicoPaginaSolicitada('ConductaPagina');
@@ -42,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $ConsultaToken !== '') {
         $Error = 'LA CONSULTA EXPIRÓ O YA NO ES VÁLIDA. REALIZA LA BÚSQUEDA NUEVAMENTE.';
     } else {
         $Datos = $ConsultaGuardada['Datos'] ?? [];
+        $RangoRapido = $Datos['RangoRapido'] ?? null;
         $NombreAlumno = SgceNormalizarMayusculas($Datos['NombreAlumno'] ?? '');
         $ProgramaId = (int)($Datos['ProgramaId'] ?? 0);
         $Grado = SgceNormalizarMayusculas($Datos['Grado'] ?? '');
@@ -78,6 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $ConsultaToken !== '') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     RequerirCsrfPost();
+    $OpcionRango = $_POST['RangoRapido'] ?? '';
+    $RangoRapido = is_string($OpcionRango) && isset($RangosRapidos[$OpcionRango]) ? $OpcionRango : '';
 
     $NombreAlumno = SgceNormalizarMayusculas($_POST['NombreAlumno'] ?? '');
     $ProgramaId = (int)($_POST['ProgramaId'] ?? 0);
@@ -112,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'Turno' => $Turno,
                     'FechaInicio' => $FechaInicio,
                     'FechaFin' => $FechaFin,
+                    'RangoRapido' => $RangoRapido,
                 ]);
                 header('Location: ConsultaPadre.php?ConsultaToken=' . urlencode($ConsultaToken));
                 exit;
@@ -120,13 +130,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+if ($RangoRapido === null) {
+    $RangoRapido = array_search($FechaInicio, array_map(static fn(array $Rango) => $Rango['Inicio'], $RangosRapidos), true) ?: '';
+}
+if ($FechaFin !== $Hoy || ($RangosRapidos[$RangoRapido]['Inicio'] ?? '') !== $FechaInicio) {
+    $RangoRapido = '';
+}
+
 function HCP($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8'); }
 function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha)); }
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase($NombreEscuelaConsulta . ' | Consulta de asistencia y conducta', $Pdo, ['assets/css/consulta-publica-botones-metalicos.css']) ?>
+<?= SgceLayoutHeadBase($NombreEscuelaConsulta . ' | Consulta de asistencia y conducta', $Pdo, ['assets/css/consulta-publica-botones-metalicos.css', 'assets/css/sgce-reporting-ui.css']) ?>
 </head>
 <body class="ConsultaPublicaBody SgceConsultaAsistenciaPage">
 
@@ -243,10 +260,14 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         </div>
                     </div>
 
-                    <div class="ConsultaQuickRanges" aria-label="Rangos rápidos">
-                        <button type="button" data-range="hoy">Hoy</button>
-                        <button type="button" data-range="semana">Últimos 7 días</button>
-                        <button type="button" data-range="mes">Mes actual</button>
+                    <input type="hidden" name="RangoRapido" value="<?= HCP($RangoRapido) ?>">
+                    <div class="ConsultaQuickRanges" role="group" aria-label="Rangos rápidos">
+                        <?php foreach ($RangosRapidos as $Clave => $Rango): ?>
+                            <button type="button" data-range="<?= HCP($Clave) ?>" data-inicio="<?= HCP($Rango['Inicio']) ?>"
+                                    aria-pressed="<?= $RangoRapido === $Clave ? 'true' : 'false' ?>">
+                                <?= HCP($Rango['Etiqueta']) ?>
+                            </button>
+                        <?php endforeach; ?>
                     </div>
 
                     <button type="submit" id="BtnConsultaPublicaAsistenciaVerdeMetalico" class="BtnPrincipal BtnConsultaPublicaVerdeMetalico mt-4"><span class="SgceColorIcon" aria-hidden="true">📅</span>CONSULTAR ASISTENCIA Y CONDUCTA</button>
@@ -257,7 +278,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
         </div>
 
         <div>
-            <div class="ResultadoCard<?= $Resultado ? '' : ' ConsultaPublicResultEmpty' ?>"<?= $Resultado ? ' tabindex="0" role="region" aria-label="Resultados de la consulta"' : '' ?>>
+            <div class="ResultadoCard<?= $Resultado ? ' ConsultaAsistenciaResultado' : ' ConsultaPublicResultEmpty' ?>">
                 <?php if($Resultado): ?>
                     <?php
                     $ParametrosPagina = [
@@ -266,94 +287,110 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         'ConductaPagina' => $Resultado['Conducta']['Paginacion']['Actual'],
                     ];
                     ?>
-                    <div class="EstadoBox <?= HCP($Resultado['ClaseEstado']) ?> mb-4">
-                        <div class="EstadoIcon"><span class="SgceColorIcon" aria-hidden="true"><?= HCP($Resultado['IconoEmoji'] ?? '📋') ?></span></div>
-                        <h3 class="fw-bold mb-2"><?= HCP($Resultado['EstatusGeneral']) ?></h3>
-                        <p class="mb-0"><?= HCP($Resultado['Descripcion']) ?></p>
-                    </div>
-
-                    <div class="mb-4">
-                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2" aria-hidden="true"></i><?= HCP($Resultado['Alumno']) ?></h5>
-                        <div class="text-muted fw-semibold"><?= !empty($Resultado['Programa']) ? HCP($Resultado['Programa']) . ' · ' : '' ?><?= HCP($Resultado['Grado']) ?> "<?= HCP($Resultado['Grupo']) ?>" · <?= HCP($Resultado['Turno']) ?> · <?= HCP(FechaHumanaCP($Resultado['FechaInicio']) . ' al ' . FechaHumanaCP($Resultado['FechaFin'])) ?></div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Conteos']['A'] ?></div><div class="Texto">ASISTENCIAS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Conteos']['F'] ?></div><div class="Texto">FALTAS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Conteos']['R'] ?></div><div class="Texto">RETARDOS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Conteos']['J'] ?></div><div class="Texto">JUSTIFICANTES</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['RegistrosCapturados'] ?></div><div class="Texto">REGISTROS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['TotalMaterias'] ?></div><div class="Texto">MATERIAS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?></div><div class="Texto">REPORTES CONDUCTA</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)($Resultado['Conducta']['Graves'] ?? 0) ?></div><div class="Texto">REPORTES GRAVES</div></div></div>
-                    </div>
-
-                    <?php if($Resultado['SinCapturarHoy'] !== null): ?>
-                        <div class="AvisoPrivacidad mt-4"><strong>Pendientes de hoy:</strong> <?= (int)$Resultado['SinCapturarHoy'] ?> materia(s) sin pase de lista capturado.</div>
-                    <?php endif; ?>
-
-                    <?php
-                    $RutaExportacion = 'ExportarConsultaAsistencia.php';
-                    require dirname(__DIR__) . '/views/public/partials/exportar-consulta.php';
-                    ?>
-
-                    <div class="ConsultaDetalleTable mt-4" id="asistencias">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i>Detalle de asistencias</h4><span><?= $Resultado['Paginacion']['Total'] ?> registros</span></div>
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0">
-                                <thead><tr><th>Fecha</th><th>Materia</th><th>Docente</th><th>Estado</th></tr></thead>
-                                <tbody>
-                                    <?php foreach($Resultado['Detalle'] as $D): ?>
-                                        <tr>
-                                            <td><?= HCP($D['FechaTexto']) ?></td>
-                                            <td><?= HCP($D['MateriaNombre']) ?></td>
-                                            <td><?= HCP($D['Maestro']) ?></td>
-                                            <td><span class="ExpedienteEstadoBadge Estado<?= HCP($D['Estado']) ?>"><?= HCP(SgcePublicoTextoEstado($D['Estado'])) ?></span></td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    <?php if(empty($Resultado['Detalle'])): ?>
-                                        <tr><td colspan="4"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin registros capturados en el rango seleccionado.</span></div></td></tr>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                    <div class="ConsultaAsistenciaResumen">
+                        <div class="ConsultaAsistenciaCabecera">
+                            <div>
+                                <h2><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> <?= HCP($Resultado['Alumno']) ?></h2>
+                                <p><?= !empty($Resultado['Programa']) ? HCP($Resultado['Programa']) . ' · ' : '' ?><?= HCP($Resultado['Grado']) ?> "<?= HCP($Resultado['Grupo']) ?>" · <?= HCP($Resultado['Turno']) ?> · <?= HCP(FechaHumanaCP($Resultado['FechaInicio']) . ' al ' . FechaHumanaCP($Resultado['FechaFin'])) ?></p>
+                            </div>
+                            <?= SgceReporteBotones('asistencia-publica', ['ConsultaToken' => $ConsultaToken], Ruta: 'ExportarConsultaAsistencia.php') ?>
                         </div>
+
+                        <div class="EstadoBox ConsultaAsistenciaEstado <?= HCP($Resultado['ClaseEstado']) ?>">
+                            <i class="fa-solid <?= HCP($Resultado['IconoEstado']) ?>" aria-hidden="true"></i>
+                            <div>
+                                <h3><?= HCP($Resultado['EstatusGeneral']) ?></h3>
+                                <p><?= HCP($Resultado['Descripcion']) ?></p>
+                            </div>
+                        </div>
+
                         <?php
-                        $CampoPagina = 'AsistenciaPagina';
-                        $IdTabla = 'asistencias';
-                        $EtiquetaPaginador = 'Paginación de asistencias';
-                        $Pagina = $Resultado['Paginacion'];
-                        require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                        $Indicadores = [
+                            ['Asistencias', $Resultado['Conteos']['A'], 'fa-circle-check', 'verde'],
+                            ['Faltas', $Resultado['Conteos']['F'], 'fa-circle-xmark', 'rosa'],
+                            ['Retardos', $Resultado['Conteos']['R'], 'fa-clock', 'ambar'],
+                            ['Justificantes', $Resultado['Conteos']['J'], 'fa-file-circle-check', 'azul'],
+                            ['Registros', $Resultado['RegistrosCapturados'], 'fa-list-check', 'gris'],
+                            ['Materias', $Resultado['TotalMaterias'], 'fa-book-open', 'violeta'],
+                            ['Reportes de conducta', $Resultado['Conducta']['Total'], 'fa-clipboard-list', 'azul'],
+                            ['Reportes graves', $Resultado['Conducta']['Graves'], 'fa-triangle-exclamation', 'ambar'],
+                        ];
                         ?>
+                        <dl class="ConsultaAsistenciaIndicadores">
+                            <?php foreach ($Indicadores as [$Etiqueta, $Valor, $Icono, $Color]): ?>
+                                <div class="ConsultaIndicador">
+                                    <dt><i class="fa-solid <?= HCP($Icono) ?> ConsultaIndicadorIcono <?= HCP($Color) ?>" aria-hidden="true"></i><?= HCP($Etiqueta) ?></dt>
+                                    <dd><?= (int)$Valor ?></dd>
+                                </div>
+                            <?php endforeach; ?>
+                        </dl>
+
+                        <?php if ($Resultado['SinCapturarHoy'] > 0): ?>
+                            <p class="ConsultaAsistenciaPendientes"><i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                <strong>Pendientes de hoy:</strong> <?= (int)$Resultado['SinCapturarHoy'] ?> materia(s) sin pase de lista capturado.
+                            </p>
+                        <?php endif; ?>
                     </div>
 
-                    <div class="ConsultaDetalleTable mt-4" id="conducta">
-                        <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-compass" aria-hidden="true"></i>Conducta y disciplina</h4><span><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?> reportes visibles</span></div>
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0">
-                                <thead><tr><th>Fecha</th><th>Materia/Área</th><th>Tipo</th><th>Motivo</th><th>Estado</th></tr></thead>
-                                <tbody>
-                                    <?php foreach(($Resultado['Conducta']['Detalle'] ?? []) as $C): ?>
-                                        <tr>
-                                            <td><?= HCP($C['FechaTexto']) ?></td>
-                                            <td><?= HCP($C['MateriaNombre'] ?: $C['Origen']) ?></td>
-                                            <td><?= HCP(SgceConductaTextoTipo((string)$C['Tipo'])) ?> · <?= HCP(SgceConductaTextoSeveridad((string)$C['Severidad'])) ?></td>
-                                            <td><?= HCP($C['MotivoCorto']) ?><br><small class="text-muted"><?= HCP($C['AccionTomada'] ?? '') ?></small></td>
-                                            <td><?= HCP(SgceConductaTextoEstado((string)$C['Estado'])) ?></td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    <?php if(empty($Resultado['Conducta']['Detalle'])): ?>
-                                        <tr><td colspan="5"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin reportes de conducta visibles en el rango seleccionado.</span></div></td></tr>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                    <div class="ConsultaAsistenciaDetalle" tabindex="0" role="region" aria-label="Detalle de asistencias y conducta">
+                        <div class="ConsultaDetalleTable" id="asistencias">
+                            <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i>Detalle de asistencias</h4><span><?= $Resultado['Paginacion']['Total'] ?> registros</span></div>
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead><tr><th>Fecha</th><th>Materia</th><th>Docente</th><th>Estado</th></tr></thead>
+                                    <tbody>
+                                        <?php foreach($Resultado['Detalle'] as $D): ?>
+                                            <tr>
+                                                <td><?= HCP($D['FechaTexto']) ?></td>
+                                                <td><?= HCP($D['MateriaNombre']) ?></td>
+                                                <td><?= HCP($D['Maestro']) ?></td>
+                                                <td><span class="ExpedienteEstadoBadge Estado<?= HCP($D['Estado']) ?>"><?= HCP(SgcePublicoTextoEstado($D['Estado'])) ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                        <?php if(empty($Resultado['Detalle'])): ?>
+                                            <tr><td colspan="4"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin registros capturados en el rango seleccionado.</span></div></td></tr>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php
+                            $CampoPagina = 'AsistenciaPagina';
+                            $IdTabla = 'asistencias';
+                            $EtiquetaPaginador = 'Paginación de asistencias';
+                            $Pagina = $Resultado['Paginacion'];
+                            require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                            ?>
                         </div>
-                        <?php
-                        $CampoPagina = 'ConductaPagina';
-                        $IdTabla = 'conducta';
-                        $EtiquetaPaginador = 'Paginación de conducta';
-                        $Pagina = $Resultado['Conducta']['Paginacion'];
-                        require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
-                        ?>
+
+                        <div class="ConsultaDetalleTable" id="conducta">
+                            <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-compass" aria-hidden="true"></i>Conducta y disciplina</h4><span><?= (int)($Resultado['Conducta']['Total'] ?? 0) ?> reportes visibles</span></div>
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead><tr><th>Fecha</th><th>Materia/Área</th><th>Tipo</th><th>Motivo</th><th>Estado</th></tr></thead>
+                                    <tbody>
+                                        <?php foreach(($Resultado['Conducta']['Detalle'] ?? []) as $C): ?>
+                                            <tr>
+                                                <td><?= HCP($C['FechaTexto']) ?></td>
+                                                <td><?= HCP($C['MateriaNombre'] ?: $C['Origen']) ?></td>
+                                                <td><?= HCP(SgceConductaTextoTipo((string)$C['Tipo'])) ?> · <?= HCP(SgceConductaTextoSeveridad((string)$C['Severidad'])) ?></td>
+                                                <td><?= HCP($C['MotivoCorto']) ?><br><small class="text-muted"><?= HCP($C['AccionTomada'] ?? '') ?></small></td>
+                                                <td><?= HCP(SgceConductaTextoEstado((string)$C['Estado'])) ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                        <?php if(empty($Resultado['Conducta']['Detalle'])): ?>
+                                            <tr><td colspan="5"><div class="ExpedienteEmptyState"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Sin reportes de conducta visibles en el rango seleccionado.</span></div></td></tr>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php
+                            $CampoPagina = 'ConductaPagina';
+                            $IdTabla = 'conducta';
+                            $EtiquetaPaginador = 'Paginación de conducta';
+                            $Pagina = $Resultado['Conducta']['Paginacion'];
+                            require dirname(__DIR__) . '/views/public/partials/paginador-consulta.php';
+                            ?>
+                        </div>
                     </div>
                 <?php else: ?>
                     <div class="text-center ConsultaPublicEmptyState">
@@ -369,7 +406,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
 
 <?= SgceLayoutSharedJs(
     ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'],
-    false,
+    true,
     false,
     ['assets/js/shared/notifications.js', 'assets/js/shared/responsive-tables.js']
 ) ?>

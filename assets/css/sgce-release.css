@@ -4668,6 +4668,143 @@ html body.ConsultaPublicaBody .ConsultaFamiliasGrid .ConsultaPublicResultEmpty {
     .ConsultaFamiliasGrid .ConsultaPublicExportButton, .ConsultaPublicPager a { min-height: 44px; }
 }
 
+/* Resumen y detalle de asistencia para familias. */
+html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges button[aria-pressed="true"] {
+    background: #eaf2ff !important;
+    color: #1e40af !important;
+    border-color: #7da8ec !important;
+}
+html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges button[aria-pressed="true"]::before {
+    content: "✓";
+    margin-inline-end: .35em;
+}
+html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+.ConsultaAsistenciaResumen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding-bottom: 12px;
+    position: relative;
+    z-index: 3 !important;
+}
+.ConsultaAsistenciaCabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+.ConsultaAsistenciaCabecera h2 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 1.05rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+.ConsultaAsistenciaCabecera h2 i { color: #365a8c; }
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaCabecera p,
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaEstado p,
+html body.SgceConsultaAsistenciaPage p.ConsultaAsistenciaPendientes {
+    margin: 0;
+    color: #475569 !important;
+    font-size: .8rem;
+    font-weight: 400 !important;
+}
+.ConsultaAsistenciaEstado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    text-align: start;
+}
+.ConsultaAsistenciaEstado > i { font-size: 1.1rem; }
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaEstado h3 {
+    margin: 0 0 2px;
+    color: inherit !important;
+    font-size: .88rem;
+    font-weight: 750;
+}
+.ConsultaAsistenciaIndicadores {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.ConsultaIndicador {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-areas: "icono valor" "icono etiqueta";
+    align-content: center;
+    gap: 2px 8px;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+.ConsultaIndicador dt { grid-area: etiqueta; color: #475569; font-size: .75rem; font-weight: 600; line-height: 1.2; }
+.ConsultaIndicador dd { grid-area: valor; margin: 0; color: #0f172a; font-size: 1rem; font-weight: 750; line-height: 1; }
+.ConsultaIndicador .ConsultaIndicadorIcono {
+    position: absolute;
+    inset-inline-start: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    font-size: .78rem;
+}
+.ConsultaIndicadorIcono.verde { background: #dcfce7; color: #166534; }
+.ConsultaIndicadorIcono.rosa { background: #fff1f2; color: #9f1239; }
+.ConsultaIndicadorIcono.ambar { background: #fef3c7; color: #92400e; }
+.ConsultaIndicadorIcono.azul { background: #dbeafe; color: #1e40af; }
+.ConsultaIndicadorIcono.gris { background: #e2e8f0; color: #334155; }
+.ConsultaIndicadorIcono.violeta { background: #ede9fe; color: #5b21b6; }
+.ConsultaAsistenciaDetalle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px;
+    min-height: 0;
+}
+.ConsultaAsistenciaDetalle:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaDetalle .ConsultaDetalleHeader { padding: 8px 10px; }
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaDetalle .ConsultaDetalleHeader h4 { font-size: .85rem; gap: 8px !important; }
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaDetalle .ConsultaDetalleHeader h4 > i {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    border-radius: 6px !important;
+    background: #eaf2ff !important;
+    color: #1e40af !important;
+    box-shadow: none !important;
+    font-size: .85rem !important;
+}
+html body.SgceConsultaAsistenciaPage .ConsultaAsistenciaDetalle .ConsultaDetalleHeader > span {
+    background: #e2e8f0;
+    color: #334155;
+    border-radius: 6px;
+    font-weight: 600;
+}
+@media (min-width: 992px) {
+    html body.SgceConsultaAsistenciaPage .ConsultaFamiliasGrid .ResultadoCard.ConsultaAsistenciaResultado {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        overflow: hidden !important;
+    }
+    .ConsultaAsistenciaDetalle { overflow: auto; }
+}
+@media (max-width: 659px) {
+    .ConsultaAsistenciaIndicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Recuperación de contraseña */
 html body.SgceRecoveryPage main.container {
     max-width: 664px;

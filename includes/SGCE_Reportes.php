@@ -160,8 +160,9 @@ function SgceReportePosicional(PDO $Pdo, array $Usuario, string $Formato, string
     SgceReporteResponder($Pdo, $Usuario, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Orientacion, ColumnasFijas: $Fijas, Total: $Total);
 }
 
-function SgceReporteBotones(string $Entidad, array $Params = [], string $DynamicTable = ''): string {
-    $Base = ['Entidad' => $Entidad];
+function SgceReporteBotones(string $Entidad, array $Params = [], string $DynamicTable = '', string $Ruta = 'ExportarListado.php'): string {
+    $EsListado = $Ruta === 'ExportarListado.php';
+    $Base = $EsListado ? ['Entidad' => $Entidad] : [];
     $DynamicAttr = $DynamicTable !== ''
         ? ' data-sgce-report-dynamic="' . htmlspecialchars($DynamicTable, ENT_QUOTES, 'UTF-8') . '"'
         : '';
@@ -172,8 +173,8 @@ function SgceReporteBotones(string $Entidad, array $Params = [], string $Dynamic
     $Html .= '<ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown" aria-labelledby="' . $Id . '">';
     foreach ([['Excel','fa-file-excel','Excel (.xlsx)'],['Pdf','fa-file-pdf','PDF'],['Imprimir','fa-print','Imprimir']] as $Item) {
         [$Formato,$Icono,$Texto] = $Item;
-        $Url = 'ExportarListado.php?' . http_build_query(array_merge($Base, $Params, ['Formato'=>$Formato]));
-        $Target = $Formato === 'Imprimir' ? ' target="_blank" rel="noopener noreferrer"' : '';
+        $Url = $Ruta . '?' . http_build_query(array_merge($Base, $Params, ['Formato'=>$Formato]));
+        $Target = $Formato === 'Imprimir' || !$EsListado ? ' target="_blank" rel="noopener noreferrer"' : '';
         $Html .= '<li><a class="dropdown-item SgceReportExportOption SgceReportExport' . $Formato . '" href="'
               . htmlspecialchars($Url, ENT_QUOTES, 'UTF-8') . '" data-sgce-report-link="1" data-sgce-report-format="'
               . htmlspecialchars($Formato, ENT_QUOTES, 'UTF-8') . '"' . $DynamicAttr . $Target . '>'
