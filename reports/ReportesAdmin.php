@@ -101,7 +101,7 @@ function RptOpcionAlumno(array $Al): string {
     <h2 class="SgceReportSectionTitle">Carga académica y padrón</h2>
     <div class="SgceAcademicReportsGrid mb-4">
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-chalkboard-user me-2" aria-hidden="true"></i>Carga por docente</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">👩‍🏫</span>Carga por docente</h3>
             <p>Materias, grupos, turno y horas de un docente o de toda la plantilla.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="docente"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -117,7 +117,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-school me-2" aria-hidden="true"></i>Carga por grupo</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">🏫</span>Carga por grupo</h3>
             <p>Plan completo del grupo, incluyendo materias que todavía están sin docente.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="grupo"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -133,7 +133,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-clock me-2" aria-hidden="true"></i>Carga por turno</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">🌇</span>Carga por turno</h3>
             <p>Panorama completo por turno con docente, materia, grupo, horas y estado.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="turno"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -149,7 +149,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i>Vacantes</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">⚠️</span>Vacantes</h3>
             <p>Materias sin docente y total de horas pendientes, filtrables por turno.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="vacantes"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">
@@ -165,7 +165,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-list-ol me-2" aria-hidden="true"></i>Lista de alumnos por grupo</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">📝</span>Lista de alumnos por grupo</h3>
             <p>Padrón limpio de un grupo completo para impresión, PDF o Excel real.</p>
             <form action="ExportarListado.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Entidad" value="alumnos"><input type="hidden" name="CicloIdFiltro" value="<?= (int)$CicloReporteId ?>">
@@ -181,7 +181,7 @@ function RptOpcionAlumno(array $Al): string {
             </form>
         </section>
         <section class="SgceAcademicReportCard">
-            <h3><i class="fa-solid fa-chart-pie me-2" aria-hidden="true"></i>Cobertura académica</h3>
+            <h3><span class="SgceColorIcon" aria-hidden="true">📊</span>Cobertura académica</h3>
             <p>Materias y horas cubiertas/faltantes por grupo, con porcentaje de cobertura.</p>
             <form action="ExportarCargaAcademica.php" method="GET" target="_blank" rel="noopener noreferrer" class="SgceAcademicReportFilters">
                 <input type="hidden" name="Reporte" value="cobertura"><input type="hidden" name="CicloId" value="<?= (int)$CicloReporteId ?>">

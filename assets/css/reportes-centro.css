@@ -62,15 +62,16 @@ html body.SgceReportsPage .SgceAcademicReportCard h3 {
   color: color-mix(in srgb, var(--report-accent) 62%, #15243b);
 }
 
-html body.SgceReportsPage .SgceAcademicReportCard h3 > i {
+html body.SgceReportsPage .SgceAcademicReportCard h3 > .SgceColorIcon {
   display: grid;
-  flex: 0 0 30px;
-  height: 30px;
+  flex: 0 0 32px;
+  height: 32px;
   place-items: center;
-  margin: 0 !important;
+  margin: 0;
   border-radius: 8px;
-  color: inherit;
   background: var(--report-soft);
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
 html body.SgceReportsPage .SgceReportCardHead {
