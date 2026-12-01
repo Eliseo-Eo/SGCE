@@ -48,10 +48,6 @@
                         <span><strong>Recordatorios académicos</strong><small>Planeaciones y calificaciones, 7, 5, 3 y 0 días antes.</small></span>
                     </label>
                 </div>
-                <div class="SgceCronCorreoAcciones">
-                    <span class="SgceCronReminderSaveHint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> También se guardan con la configuración general.</span>
-                    <button class="SgceSemanticBtn SgceBtnUtility" form="SgceConfigMainForm" type="submit" name="AccionConfig" value="GuardarAutomatizacion" formnovalidate><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar controles</button>
-                </div>
             </div>
         </div>
 

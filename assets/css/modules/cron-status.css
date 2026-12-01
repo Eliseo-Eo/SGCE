@@ -28,10 +28,6 @@ html body.SgceConfigPage .SgceCronCorreoOpcion {
 .SgceCronCorreoOpcion small { color: #475569; font-size: .75rem; }
 .SgceCronCorreoOpcion:has(input:checked) { border-color: #a7d6c0; background: #f0fdf4; }
 .SgceCronCorreoOpcion:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
-.SgceCronCorreoAcciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; }
-.SgceCronCorreoAcciones button { min-height: 36px; }
 @media (max-width: 700px) {
   .SgceCronCorreoGrid { grid-template-columns: minmax(0, 1fr); }
-  .SgceCronCorreoAcciones { justify-content: stretch; }
-  .SgceCronCorreoAcciones button { width: 100%; min-height: 44px; }
 }
