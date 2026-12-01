@@ -1,0 +1,236 @@
+html body.SgceReportsPage {
+  --reporte-control-alto: 44px;
+  --reporte-control-fondo: #f4f7fb;
+  --reporte-control-borde: #cbd8e7;
+  --reporte-control-texto: #34485f;
+  --reporte-control-foco: #54759a;
+  --sgce-control-radio: 8px;
+  --sgce-control-fondo: var(--reporte-control-fondo);
+  --sgce-control-activo: var(--reporte-control-fondo);
+  --sgce-control-borde: var(--reporte-control-borde);
+  --sgce-control-texto: var(--reporte-control-texto);
+  --sgce-control-foco: var(--reporte-control-foco);
+}
+
+html body.SgceReportsPage :is(.SgceAcademicReportsGrid, .SgceReportCards) {
+  gap: 14px !important;
+  grid-auto-rows: auto !important;
+}
+
+html body.SgceReportsPage .SgceAcademicReportsGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+html body.SgceReportsPage :is(.SgceAcademicReportCard, .SgceReportCard),
+html body.SgceReportsPage :is(.SgceAcademicReportCard, .SgceReportCard):is(:hover, :focus-within) {
+  height: auto !important;
+  padding: 16px !important;
+  border: 1px solid #dce5ef !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 6px 18px rgb(15 23 42 / 5%) !important;
+  transform: none !important;
+}
+
+html body.SgceReportsPage .SgceAcademicReportCard,
+html body.SgceReportsPage .SgceAcademicReportCard:is(:hover, :focus-within) {
+  border-top: 3px solid color-mix(in srgb, var(--report-accent) 52%, #dce5ef) !important;
+}
+
+html body.SgceReportsPage .SgceAcademicReportCard h3,
+html body.SgceReportsPage .SgceAcademicReportCard p {
+  min-height: 0 !important;
+}
+
+html body.SgceReportsPage .SgceReportCardHead {
+  align-items: flex-start;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+}
+
+html body.SgceReportsPage .SgceReportIcon {
+  color: var(--SgceGuindaOscuro) !important;
+}
+
+html body.SgceReportsPage .SgceReportTwoCols {
+  gap: 8px;
+}
+
+html body.SgceReportsPage :is(.SgceReportCycleForm, .SgceAcademicReportFilters, .SgceReportForm)
+  :is(select.form-select:not(.SgceNativeSelectHidden), .SgceSearchableSelectWrap .SgceSearchableSelectButton, input[type="date"]):not(#_):not(#_):not(#_) {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: var(--reporte-control-alto) !important;
+  min-height: var(--reporte-control-alto) !important;
+  border: 1px solid var(--reporte-control-borde) !important;
+  border-radius: 8px !important;
+  background-color: var(--reporte-control-fondo) !important;
+  box-shadow: none !important;
+  color: var(--reporte-control-texto) !important;
+  padding-inline-start: 12px !important;
+  font-size: .8125rem !important;
+
+  &:hover:not(:disabled) {
+    border-color: #9fb2c9 !important;
+  }
+
+  &:is(:focus-visible, [aria-expanded="true"]) {
+    border-color: var(--reporte-control-foco) !important;
+    outline: 2px solid var(--reporte-control-foco) !important;
+    outline-offset: 1px !important;
+  }
+
+  &:disabled {
+    opacity: .65;
+  }
+}
+
+html body.SgceReportsPage .SgceSearchableSelectButton .SgceSearchableSelectText {
+  font-size: inherit !important;
+  font-weight: 650 !important;
+}
+
+html body.SgceReportsPage .SgceReportOutput {
+  gap: 8px;
+  padding-top: 12px;
+}
+
+html body.SgceReportsPage button.SgceReportBtn[data-formato-reporte]:not(#_):not(#_):not(#_) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  height: var(--reporte-control-alto) !important;
+  min-height: var(--reporte-control-alto) !important;
+  padding: 0 12px !important;
+  font-size: .8125rem !important;
+  font-weight: 750 !important;
+  text-transform: none !important;
+  background: var(--sgce-formato-fondo, #f5f3ff) !important;
+  border-color: var(--sgce-formato-borde, #ddd6fe) !important;
+  color: var(--sgce-formato-texto, #5b21b6) !important;
+
+  &:hover {
+    background: var(--sgce-formato-activo, #ede9fe) !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: 2px;
+  }
+}
+
+html body.SgceReportsPage :is([data-formato-reporte="pdf"], [data-sgce-option-value="pdf" i]) {
+  --sgce-formato-fondo: #fff4f5;
+  --sgce-formato-activo: #fce8eb;
+  --sgce-formato-borde: #efc9d1;
+  --sgce-formato-texto: #861539;
+  --reporte-formato-icono: "\f1c1";
+}
+
+html body.SgceReportsPage :is([data-formato-reporte="excel"], [data-sgce-option-value="excel" i]) {
+  --sgce-formato-fondo: #eef9f2;
+  --sgce-formato-activo: #e1f4e8;
+  --sgce-formato-borde: #bbe0ca;
+  --sgce-formato-texto: #166534;
+  --reporte-formato-icono: "\f1c3";
+}
+
+html body.SgceReportsPage :is([data-formato-reporte="imprimir"], [data-sgce-option-value="imprimir" i]) {
+  --sgce-formato-fondo: #f1f4f7;
+  --sgce-formato-activo: #e5ebf1;
+  --sgce-formato-borde: #cbd5e1;
+  --sgce-formato-texto: #344456;
+  --reporte-formato-icono: "\f02f";
+}
+
+html body.SgceReportsPage .SgceSearchableSelectPanel[data-sgce-select-palette="formato"]
+  .SgceSearchableSelectOption[data-sgce-option-value]:not(#_):not(#_):not(#_) {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+
+  &::before {
+    content: var(--reporte-formato-icono) / "";
+    width: 1em;
+    text-align: center;
+    font: var(--fa-font-solid);
+  }
+
+  & .SgceSearchableSelectCheck {
+    margin-inline-start: auto;
+  }
+
+  &:is(:hover, :focus-visible, .is-selected) {
+    background: var(--sgce-formato-fondo) !important;
+    border-color: var(--sgce-formato-borde) !important;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--reporte-control-foco) !important;
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 991px) {
+  html body.SgceReportsPage .SgceAcademicReportsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  html body.SgceReportsPage :is(.SgceAcademicReportsGrid, .SgceReportCards) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 768px) {
+    html body.SgceReportsPage .SgceAcademicReportCard {
+      display: grid !important;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    html body.SgceReportsPage .SgceReportCard {
+      display: grid !important;
+      grid-row: span 7;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    html body.SgceReportsPage .SgceReportCard form.SgceReportForm {
+      display: grid !important;
+      grid-row: 2 / span 6;
+      grid-template-rows: subgrid;
+      gap: 0 !important;
+    }
+
+    html body.SgceReportsPage .SgceReportForm > :is(.SgceFormField, .SgceReportTwoCols) {
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    /* Los tres últimos renglones comparten formato, nota y botón. */
+    html body.SgceReportsPage .SgceReportForm > .SgceReportOutput {
+      grid-row: 4 / span 3;
+      grid-template-rows: subgrid;
+      margin-top: 0;
+      row-gap: 0;
+    }
+
+    html body.SgceReportsPage .SgceReportForm .SgceReportHint {
+      grid-row: 2;
+      margin: 8px 0 0;
+    }
+
+    html body.SgceReportsPage .SgceReportForm .SgceReportBtn {
+      grid-row: 3;
+      margin-top: 8px !important;
+    }
+  }
+}

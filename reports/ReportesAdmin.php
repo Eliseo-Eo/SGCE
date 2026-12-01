@@ -73,6 +73,7 @@ function RptOpcionAlumno(array $Al): string {
 <html lang="es">
 <head>
 <?= SgceLayoutHeadBase('SGCE | Reportes', $Pdo, ['assets/css/components/searchable-selects.css', 'assets/css/reportes-botones-metalicos.css']) ?>
+<?= SgceLayoutCssTags(['assets/css/reportes-centro.css']) ?>
 </head>
 <body class="SgceReportsPage">
 <div class="SgcePageWrap SgceModuleWrap SgceAdminShell SgceReportsWrap">

@@ -1,17 +1,26 @@
 document.addEventListener('DOMContentLoaded', function () {
-    const IconosFormato = {
-        pdf: 'fa-file-pdf',
-        excel: 'fa-file-excel',
-        imprimir: 'fa-print'
+    const AccionesFormato = {
+        pdf: { icono: 'fa-file-pdf', texto: 'Descargar PDF' },
+        excel: { icono: 'fa-file-excel', texto: 'Descargar Excel' },
+        imprimir: { icono: 'fa-print', texto: 'Imprimir' }
     };
-    document.querySelectorAll('select[data-sgce-select-palette="formato"]').forEach(function (Select) {
-        const Boton = Select.form.querySelector('button.SgceReportBtn[type="submit"]');
-        if (!Boton) return;
-        const Icono = Boton.querySelector('i');
+
+    document.querySelectorAll('.SgceReportsPage select[data-sgce-select-palette="formato"]').forEach(function (Select) {
+        const Boton = Select.form?.querySelector('button.SgceReportBtn[type="submit"]');
+        const Icono = Boton?.querySelector('i');
+        const Etiqueta = Boton?.querySelector('span');
+        if (!Icono || !Etiqueta) return;
+
+        const TextoOriginal = Etiqueta.textContent;
+        const IconoOriginal = Icono.className;
         function ActualizarFormato() {
             const Formato = Select.value.toLowerCase();
-            if (Icono && IconosFormato[Formato]) Icono.className = 'fa-solid ' + IconosFormato[Formato];
+            const Accion = AccionesFormato[Formato];
+            Boton.dataset.formatoReporte = Formato;
+            Icono.className = Accion ? 'fa-solid ' + Accion.icono : IconoOriginal;
+            Etiqueta.textContent = Accion?.texto ?? TextoOriginal;
         }
+
         Select.addEventListener('change', ActualizarFormato);
         ActualizarFormato();
     });
