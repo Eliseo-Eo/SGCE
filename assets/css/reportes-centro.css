@@ -92,6 +92,10 @@ html body.SgceReportsPage :is(.SgceAcademicReportCard, .SgceReportCard):is(:hove
   transform: none !important;
 }
 
+html body.SgceReportsPage .SgceReportCards > .SgceReportCard {
+  padding-block: 12px !important;
+}
+
 html body.SgceReportsPage .SgceAcademicReportCard,
 html body.SgceReportsPage .SgceAcademicReportCard:is(:hover, :focus-within) {
   border-top: 3px solid color-mix(in srgb, var(--report-accent) 52%, #dce5ef) !important;
@@ -123,8 +127,8 @@ html body.SgceReportsPage .SgceAcademicReportCard h3 > .SgceColorIcon {
 
 html body.SgceReportsPage .SgceReportCardHead {
   align-items: flex-start;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
 }
 
 html body.SgceReportsPage .SgceReportCard.AccentBlue { --reporte-icono: #345ab0; }
@@ -198,6 +202,15 @@ html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectInput:
 html body.SgceReportsPage .SgceReportOutput {
   gap: 8px;
   padding-top: 12px;
+}
+
+html body.SgceReportsPage .SgceReportCard form.SgceReportForm {
+  gap: 8px !important;
+}
+
+html body.SgceReportsPage .SgceReportCard .SgceReportOutput {
+  gap: 6px;
+  padding-top: 8px;
 }
 
 html body.SgceReportsPage button.SgceReportBtn[data-formato-reporte]:not(#_):not(#_):not(#_) {
@@ -331,7 +344,7 @@ html body.SgceReportsPage .SgceSearchableSelectPanel[data-sgce-select-palette="f
     }
 
     html body.SgceReportsPage .SgceReportForm > :is(.SgceFormField, .SgceReportTwoCols) {
-      margin-bottom: 12px;
+      margin-bottom: 6px;
       min-width: 0;
     }
 
@@ -345,12 +358,12 @@ html body.SgceReportsPage .SgceSearchableSelectPanel[data-sgce-select-palette="f
 
     html body.SgceReportsPage .SgceReportForm .SgceReportHint {
       grid-row: 2;
-      margin: 8px 0 0;
+      margin: 4px 0 0;
     }
 
     html body.SgceReportsPage .SgceReportForm .SgceReportBtn {
       grid-row: 3;
-      margin-top: 8px !important;
+      margin-top: 4px !important;
     }
   }
 }
