@@ -1,0 +1,118 @@
+.SgceMigrationPage .SgceMigrationToneBlue {
+    --migracion-tinta: #294a78;
+    --migracion-fondo: #eef5ff;
+    --migracion-borde: #cddff7;
+    --migracion-icono: #deebff;
+}
+
+.SgceMigrationPage .SgceMigrationToneTeal {
+    --migracion-tinta: #1e6159;
+    --migracion-fondo: #edf8f5;
+    --migracion-borde: #c3e5dc;
+    --migracion-icono: #d9f2ea;
+}
+
+.SgceMigrationPage .SgceMigrationToneViolet {
+    --migracion-tinta: #63418b;
+    --migracion-fondo: #f6f1ff;
+    --migracion-borde: #e2d5f4;
+    --migracion-icono: #ece2fb;
+}
+
+.SgceMigrationPage .SgceMigrationToneAmber {
+    --migracion-tinta: #794a1f;
+    --migracion-fondo: #fff8e9;
+    --migracion-borde: #efdbb4;
+    --migracion-icono: #faedcc;
+}
+
+html body.SgceMigrationPage :is(.SgceMigrationSteps li, .SgceMigrationLinks .SgceQuickLink) {
+    gap: 10px;
+    border-color: var(--migracion-borde);
+    background: var(--migracion-fondo) !important;
+    color: var(--migracion-tinta) !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationSteps li {
+    min-height: 52px;
+    font-weight: 700;
+}
+
+html body.SgceMigrationPage .SgceMigrationLinks .SgceQuickLink:hover {
+    background: var(--migracion-icono) !important;
+    border-color: color-mix(in srgb, var(--migracion-borde) 72%, var(--migracion-tinta));
+}
+
+html body.SgceMigrationPage .SgceMigrationLinks .SgceQuickLink:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+html body.SgceMigrationPage .SgceMigrationPictogram {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--migracion-icono, #e8eff8);
+    font-size: 1rem;
+    line-height: 1;
+}
+
+html body.SgceMigrationPage .SgceMigrationHead > .SgceMigrationHeadIcon {
+    background: var(--migracion-icono) !important;
+    border-color: var(--migracion-borde) !important;
+    box-shadow: none !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationHead h2 {
+    color: var(--migracion-tinta) !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationOptions > div:first-child .SgceMigrationOption {
+    background: #f2f7fe !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationOptions > div:last-child .SgceMigrationOption {
+    background: #eff9f6 !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationOption h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--migracion-tinta) !important;
+}
+
+html body.SgceMigrationPage .SgceMigrationMetrics small {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 5px;
+}
+
+html body.SgceMigrationPage .SgceMigrationMetrics .SgceMigrationPictogram {
+    width: 27px;
+    height: 27px;
+    font-size: .875rem;
+}
+
+html body.SgceMigrationPage .SgceMigrationCard:not(.SgceMigrationDiagnostic) .SgceMigrationStatus.IsWaiting {
+    background: #fff8e9;
+    border-color: #efdbb4;
+    color: #794a1f;
+}
+
+html body.SgceMigrationPage .SgceMigrationSimulation .SgceMigrationPictogram {
+    width: 24px;
+    height: 24px;
+    margin-inline-end: 6px;
+    background: transparent;
+}
+
+html body.SgceMigrationPage .SgceMigrationLayout .SgceMigrationSimulation button[name="SimularMigracion"]:not(:disabled):not(#_):not(#_) {
+    background: #f6f1ff !important;
+    border-color: #d9c6ef !important;
+    color: #63418b !important;
+}

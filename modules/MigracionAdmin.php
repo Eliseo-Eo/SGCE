@@ -119,6 +119,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
 <html lang="es">
 <head>
 <?= SgceLayoutHeadBase('Migración de ciclo escolar | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css', 'assets/css/migracion-botones-metalicos.css']) ?>
+<?= SgceLayoutCssTags(['assets/css/modules/migracion-admin.css']) ?>
 </head>
 <body class="SgceMigrationPage">
 <div class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4">
@@ -144,20 +145,20 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
         <?php endif; ?>
 
         <ol class="SgceMigrationSteps" role="list" aria-label="Pasos de migración">
-            <li><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Elegir ciclo</li>
-            <li><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Revisar diagnóstico</li>
-            <li><i class="fa-solid fa-vial" aria-hidden="true"></i> Simular</li>
-            <li><i class="fa-solid fa-arrow-right-arrow-left" aria-hidden="true"></i> Migrar</li>
+            <li class="SgceMigrationToneBlue"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🗓️</span><span>Elegir ciclo</span></li>
+            <li class="SgceMigrationToneTeal"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📋</span><span>Revisar diagnóstico</span></li>
+            <li class="SgceMigrationToneViolet"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🧪</span><span>Simular</span></li>
+            <li class="SgceMigrationToneAmber"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📦</span><span>Migrar</span></li>
         </ol>
         <div class="row g-3 mb-4 SgceMigrationLinks">
-            <?php if (SgcePuedeRespaldos($UserSession)): ?><div class="col-md-4"><a class="SgceQuickLink" href="RestaurarBD.php"><i class="fa-solid fa-database" aria-hidden="true"></i><span>Crear respaldo / restaurar</span></a></div><?php endif; ?>
-            <div class="col-md-4"><a class="SgceQuickLink" href="PeriodosAdmin.php"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Revisar ciclos y periodos</span></a></div>
-            <div class="col-md-4"><a class="SgceQuickLink" href="ConfiguracionAdmin.php"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Revisar configuración académica</span></a></div>
+            <?php if (SgcePuedeRespaldos($UserSession)): ?><div class="col-md-4"><a class="SgceQuickLink SgceMigrationToneTeal" href="RestaurarBD.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">💾</span><span>Crear respaldo / restaurar</span></a></div><?php endif; ?>
+            <div class="col-md-4"><a class="SgceQuickLink SgceMigrationToneBlue" href="PeriodosAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📅</span><span>Revisar ciclos y periodos</span></a></div>
+            <div class="col-md-4"><a class="SgceQuickLink SgceMigrationToneAmber" href="ConfiguracionAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🛠️</span><span>Revisar configuración académica</span></a></div>
         </div>
 
-        <section class="SgceMigrationCard SgceMigrationDiagnostic mb-4">
+        <section class="SgceMigrationCard SgceMigrationDiagnostic SgceMigrationToneBlue mb-4">
             <div class="SgceMigrationHead">
-                <span><span class="SgceColorIcon" aria-hidden="true">🧪</span></span>
+                <span class="SgceMigrationHeadIcon"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🔎</span></span>
                 <div>
                     <h2>Diagnóstico previo obligatorio</h2>
                     <p>Antes de migrar se revisan ciclos, periodos, alumnos inscritos, grupos, materias por grupo, kardex, respaldo automático, doble migración y conflictos.</p>
@@ -166,16 +167,16 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
             <?php if (is_array($DiagnosticoVista)): ?>
                 <div class="SgceMigrationStatus <?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'IsReady' : 'IsBlocked' ?>"><i class="fa-solid <?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'fa-circle-check' : 'fa-circle-exclamation' ?>" aria-hidden="true"></i><?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'Diagnóstico listo para migrar' : 'Hay problemas por resolver antes de migrar' ?></div>
                 <div class="row g-3 mb-3 SgceMigrationMetrics">
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Ciclo origen</small><div class="fw-bold"><?= HMigracion($DiagnosticoVista['Origen']['Nombre'] ?? 'SIN ORIGEN') ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Destino activo</small><div class="fw-bold text-danger"><?= HMigracion($DiagnosticoVista['Destino']['Nombre'] ?? 'SIN DESTINO') ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Alumnos inscritos</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosInscritos'] ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Periodos destino</small><div class="fw-bold <?= (int)$DiagnosticoVista['PeriodosDestino'] > 0 ? 'text-success' : 'text-danger' ?>"><?= (int)$DiagnosticoVista['PeriodosDestino'] ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Grupos origen</small><div class="fw-bold"><?= (int)$DiagnosticoVista['GruposOrigen'] ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Grupos a preparar</small><div class="fw-bold"><?= (int)($DiagnosticoVista['GruposDestinoPreparar'] ?? $DiagnosticoVista['GruposOrigen']) ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Materias a copiar</small><div class="fw-bold <?= (int)($DiagnosticoVista['MateriasDestinoCopiables'] ?? 0) > 0 ? 'text-success' : 'text-warning' ?>"><?= (int)($DiagnosticoVista['MateriasDestinoCopiables'] ?? 0) ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Se promoverían</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosAPromover'] ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Egresarían</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosAEgresar'] ?></div></div></div>
-                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted">Estado</small><div class="fw-bold <?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'text-success' : 'text-danger' ?>"><?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'LISTO' : 'BLOQUEADO' ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🗓️</span>Ciclo origen</small><div class="fw-bold"><?= HMigracion($DiagnosticoVista['Origen']['Nombre'] ?? 'SIN ORIGEN') ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📍</span>Destino activo</small><div class="fw-bold text-danger"><?= HMigracion($DiagnosticoVista['Destino']['Nombre'] ?? 'SIN DESTINO') ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🎒</span>Alumnos inscritos</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosInscritos'] ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📅</span>Periodos destino</small><div class="fw-bold <?= (int)$DiagnosticoVista['PeriodosDestino'] > 0 ? 'text-success' : 'text-danger' ?>"><?= (int)$DiagnosticoVista['PeriodosDestino'] ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🏫</span>Grupos origen</small><div class="fw-bold"><?= (int)$DiagnosticoVista['GruposOrigen'] ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🗂️</span>Grupos a preparar</small><div class="fw-bold"><?= (int)($DiagnosticoVista['GruposDestinoPreparar'] ?? $DiagnosticoVista['GruposOrigen']) ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📚</span>Materias a copiar</small><div class="fw-bold <?= (int)($DiagnosticoVista['MateriasDestinoCopiables'] ?? 0) > 0 ? 'text-success' : 'text-warning' ?>"><?= (int)($DiagnosticoVista['MateriasDestinoCopiables'] ?? 0) ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📈</span>Se promoverían</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosAPromover'] ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🎓</span>Egresarían</small><div class="fw-bold"><?= (int)$DiagnosticoVista['AlumnosAEgresar'] ?></div></div></div>
+                    <div class="col-md-3"><div class="p-3 rounded-4 border bg-light h-100"><small class="fw-bold text-muted"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📋</span>Estado</small><div class="fw-bold <?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'text-success' : 'text-danger' ?>"><?= !empty($DiagnosticoVista['PuedeMigrar']) ? 'LISTO' : 'BLOQUEADO' ?></div></div></div>
                 </div>
                 <?php if (!empty($DiagnosticoVista['Errores'])): ?>
                     <div class="alert alert-danger rounded-4"><strong>No se puede migrar todavía:</strong><ul class="mb-0 mt-2"><?php foreach($DiagnosticoVista['Errores'] as $Error): ?><li><?= HMigracion($Error) ?></li><?php endforeach; ?></ul></div>
@@ -196,9 +197,9 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
             <?php endif; ?>
         </section>
 
-        <section class="SgceMigrationCard">
+        <section class="SgceMigrationCard SgceMigrationToneTeal">
             <div class="SgceMigrationHead">
-                <span><span class="SgceColorIcon" aria-hidden="true">🔐</span></span>
+                <span class="SgceMigrationHeadIcon"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🎓</span></span>
                 <div>
                     <h2>Cierre y promoción académica</h2>
                     <p>Solo permite migrar desde ciclos inactivos hacia el ciclo activo. El sistema prepara el ciclo nuevo completo: grupos vacíos de nuevo ingreso, grupos promovidos, materias por grupo y, opcionalmente, asignaciones/docentes.</p>
@@ -225,7 +226,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                 <?= CampoCsrf() ?>
                 <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
                 <input type="hidden" name="GrupoOrigenId" value="0">
-                <button class="btn btn-outline-primary rounded-pill fw-bold px-4" type="submit" name="SimularMigracion" value="1" <?= empty($CicloOrigenMigracionId) ? 'disabled' : '' ?>><i class="fa-solid fa-vial me-2" aria-hidden="true"></i>Simular migración del ciclo</button><small>Revisa una estimación antes de ejecutar cambios.</small>
+                <button class="btn btn-outline-primary rounded-pill fw-bold px-4" type="submit" name="SimularMigracion" value="1" <?= empty($CicloOrigenMigracionId) ? 'disabled' : '' ?>><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🧪</span><span>Simular migración del ciclo</span></button><small>Revisa una estimación antes de ejecutar cambios.</small>
             </form>
 
             <?php if (empty($CicloOrigenMigracionId) || empty($GruposMigracion) || empty($CicloActivo['Id']) || !$CicloPuedeMigrar): ?><div class="SgceMigrationStatus IsWaiting"><i class="fa-solid fa-lock" aria-hidden="true"></i>La migración se habilita cuando exista un ciclo origen con grupos, un ciclo destino activo y un diagnóstico sin bloqueos.</div><?php endif; ?>
@@ -235,7 +236,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <?= CampoCsrf() ?>
                         <input type="hidden" name="MigrarGrupoAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
-                        <h3><i class="fa-solid fa-users-viewfinder me-2" aria-hidden="true"></i>Migrar un grupo</h3>
+                        <h3 class="SgceMigrationToneBlue"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">👩‍🏫</span><span>Migrar un grupo</span></h3>
                         <p class="text-muted small fw-semibold">Ejemplo: 1A pasa a 2A, 2A pasa a 3A o la última etapa queda egresada según la estructura configurada.</p>
                         <div class="SgceMigrationControlBlock">
                             <label class="SgceFieldLabel">Grupo origen</label>
@@ -272,7 +273,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <?= CampoCsrf() ?>
                         <input type="hidden" name="MigrarCicloAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
-                        <h3><i class="fa-solid fa-school-circle-check me-2" aria-hidden="true"></i>Migrar ciclo completo</h3>
+                        <h3 class="SgceMigrationToneTeal"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🏫</span><span>Migrar ciclo completo</span></h3>
                         <p class="text-muted small fw-semibold">Procesa todos los grupos del ciclo origen seleccionado. Crea en el ciclo nuevo todos los grupos equivalentes; los de nuevo ingreso quedan vacíos, se promueven las etapas intermedias y la etapa terminal egresa.</p>
                         <div class="SgceMigrationControlBlock SgceMigrationDestinationBlock"><span class="SgceBadgeDestino">Destino activo: <?= HMigracion($CicloActivo['Nombre'] ?? 'SIN CICLO ACTIVO') ?></span></div>
                         <label class="SgceMigrationToggle mb-3" for="CopiarAsignacionesCiclo">
