@@ -5321,21 +5321,10 @@ html body.ConsultaPublicaBody :is(.SgceBtnVolverInicio, .BtnConsultaPublicaVerde
 html body.SgceReportsPage .SgceAcademicReportCard .SgceReportFormatField { gap: 6px; }
 html body.SgceReportsPage .SgceAcademicReportFilters { gap: 9px !important; }
 html body.SgceReportsPage .SgceReportCard form.SgceReportForm { gap: 12px !important; }
-@supports (grid-template-rows: subgrid) {
-  @media (min-width: 576px) {
-    html body.SgceReportsPage .SgceAcademicReportCard {
-      display: grid !important;
-      grid-row: span 3;
-      grid-template-rows: subgrid;
-      row-gap: 0;
-    }
-  }
-}
-@supports not (grid-template-rows: subgrid) {
-  @media (min-width: 1200px) {
-    html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 2.6em; }
-    html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 2.8em !important; }
-  }
+/* Dos líneas para títulos y descripciones en la fila de seis tarjetas. */
+@media (min-width: 1200px) {
+  html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 2.6em; }
+  html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 2.8em !important; }
 }
 html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectInput { margin-bottom: 8px; }
 html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectList {
