@@ -6,7 +6,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
             <?php
                 $DashboardFechaHoy = date('d/m/Y');
                 $DashboardCicloNombre = trim((string)($CicloActivo['Nombre'] ?? 'CICLO NO CONFIGURADO'));
-                $DashboardEstadoTexto = 'Sin pases de lista hoy';
+                $DashboardEstadoTexto = 'Sin pases de lista hasta ahora';
                 $DashboardEstadoClase = 'StatusNeutral';
                 if ((int)$AsistenciasHoy > 0 && (int)$FaltasHoy > 0) {
                     $DashboardEstadoTexto = 'Actividad con incidencias';
@@ -154,7 +154,6 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <article class="DashboardKpiCard DashboardDateCard">
                             <div class="DashboardKpiIcon"><span class="SgceColorIcon" aria-hidden="true">📅</span></div>
                             <div class="DashboardKpiValue"><?= htmlspecialchars($DashboardFechaHoy, ENT_QUOTES, 'UTF-8') ?></div>
-                            <div class="DashboardKpiLabel">Estado del día</div>
                             <div class="DashboardKpiHint DashboardDateStatus <?= htmlspecialchars($DashboardEstadoClase, ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars($DashboardEstadoTexto, ENT_QUOTES, 'UTF-8') ?>
                             </div>

@@ -2783,6 +2783,26 @@ html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPa
 html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel, .DashboardRiskPro)::before {
   border-radius: inherit;
 }
+html body .SgceModuleWrap #inicio :is(.DashboardCycleBadge, .DashboardRiskCount) {
+  min-height: 26px;
+  padding: 4px 8px;
+  border: 1px solid var(--inicio-etiqueta-borde) !important;
+  border-radius: 6px;
+  background: var(--inicio-etiqueta-fondo) !important;
+  color: var(--inicio-etiqueta-texto) !important;
+  box-shadow: none;
+  text-transform: none;
+}
+html body .SgceModuleWrap #inicio .DashboardCycleBadge {
+  --inicio-etiqueta-borde: #bfdbfe;
+  --inicio-etiqueta-fondo: #eff6ff;
+  --inicio-etiqueta-texto: #1e40af;
+}
+html body .SgceModuleWrap #inicio .DashboardRiskCount {
+  --inicio-etiqueta-borde: #99f6e4;
+  --inicio-etiqueta-fondo: #f0fdfa;
+  --inicio-etiqueta-texto: #115e59;
+}
 html body .SgceModuleWrap #inicio .DashboardModuleGridPro {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2877,12 +2897,14 @@ html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard {
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard .DashboardKpiValue {
   font-size: 15px !important;
   font-variant-numeric: tabular-nums;
-  color: var(--SgceGuindaOscuro) !important;
+  color: #4c1d95 !important;
 }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard .DashboardDateStatus {
-  color: var(--SgceGuindaOscuro);
+  color: #475569;
   overflow-wrap: anywhere;
 }
+html body .SgceModuleWrap #inicio .DashboardDateCard .DashboardDateStatus.StatusOk { color: #166534; }
+html body .SgceModuleWrap #inicio .DashboardDateCard .DashboardDateStatus.StatusWarning { color: #92400e; }
 html body .SgceModuleWrap #inicio .DashboardRiskTableWrap { overflow-x: auto !important; border-color: #e2e8f0; border-radius: 12px; }
 html body .SgceModuleWrap #inicio .DashboardRiskTable { min-width: 850px; }
 html body .SgceModuleWrap #inicio .DashboardRiskTable :is(th, td) { padding: 10px 9px; vertical-align: middle; }
