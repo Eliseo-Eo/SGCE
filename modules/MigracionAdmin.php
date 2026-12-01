@@ -144,19 +144,21 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
             </div>
         <?php endif; ?>
 
-        <ol class="SgceMigrationSteps" role="list" aria-label="Pasos de migración">
-            <li class="SgceMigrationToneBlue"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🗓️</span><span>Elegir ciclo</span></li>
-            <li class="SgceMigrationToneViolet"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🧪</span><span>Revisar diagnóstico y simular</span></li>
-            <li class="SgceMigrationToneAmber"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📦</span><span>Migrar</span></li>
+        <h2 id="pasos-migracion" class="SgceMigrationToolsHeading">Pasos de migración</h2>
+        <ol class="SgceMigrationSteps" role="list" aria-labelledby="pasos-migracion">
+            <li class="SgceMigrationToneBlue"><span class="SgceMigrationStepNumber" aria-hidden="true">1</span><span>Elegir ciclo</span></li>
+            <li class="SgceMigrationToneViolet"><span class="SgceMigrationStepNumber" aria-hidden="true">2</span><span>Revisar diagnóstico y simular</span></li>
+            <li class="SgceMigrationToneAmber"><span class="SgceMigrationStepNumber" aria-hidden="true">3</span><span>Migrar</span></li>
         </ol>
-        <nav class="SgceMigrationLinks" aria-label="Accesos de migración">
+        <h2 id="accesos-migracion" class="SgceMigrationToolsHeading">Accesos rápidos</h2>
+        <nav class="SgceMigrationLinks" aria-labelledby="accesos-migracion">
             <?php if (SgcePuedeRespaldos($UserSession)): ?>
-                <a class="SgceQuickLink SgceMigrationToneTeal" href="RestaurarBD.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">💾</span><span>Crear respaldo / restaurar</span></a>
+                <a class="SgceQuickLink SgceMigrationToneTeal" href="RestaurarBD.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">💾</span><span>Crear respaldo / restaurar</span><span class="SgceMigrationLinkArrow" aria-hidden="true">→</span></a>
             <?php else: ?>
-                <a class="SgceQuickLink SgceMigrationToneTeal" href="#diagnostico-migracion"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🔎</span><span>Ver diagnóstico</span></a>
+                <a class="SgceQuickLink SgceMigrationToneTeal" href="#diagnostico-migracion"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🔎</span><span>Ver diagnóstico</span><span class="SgceMigrationLinkArrow" aria-hidden="true">→</span></a>
             <?php endif; ?>
-            <a class="SgceQuickLink SgceMigrationToneCyan" href="PeriodosAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📅</span><span>Revisar ciclos y periodos</span></a>
-            <a class="SgceQuickLink SgceMigrationToneRose" href="ConfiguracionAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🛠️</span><span>Revisar configuración académica</span></a>
+            <a class="SgceQuickLink SgceMigrationToneCyan" href="PeriodosAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">📅</span><span>Revisar ciclos y periodos</span><span class="SgceMigrationLinkArrow" aria-hidden="true">→</span></a>
+            <a class="SgceQuickLink SgceMigrationToneRose" href="ConfiguracionAdmin.php"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🛠️</span><span>Revisar configuración académica</span><span class="SgceMigrationLinkArrow" aria-hidden="true">→</span></a>
         </nav>
 
         <section id="diagnostico-migracion" class="SgceMigrationCard SgceMigrationDiagnostic SgceMigrationToneBlue mb-4">

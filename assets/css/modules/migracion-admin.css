@@ -46,9 +46,55 @@ html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
     gap: 10px;
 }
 
+.SgceMigrationPage .SgceMigrationToolsHeading {
+    margin: 0 0 8px;
+    color: #334155;
+    font-size: .875rem;
+    font-weight: 800;
+}
+
+html body.SgceMigrationPage .SgceMigrationSteps { margin-bottom: 16px; }
+
+html body.SgceMigrationPage .SgceMigrationSteps > li {
+    gap: 10px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #334155;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.SgceMigrationPage .SgceMigrationStepNumber {
+    display: grid;
+    flex: 0 0 30px;
+    place-items: center;
+    height: 30px;
+    border: 1px solid var(--migracion-borde);
+    border-radius: 50%;
+    background: var(--migracion-icono);
+    color: var(--migracion-tinta);
+    font-size: .8125rem;
+}
+
+@media (min-width: 768px) {
+    .SgceMigrationPage .SgceMigrationSteps > li:not(:last-child)::after {
+        content: "";
+        flex: 1 0 12px;
+        border-top: 1px solid #b9c8da;
+    }
+}
+
 html body.SgceMigrationPage .SgceMigrationLinks { margin-bottom: 24px; }
 
-html body.SgceMigrationPage :is(.SgceMigrationSteps li, .SgceMigrationLinks .SgceQuickLink) {
+.SgceMigrationPage .SgceMigrationLinkArrow {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+html body.SgceMigrationPage .SgceMigrationLinks .SgceQuickLink {
     display: flex;
     align-items: center;
     gap: 10px;
