@@ -1,4 +1,4 @@
-/* Las animaciones y el desplazamiento suave quedan reservados para el inicio de sesión. */
+/* El login conserva sus efectos y las modales conservan su transición de apertura y cierre. */
 @layer sgce-movimiento {
     html:has(> body:not(.SgceLoginPage)) {
         scroll-behavior: auto !important;
@@ -11,9 +11,23 @@
     body:not(.SgceLoginPage) *::before,
     body:not(.SgceLoginPage) *::after {
         animation: none !important;
-        transition: none !important;
         scroll-behavior: auto !important;
         will-change: auto !important;
+    }
+
+    body:not(.SgceLoginPage),
+    body:not(.SgceLoginPage) *:not(.modal.fade, .modal.fade > .modal-dialog, .modal-backdrop.fade),
+    body:not(.SgceLoginPage)::before,
+    body:not(.SgceLoginPage)::after,
+    body:not(.SgceLoginPage) *::before,
+    body:not(.SgceLoginPage) *::after {
+        transition: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        body:not(.SgceLoginPage) :is(.modal.fade, .modal.fade > .modal-dialog, .modal-backdrop.fade) {
+            transition: none !important;
+        }
     }
 
     body:not(.SgceLoginPage) *::backdrop {
