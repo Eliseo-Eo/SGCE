@@ -3096,35 +3096,70 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableEx
 }
 
 
-/* La tarjeta de Expedientes mantiene la altura administrativa en ambos estados. */
+/* Expedientes: las filas se desplazan dentro de la tabla y el paginador queda al pie. */
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCard {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesTableWrap {
+  flex: 0 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-x: auto !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableExpedientes {
+  margin-bottom: 0 !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesPager {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 10px 0 4px;
+  margin: 0 !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesPager:empty { display: none !important; }
+.ExpedientesPagerInfo { text-align: center; font-size: .8125rem; color: #475569; }
+html body #expedientes .ExpedientesPager .SgcePagerServer { margin: 0 !important; padding: 3px !important; }
+html body #expedientes .ExpedientesTableWrap:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
 @media (min-width: 993px) {
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCard {
-    min-height: var(--sgce-table-min-height) !important;
-    height: var(--sgce-table-min-height) !important;
-    box-sizing: border-box !important;
+    box-sizing: border-box;
+    height: clamp(560px, calc(100vh - 13rem), 760px) !important;
+    height: clamp(560px, calc(100dvh - 13rem), 760px) !important;
   }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCardBody {
-    flex: 1 1 auto !important;
+    flex: 1 1 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCardBody > :is(.ExpedientesTop, .ExpedientesFilterForm, .ExpedientesTools, .ExpedientesPager) {
+    flex: 0 0 auto !important;
+  }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCardBody > :is(.ExpedientesTableWrap, .ExpedientesEmptyState) {
+    flex: 1 1 0 !important;
     min-height: 0 !important;
-    height: auto !important;
   }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesTableWrap {
-    min-height: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    flex: 1 1 auto !important;
-    overflow-x: auto !important;
     overflow-y: auto !important;
   }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCardBody > :is(.ExpedientesTop, .ExpedientesFilterForm, .ExpedientesTools, .ExpedientesEmptyState) {
-    flex-shrink: 0 !important;
-  }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesPager {
-    flex: 0 0 auto;
-    margin-top: auto;
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableExpedientes thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 }
-
+@media (max-width: 767px) {
+  html body #expedientes .ExpedientesPager .page-item:not(.active):not(:has(.page-link:is(
+    [aria-label="Página anterior"], [aria-label="Página siguiente"]
+  ))) { display: none; }
+}
 
 /* Expediente individual: acciones planas y asistencia paginada. */
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoContentGrid { align-items: start !important; }

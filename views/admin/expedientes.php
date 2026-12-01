@@ -79,7 +79,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             </form>
                         </div>
 
-                        <div class="table-responsive ExpedientesTableWrap">
+                        <div class="table-responsive ExpedientesTableWrap" tabindex="0" role="region" aria-label="Tabla de expedientes">
                             <table class="table table-hover align-middle" id="TableExpedientes" data-sgce-server-paged="1">
                                 <thead>
                                     <tr>

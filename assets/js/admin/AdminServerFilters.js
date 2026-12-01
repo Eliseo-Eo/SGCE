@@ -152,6 +152,10 @@ document.addEventListener('DOMContentLoaded', function(){
             if (Pager) Pager.innerHTML = Json.pager || '';
             if (Count && Json.count) Count.outerHTML = Json.count;
             if (Modals && typeof Json.modals === 'string') Modals.innerHTML = Json.modals;
+            if (Tab === 'expedientes' && Tbody) {
+                const TablaDesplazable = Tbody.closest('.ExpedientesTableWrap');
+                if (TablaDesplazable) TablaDesplazable.scrollTop = 0;
+            }
 
             history.replaceState({}, '', Json.url || AdminUrl.toString());
             SgceReiniciarComponentesParciales(RegionActual);
