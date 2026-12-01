@@ -240,7 +240,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <tr>
                                         <td class="fw-bold"><?= htmlspecialchars($R['NombreCompleto']) ?></td>
                                         <td><?= htmlspecialchars($R['Grado'].' '.$R['Grupo']) ?></td>
-                                        <td><span class="badge DashboardRiskTag <?= $ClaseTurno ?>"><?= htmlspecialchars($R['Turno']) ?></span></td>
+                                        <td><span class="badge DashboardRiskTag DashboardRiskTag--turno <?= $ClaseTurno ?>"><?= htmlspecialchars($R['Turno']) ?></span></td>
                                         <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClasePromedio ?>"><?= $PromedioRiesgo !== null ? htmlspecialchars($PromedioRiesgo) : 'S/C' ?></span></td>
                                         <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClaseFaltas ?>"><?= $FaltasRiesgo ?></span></td>
                                         <td><span class="badge DashboardRiskTag DashboardRiskTag--numero <?= $ClaseRetardos ?>"><?= $RetardosRiesgo ?></span></td>

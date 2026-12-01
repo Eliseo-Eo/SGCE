@@ -2944,6 +2944,12 @@ html body .SgceModuleWrap #inicio .DashboardRiskTable td .DashboardRiskTag {
   white-space: normal;
   line-height: 1.25;
 }
+html body .SgceModuleWrap #inicio .DashboardRiskTable .DashboardRiskTag--turno {
+  box-sizing: border-box;
+  inline-size: 5.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 html body .SgceModuleWrap #inicio .DashboardRiskTag--numero {
   min-width: 37px;
   font-variant-numeric: tabular-nums;
