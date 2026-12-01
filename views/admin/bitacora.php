@@ -20,14 +20,14 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <input type="text" id="SearchBitacora" name="BuscarBitacora" value="<?= htmlspecialchars((string)($FiltroBitacora['buscar'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="Buscar movimiento..." aria-label="Buscar movimiento">
                                     </div>
 
-                                    <select name="AccionFiltro" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar acción..." aria-label="Filtrar bitácora por acción">
+                                    <select name="AccionFiltro" data-sgce-select-palette="neutral" data-sgce-search-panel-width="264" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar acción..." aria-label="Filtrar bitácora por acción">
                                         <option value="">Acción</option>
                                         <?php foreach($BitacoraAccionesFiltro as $AccionFiltroItem): ?>
                                             <option value="<?= htmlspecialchars($AccionFiltroItem, ENT_QUOTES, 'UTF-8') ?>"<?= $SgceSelected($FiltroBitacora['accion'] ?? '', $AccionFiltroItem) ?>><?= htmlspecialchars($AccionFiltroItem, ENT_QUOTES, 'UTF-8') ?></option>
                                         <?php endforeach; ?>
                                     </select>
 
-                                    <select name="UsuarioIdFiltro" data-sgce-remote-options="bitacora-usuarios" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect SgceBitacoraSelectUsuario" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar nombre de usuario..." aria-label="Filtrar bitácora por usuario">
+                                    <select name="UsuarioIdFiltro" data-sgce-select-palette="neutral" data-sgce-search-panel-width="300" data-sgce-remote-options="bitacora-usuarios" class="form-select form-select-sm SgceQuickFilter SgceBitacoraSelect SgceBitacoraSelectUsuario" data-sgce-searchable-select="1" data-sgce-searchable-fixed="1" data-sgce-search-placeholder="Buscar nombre de usuario..." aria-label="Filtrar bitácora por usuario">
                                         <option value="">Usuario</option>
                                         <?php foreach($BitacoraUsuariosFiltro as $UsuarioFiltroItem): ?>
                                             <option value="<?= (int)$UsuarioFiltroItem['Id'] ?>"<?= $SgceSelected($FiltroBitacora['usuario_id'] ?? '', (int)$UsuarioFiltroItem['Id']) ?>><?= htmlspecialchars($UsuarioFiltroItem['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?></option>
@@ -56,9 +56,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         ]) ?>
                                     </div>
 
-                                    <div class="SgceCountPill SgceBitacoraCount" aria-live="polite">
-                                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span><?= (int)$TotalBitacoraTabla ?> registros</span>
-                                    </div>
+                                    <?php require __DIR__ . '/partials/bitacora_count.php'; ?>
                                 </div>
                             </form>
                         </div>

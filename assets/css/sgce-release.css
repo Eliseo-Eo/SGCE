@@ -4429,7 +4429,27 @@ html body.SgceConfigPage :is(.SgceConfigActions button,.SgceConfigMailTestPane b
 }
 
 /* Bitácora: contador después de los botones, con espacio para cifras largas. */
-html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount { width:auto !important; min-width:105px !important; max-width:none !important; flex:0 0 auto !important; border-radius:6px !important; }
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount {
+  width: auto !important;
+  min-width: 124px !important;
+  max-width: none !important;
+  min-height: 40px;
+  flex: 0 0 auto !important;
+  gap: 7px;
+  padding: 6px 10px !important;
+  border: 1px solid #bfdbfe !important;
+  border-radius: 8px !important;
+  background: #eff6ff !important;
+  color: #1e40af !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount i { color: inherit !important; }
 
 /* Bitácora: selectores buscables con las dimensiones de la barra original. */
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect + .SgceSearchableSelectWrap { flex:0 0 106px !important; width:106px !important; min-width:106px !important; max-width:106px !important; }
