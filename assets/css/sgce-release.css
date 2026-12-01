@@ -1284,6 +1284,12 @@ html body .SgceAccionesFila .SgceAccionFila:not(#_):focus-visible,
 /* Panel de maestros */
 #maestros .MaestrosHelpText { text-transform: none; font-size: .875rem; line-height: 1.5; }
 #maestros #TableMaestros td.searchable { font-size: .875rem !important; font-weight: 400 !important; }
+html body #maestros #TableMaestros .SgceAccionesFila .SgceAccionFila {
+  box-sizing: border-box;
+  width: 132px !important;
+  height: 36px !important;
+  border-width: 1px !important;
+}
 #maestros .MaestrosTableCard .table-responsive { border: 1px solid #e2e8f0; border-radius: 14px; }
 .MaestroPie { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 @media (min-width: 1200px) {
