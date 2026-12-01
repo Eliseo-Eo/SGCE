@@ -4886,28 +4886,38 @@ html body.SgceConfigPage :is(.SgceConfigActions button,.SgceConfigMailTestPane b
 
 html body .SgceBitacoraCard {
   --BitacoraControlHeight: 44px;
+  --BitacoraActionWidth: 132px;
   --sgce-buscar-alto: var(--BitacoraControlHeight);
   --sgce-control-radio: 8px;
 }
 
-/* Bitácora: contador después de los botones, con espacio para cifras largas. */
-html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount {
-  width: auto !important;
-  min-width: 124px !important;
-  max-width: none !important;
-  min-height: var(--BitacoraControlHeight);
-  flex: 0 0 auto !important;
-  gap: 7px;
-  padding: 6px 10px !important;
-  border: 1px solid #bfdbfe !important;
+/* Bitácora: las acciones y el contador comparten proporciones y tipografía. */
+html body #bitacora .SgceBitacoraCard
+  :is(.SgceBitacoraClear, .SgceBitacoraExport .SgceReportExportTrigger, .SgceBitacoraCount):not(#_):not(#_) {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: var(--BitacoraControlHeight) !important;
+  min-height: var(--BitacoraControlHeight) !important;
+  padding: 0 8px !important;
   border-radius: 8px !important;
+  font-size: .75rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+html body #bitacora .SgceBitacoraCard
+  :is(.SgceBitacoraClear, .SgceBitacoraExport .SgceReportExportTrigger, .SgceBitacoraCount) :is(i, span, strong) {
+  font-size: inherit !important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount {
+  border: 1px solid #bfdbfe !important;
   background: #eff6ff !important;
   color: #1e40af !important;
   box-shadow: none !important;
-  font-size: 13px !important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount strong {
-  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -5888,7 +5898,6 @@ html body [data-sgce-select-palette="formato"] .SgceSearchableSelectOption:is(:h
   background: var(--sgce-formato-activo) !important;
 }
 
-.SgceBitacoraCard .SgceBitacoraAccionCol { width: 190px; }
 html body .SgceBitacoraCard #TableBitacora :is(.SgceBitBadgeRol, .SgceBitBadgeAccion) {
   display: inline-flex !important;
   align-items: center;
@@ -5900,7 +5909,7 @@ html body .SgceBitacoraCard #TableBitacora :is(.SgceBitBadgeRol, .SgceBitBadgeAc
   border-radius: 8px !important;
   background: #f1f5f9 !important;
   color: #475569 !important;
-  font-size: .68rem !important;
+  font-size: .72rem !important;
   font-weight: 600 !important;
   white-space: normal !important;
   overflow-wrap: anywhere;
@@ -5917,15 +5926,37 @@ html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitBadgeRol {
   text-overflow: ellipsis !important;
   line-height: 16px !important;
 }
-@media (min-width: 992px) {
-  .SgceBitacoraCard #TableBitacora.SgceBitacoraTable {
-    --bitacora-columna-rol: 126px;
+@media (min-width: 993px) {
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable {
+    width: 100% !important;
+    table-layout: fixed !important;
   }
-  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColRol {
-    width: var(--bitacora-columna-rol);
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable :is(.SgceBitColFecha, .SgceBitColUsuario) {
+    width: 12.5%;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable :is(.SgceBitColRol, .SgceBitColTabla, .SgceBitColIp) {
+    width: 9%;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColAccion {
+    width: 16%;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColRegistro {
+    width: 6%;
   }
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColDetalle {
-    width: calc(30.5% - var(--bitacora-columna-rol));
+    width: auto;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable thead th {
+    font-size: .68rem !important;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable tbody td {
+    font-size: .875rem !important;
+    line-height: 1.3 !important;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable td.SgceBitCellDetalle {
+    max-width: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
   }
 }
 html body .SgceBitacoraCard #TableBitacora .SgceBitBadgeAccion {

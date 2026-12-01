@@ -1288,14 +1288,14 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField>input{
   font-weight:650!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear{
-  flex:0 0 84px!important;
+  flex:0 0 var(--BitacoraActionWidth)!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
   gap:6px!important;
-  width:84px!important;
-  min-width:84px!important;
-  max-width:84px!important;
+  width:var(--BitacoraActionWidth)!important;
+  min-width:var(--BitacoraActionWidth)!important;
+  max-width:var(--BitacoraActionWidth)!important;
   height:var(--BitacoraControlHeight)!important;
   min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
@@ -1322,14 +1322,14 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear:focus-visible{
   transform:translateY(-1px)!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{
-  flex:0 0 94px!important;
+  flex:0 0 var(--BitacoraActionWidth)!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
   gap:5px!important;
-  width:94px!important;
-  min-width:94px!important;
-  max-width:94px!important;
+  width:var(--BitacoraActionWidth)!important;
+  min-width:var(--BitacoraActionWidth)!important;
+  max-width:var(--BitacoraActionWidth)!important;
   height:var(--BitacoraControlHeight)!important;
   min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
@@ -1347,22 +1347,22 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount i{color:#60758A!important}
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport{
-  flex:0 0 104px!important;
-  width:104px!important;
-  min-width:104px!important;
-  max-width:104px!important;
+  flex:0 0 var(--BitacoraActionWidth)!important;
+  width:var(--BitacoraActionWidth)!important;
+  min-width:var(--BitacoraActionWidth)!important;
+  max-width:var(--BitacoraActionWidth)!important;
   margin:0!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportMenu{
-  width:104px!important;
-  min-width:104px!important;
-  max-width:104px!important;
+  width:var(--BitacoraActionWidth)!important;
+  min-width:var(--BitacoraActionWidth)!important;
+  max-width:var(--BitacoraActionWidth)!important;
   margin:0!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportTrigger{
-  width:104px!important;
-  min-width:104px!important;
-  max-width:104px!important;
+  width:var(--BitacoraActionWidth)!important;
+  min-width:var(--BitacoraActionWidth)!important;
+  max-width:var(--BitacoraActionWidth)!important;
   height:var(--BitacoraControlHeight)!important;
   min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
@@ -1370,17 +1370,12 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExpor
   font-size:9.5px!important;
   white-space:nowrap!important;
 }
-@media(max-width:1120px) and (min-width:1011px){
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{gap:6px!important}
+@media(max-width:1220px) and (min-width:1011px){
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{gap:6px!important;flex-wrap:wrap!important}
   html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{min-width:150px!important;flex-basis:180px!important}
   html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect{width:96px!important;min-width:96px!important;max-width:96px!important}
   html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelectUsuario{width:110px!important;min-width:110px!important;max-width:110px!important}
   html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField{width:132px!important;min-width:132px!important;max-width:132px!important;flex-basis:132px!important}
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear{width:78px!important;min-width:78px!important;max-width:78px!important;flex-basis:78px!important}
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{width:88px!important;min-width:88px!important;max-width:88px!important;flex-basis:88px!important}
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport,
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportMenu,
-  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportTrigger{width:96px!important;min-width:96px!important;max-width:96px!important}
 }
 @media(max-width:1010px){
   html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{
