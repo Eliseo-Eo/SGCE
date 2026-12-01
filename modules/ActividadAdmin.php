@@ -26,6 +26,17 @@ if (is_string($TipoDetalle) && isset($TiposDetalle[$TipoDetalle])) {
         break;
     }
 }
+if (($_GET['VistaDetalle'] ?? '') === 'fragmento') {
+    header('Cache-Control: no-store');
+    if ($DetalleActividad === null) {
+        http_response_code(404);
+        exit;
+    }
+    $Desde = $Datos['Desde'];
+    $Hasta = $Datos['Hasta'];
+    require dirname(__DIR__) . '/views/admin/actividad/Detalle.php';
+    exit;
+}
 $Datos['SerieGrafica']=SgceActividadSerie($Pdo,$Datos['Opciones']['Grafica']);
 $Datos['ResumenServidor']=SgceActividadResumenServidor($Pdo,$Datos['Opciones']['Grafica']);
 $Datos['AlertasServidor']=SgceActividadAlertasServidor($Datos['UltimaMetrica']?:[],$Datos['SerieGrafica']);

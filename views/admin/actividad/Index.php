@@ -87,50 +87,28 @@ $MostrarLectura = static function(array $Tarjetas): void { ?>
 <p class="SgceActivityNotice">Las fechas filtran actividad y asistencia. Planeaciones y calificaciones corresponden al ciclo activo completo, incluidas ventanas futuras: un porcentaje bajo no significa por sí solo atraso. Sin calendario o línea base no significa incumplimiento.</p>
 <div class="SgceActivityPeriodSummary" aria-label="Totales filtrados"><span><small class="activity-summary-label"><span class="SgceColorIcon ActivityPictogram" aria-hidden="true">⏱️</span>Horas aproximadas</small><strong><?=HActividad(number_format($ResumenFiltrado['Horas'],1))?></strong></span><span><small class="activity-summary-label"><span class="SgceColorIcon ActivityPictogram" aria-hidden="true">🚪</span>Accesos</small><strong><?=HActividad($ResumenFiltrado['Accesos'])?></strong></span><span><small class="activity-summary-label"><span class="SgceColorIcon ActivityPictogram" aria-hidden="true">🗓️</span>Planeaciones vencidas pendientes</small><strong><?=HActividad($ResumenFiltrado['PlaneacionesPendientesVencidas'])?></strong></span><span><small class="activity-summary-label"><span class="SgceColorIcon ActivityPictogram" aria-hidden="true">📝</span>Calificaciones vencidas pendientes</small><strong><?=HActividad($ResumenFiltrado['CalificacionesPendientesVencidas'])?></strong></span></div>
 <?php if (!empty($DetalleActividad)): ?>
-    <?php
-    $EsAsistencia = $DetalleActividad['Tipo'] === 'asistencia';
-    $EsPlaneacion = $DetalleActividad['Tipo'] === 'planeaciones';
-    $DocenteDetalle = $DetalleActividad['Docente'];
-    ?>
-    <section id="detalle-actividad" class="activity-detail" aria-labelledby="titulo-detalle-actividad" tabindex="-1">
-        <div class="activity-detail-heading">
-            <div>
-                <h3 id="titulo-detalle-actividad"><?=HActividad($DetalleActividad['Titulo'])?> · <?=HActividad($DocenteDetalle['NombreCompleto'])?></h3>
-                <?php if ($EsAsistencia): ?>
-                    <p><?=HActividad($Desde)?> al <?=HActividad($Hasta)?>. «Sin pases en el rango» indica que la asignación no tiene registros en esas fechas. Este indicador no compara contra un horario de clases.</p>
-                <?php else: ?>
-                    <p><?=count($DetalleActividad['Filas'])?> pendiente(s) vencida(s) del ciclo activo. <?=$EsPlaneacion ? 'Cada planeación corresponde a una materia y programa.' : 'Cada captura corresponde a una materia, grupo y periodo.'?></p>
-                <?php endif; ?>
-            </div>
-            <a class="activity-detail-link" href="<?=HActividad($Url())?>#docente-<?=$DocenteDetalle['Id']?>">Cerrar detalle</a>
-        </div>
-        <?php if ($DetalleActividad['Filas']): ?>
-            <div class="activity-detail-scroll" tabindex="0" role="region" aria-label="Registros del detalle">
-                <table class="activity-detail-table">
-                    <thead><tr><th scope="col"><?=$EsPlaneacion ? 'Oferta y programa' : 'Grupo'?></th><th scope="col">Materia</th>
-                        <th scope="col"><?=$EsAsistencia ? 'Fecha del pase' : ($EsPlaneacion ? 'Planeación' : 'Periodo')?></th>
-                        <th scope="col"><?=$EsAsistencia ? 'Fecha de captura' : 'Fecha límite'?></th><th scope="col">Estado</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($DetalleActividad['Filas'] as $Registro): ?>
-                        <tr><td><?=HActividad($Registro['Contexto'])?></td><td><?=HActividad($Registro['Materia'])?></td>
-                            <td><?=HActividad($Registro['Referencia'] ?? '—')?></td><td><?=HActividad($Registro['Fecha'] ?? '—')?></td>
-                            <td><?=HActividad($Registro['Estado'])?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php else: ?>
-            <p><?=$EsAsistencia ? 'No hay asignaciones ni pases en el rango seleccionado.' : 'No hay pendientes vencidos para este docente.'?></p>
-        <?php endif; ?>
+    <section id="detalle-actividad" class="activity-detail" aria-label="Detalle docente" tabindex="-1">
+        <?php require __DIR__ . '/Detalle.php'; ?>
+        <a class="activity-detail-link" href="<?=HActividad($Url())?>#docente-<?=(int)$DetalleActividad['Docente']['Id']?>">Cerrar detalle</a>
     </section>
 <?php endif; ?>
 <div class="SgceActivityTableWrap"><table class="activity-teachers"><thead><tr><th>Docente</th><th>Conexión</th><th>Uso del rango</th><th>Asistencia</th><th>Planeaciones</th><th>Calificaciones</th></tr></thead><tbody>
 <?php foreach($Docentes as $D):?><tr id="docente-<?=(int)$D['Id']?>"><td data-label="Docente"><strong><?=HActividad($D['NombreCompleto'])?></strong><small><?=HActividad($D['Username'])?></small><span class="SgceStatus account-<?=HActividad(strtolower($D['CuentaEstado']))?>"><?=HActividad(['PENDIENTE'=>'Activación pendiente','SIN_VERIFICAR'=>'Correo sin verificar','COMPLETA'=>'Cuenta completa'][$D['CuentaEstado']]??$D['CuentaEstado'])?></span></td><td data-label="Conexión"><span class="SgceStatus <?=strtolower(HActividad($D['EstadoConexion']))?>"><?=HActividad(str_replace('_',' ',$D['EstadoConexion']))?></span><small><?=HActividad($D['UltimaConexion']??'Sin registro')?></small></td><td data-label="Uso del rango"><strong><?=HActividad(number_format($D['SegundosActivos']/3600,1))?> h aprox.</strong><small><?=(int)$D['IniciosSesion']?> accesos · <?=(int)$D['DiasActivos']?> días</small></td>
 <?php foreach([['Asistencia','AsistenciaPct','AsistenciasMismoDia','Asistencias','Sin registros',''],['Planeaciones','PlaneacionesPct','PlaneacionesATiempo','PlaneacionesEsperadas','Sin calendario evaluable','PlaneacionesPendientesVencidas'],['Calificaciones','CalificacionesPct','CalificacionesATiempo','CalificacionesEsperadas','Sin calendario / línea base','CalificacionesPendientesVencidas']] as $C):?><td data-label="<?=HActividad($C[0])?>"><strong><?=$D[$C[1]]===null?HActividad($C[4]):HActividad($D[$C[1]]).'%'?></strong><?php if($D[$C[1]]!==null):?><progress max="100" value="<?=HActividad(min(100,$D[$C[1]]))?>" aria-label="<?=HActividad($C[0])?>"></progress><small><?=(int)$D[$C[2]]?> / <?=(int)$D[$C[3]]?> <?=$C[0]==='Asistencia'?'pases el mismo día':'a tiempo / programadas'?></small><?php if($C[5]!=='' && (int)$D[$C[5]]>0):?><span class="SgceStatus activity-overdue"><?=(int)$D[$C[5]]?> pendiente(s) vencida(s)</span><?php endif;?><?php endif;?>
 <?php $TipoColumna = ['Asistencia' => 'asistencia', 'Planeaciones' => 'planeaciones', 'Calificaciones' => 'calificaciones'][$C[0]]; ?>
-<a class="activity-detail-link" href="<?=HActividad($Url(['Detalle' => $TipoColumna, 'DocenteDetalle' => (int)$D['Id']]))?>#detalle-actividad"
+<a class="activity-detail-link" data-abrir-detalle-actividad href="<?=HActividad($Url(['Detalle' => $TipoColumna, 'DocenteDetalle' => (int)$D['Id']]))?>#detalle-actividad"
     aria-label="<?=HActividad('Ver detalle de '.$C[0].' de '.$D['NombreCompleto'])?>"><i class="fa-solid fa-list" aria-hidden="true"></i> Ver detalle</a>
 </td><?php endforeach;?></tr><?php endforeach;?><?php if(!$Docentes):?><tr><td colspan="6">No hay docentes para estos filtros.</td></tr><?php endif;?></tbody></table></div>
 <?=SgceRenderPager('Pagina',$Opciones['Pagina'],$TotalFiltrados,$Opciones['PorPagina'],array_diff_key($Params,['Pagina'=>true]))?>
 <p class="SgceActivityNotice">El tiempo es aproximado: una pestaña visible no demuestra trabajo efectivo. La asistencia mide registro el mismo día, no puntualidad por clase. El historial anterior a la activación del seguimiento puede ser incompleto.</p></section>
+<dialog id="modal-detalle-actividad" class="activity-detail-dialog" aria-labelledby="titulo-modal-detalle">
+    <header class="activity-detail-heading">
+        <h2 id="titulo-modal-detalle">Detalle docente</h2>
+        <form method="dialog">
+            <button class="activity-detail-link" type="submit" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cerrar</button>
+        </form>
+    </header>
+    <div class="activity-detail-body" data-cuerpo-detalle></div>
+    <p class="activity-detail-status" role="status" data-estado-detalle></p>
+</dialog>
 </main><?=SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/modules/actividad-admin.js'])?></body></html>

@@ -174,3 +174,69 @@ html body .SgceActivityPage .activity-teachers .activity-overdue {
 @media (max-width: 767px) {
     .SgceActivityPage .activity-detail-link { min-height: 44px; }
 }
+
+.SgceActivityPage .activity-detail [data-contenido-detalle] > p,
+.SgceActivityPage .activity-detail-body [data-contenido-detalle] > p { margin: 0 0 12px; }
+
+.SgceActivityPage .activity-detail-dialog {
+    box-sizing: border-box;
+    width: min(1040px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    border: 1px solid #cbdced;
+    border-radius: 16px;
+    background: #fff;
+    color: #263953;
+    box-shadow: 0 20px 64px rgb(15 23 42 / 24%);
+}
+
+.SgceActivityPage .activity-detail-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.SgceActivityPage .activity-detail-dialog::backdrop { background: rgb(15 23 42 / 42%); }
+
+.SgceActivityPage .activity-detail-dialog > header {
+    flex: none;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid #dce5ef;
+    background: #f2f6fb;
+}
+
+.SgceActivityPage .activity-detail-dialog h2 {
+    margin: 0;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.SgceActivityPage .activity-detail-dialog .activity-detail-link {
+    margin: 0;
+    min-height: 44px;
+}
+
+.SgceActivityPage .activity-detail-dialog :focus-visible {
+    outline: 2px solid #54759a;
+    outline-offset: 2px;
+}
+
+.SgceActivityPage .activity-detail-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: .85rem;
+}
+
+.SgceActivityPage .activity-detail-body:not(:empty),
+.SgceActivityPage .activity-detail-status:not(:empty) { padding: 16px 18px; }
+
+.SgceActivityPage .activity-detail-status { margin: 0; }
+
+@media (max-width: 650px) {
+    .SgceActivityPage .activity-detail-dialog {
+        width: calc(100% - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+}

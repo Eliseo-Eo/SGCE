@@ -45,3 +45,65 @@
         iniciarGrafica();
     }
 }());
+
+(function () {
+    'use strict';
+    const Modal = document.getElementById('modal-detalle-actividad');
+    if (!Modal || typeof Modal.showModal !== 'function' || typeof fetch !== 'function') return;
+
+    const Titulo = Modal.querySelector('#titulo-modal-detalle');
+    const Cuerpo = Modal.querySelector('[data-cuerpo-detalle]');
+    const Estado = Modal.querySelector('[data-estado-detalle]');
+    let Boton;
+    let Solicitud;
+
+    async function Abrir(Enlace) {
+        Boton = Enlace;
+        const Control = new AbortController();
+        Solicitud = Control;
+        const Url = new URL(Enlace.href);
+        Url.hash = '';
+        Url.searchParams.set('VistaDetalle', 'fragmento');
+        Titulo.textContent = 'Detalle docente';
+        Estado.textContent = 'Cargando detalle…';
+        Cuerpo.replaceChildren();
+        Modal.showModal();
+
+        try {
+            const Respuesta = await fetch(Url, { signal: Control.signal, credentials: 'same-origin' });
+            if (!Respuesta.ok || Respuesta.redirected) throw new Error('Detalle no disponible');
+            const Documento = new DOMParser().parseFromString(await Respuesta.text(), 'text/html');
+            if (Solicitud !== Control || !Modal.open) return;
+            const Contenido = Documento.querySelector('[data-contenido-detalle]');
+            const Encabezado = Contenido?.querySelector('[data-titulo-detalle]');
+            if (!Encabezado) throw new Error('Respuesta de detalle incompleta');
+            Titulo.textContent = Encabezado.textContent.trim();
+            Encabezado.remove();
+            Cuerpo.replaceChildren(Contenido);
+            Cuerpo.scrollTop = 0;
+            Estado.textContent = '';
+        } catch (Error) {
+            if (Solicitud === Control && Modal.open) {
+                Estado.textContent = 'No se pudo cargar el detalle. Cierra la ventana y vuelve a abrirlo.';
+            }
+        }
+    }
+
+    document.querySelectorAll('[data-abrir-detalle-actividad]').forEach(function (Enlace) {
+        Enlace.setAttribute('aria-haspopup', 'dialog');
+        Enlace.addEventListener('click', function (Evento) {
+            if (Evento.defaultPrevented || Evento.button !== 0 || Evento.ctrlKey || Evento.metaKey || Evento.shiftKey || Evento.altKey) return;
+            Evento.preventDefault();
+            if (!Modal.open && !Solicitud) Abrir(Enlace);
+        });
+    });
+
+    Modal.addEventListener('close', function () {
+        Solicitud?.abort();
+        Solicitud = null;
+        Cuerpo.replaceChildren();
+        Estado.textContent = '';
+        Boton?.focus({ preventScroll: true });
+        Boton = null;
+    });
+}());
