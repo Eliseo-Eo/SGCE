@@ -8,3 +8,30 @@
 .SgceCronGrid{grid-template-columns:repeat(12,minmax(0,1fr))}.SgceCronCard{grid-column:span 4}.SgceCronCard--metricas_sistema,.SgceCronCard--recordatorios{grid-column:span 6}.SgceCronMailSplit>div{min-width:0}.SgceCronMailSplit span,.SgceCronMailSplit strong,.SgceCronCard dd{overflow-wrap:anywhere;word-break:normal}.SgceCronHelp{margin-top:10px;color:#526173;font-size:.73rem}.SgceCronHelp summary{cursor:pointer;font-weight:800}.SgceCronHelp p{margin:7px 0 0;line-height:1.45}
 @media(max-width:1050px){.SgceCronGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.SgceCronCard,.SgceCronCard--metricas_sistema,.SgceCronCard--recordatorios{grid-column:span 1}}
 @media(max-width:700px){.SgceCronGrid{grid-template-columns:1fr}.SgceCronMailSplit{grid-template-columns:1fr}.SgceCronCard{padding:16px}}
+
+html body.SgceConfigPage .SgceCronCenterHead { flex-direction: column; align-items: stretch; }
+.SgceCronControlesCorreo { display: grid; gap: 10px; min-width: 0; }
+.SgceCronCorreoGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html body.SgceConfigPage .SgceCronCorreoOpcion {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 56px;
+  min-width: 0;
+  margin: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.SgceCronCorreoOpcion > input { flex: 0 0 18px; width: 18px; height: 18px; }
+.SgceCronCorreoOpcion > span { display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
+.SgceCronCorreoOpcion strong { color: #0f172a; font-size: .86rem; }
+.SgceCronCorreoOpcion small { color: #475569; font-size: .75rem; }
+.SgceCronCorreoOpcion:has(input:checked) { border-color: #a7d6c0; background: #f0fdf4; }
+.SgceCronCorreoOpcion:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
+.SgceCronCorreoAcciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; }
+.SgceCronCorreoAcciones button { min-height: 36px; }
+@media (max-width: 700px) {
+  .SgceCronCorreoGrid { grid-template-columns: minmax(0, 1fr); }
+  .SgceCronCorreoAcciones { justify-content: stretch; }
+  .SgceCronCorreoAcciones button { width: 100%; min-height: 44px; }
+}

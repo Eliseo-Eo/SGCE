@@ -20,6 +20,8 @@ function SgceConfiguracionDefault() {
         'CalendarioCalificacionesJson' => '{}',
         'RecordatoriosAcademicosActivos' => '0',
         'AvisosAcademicosActivos' => '1',
+        'AvisosCalificacionesActivos' => '',
+        'AvisosPlaneacionesActivos' => '',
         'RecordatoriosAcademicosDias' => '7,5,3,0',
         'RecordatoriosUltimaEjecucionEn' => '',
         'RecordatoriosUltimoResultadoJson' => '{}',

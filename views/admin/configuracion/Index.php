@@ -32,9 +32,26 @@
                 <span class="SgceCronCenterIcon"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></span>
                 <div><span class="SgceEyebrow">AUTOMATIZACIÓN</span><h2>Estado de tareas programadas</h2><p>Supervisa los cinco procesos propios de SGCE desde un solo lugar.</p></div>
             </div>
-            <div class="SgceCronReminderControl SgceCronReminderUnified">
-                <label><input form="SgceConfigMainForm" type="checkbox" name="RecordatoriosAcademicosActivos" value="1" <?= $RecordatoriosActivosConfig ? 'checked' : '' ?>><span><strong>Recordatorios académicos</strong><small>Planeaciones y calificaciones: 7, 5, 3 y 0 días antes.</small></span></label>
-                <span class="SgceCronReminderSaveHint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Se guarda junto con la configuración general.</span>
+            <div class="SgceCronControlesCorreo">
+                <input form="SgceConfigMainForm" type="hidden" name="ControlesAvisosAcademicos" value="1">
+                <div class="SgceCronCorreoGrid">
+                    <label class="SgceCronReminderControl SgceCronCorreoOpcion">
+                        <input form="SgceConfigMainForm" type="checkbox" name="AvisosCalificacionesActivos" value="1" <?= $PreferenciasAvisos['administracion'] ? 'checked' : '' ?>>
+                        <span><strong>Avisos de calificaciones</strong><small>Cuando un grupo llega al 90 %.</small></span>
+                    </label>
+                    <label class="SgceCronReminderControl SgceCronCorreoOpcion">
+                        <input form="SgceConfigMainForm" type="checkbox" name="AvisosPlaneacionesActivos" value="1" <?= $PreferenciasAvisos['coordinacion'] ? 'checked' : '' ?>>
+                        <span><strong>Avisos de planeaciones</strong><small>Entrega, aprobación o devolución.</small></span>
+                    </label>
+                    <label class="SgceCronReminderControl SgceCronCorreoOpcion">
+                        <input form="SgceConfigMainForm" type="checkbox" name="RecordatoriosAcademicosActivos" value="1" <?= $RecordatoriosActivosConfig ? 'checked' : '' ?>>
+                        <span><strong>Recordatorios académicos</strong><small>Planeaciones y calificaciones, 7, 5, 3 y 0 días antes.</small></span>
+                    </label>
+                </div>
+                <div class="SgceCronCorreoAcciones">
+                    <span class="SgceCronReminderSaveHint"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> También se guardan con la configuración general.</span>
+                    <button class="SgceSemanticBtn SgceBtnUtility" form="SgceConfigMainForm" type="submit" name="AccionConfig" value="GuardarAutomatizacion" formnovalidate><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar controles</button>
+                </div>
             </div>
         </div>
 
@@ -145,7 +162,7 @@
             </div>
         </section>
 
-        <section class="SgceConfigCard SgceConfigCardWide SgceConfigMailCard" id="CorreoNotificaciones">
+        <section class="SgceConfigCard SgceConfigCardWide SgceConfigMailCard">
             <div class="SgceConfigHead">
                 <span><span class="SgceColorIcon" aria-hidden="true">📧</span></span>
                 <div><h2>Correo y notificaciones</h2><p>Configuración técnica y diagnóstico del correo utilizado por SGCE.</p></div>
@@ -167,16 +184,6 @@
                     <button class="SgceUtilityPetrolBtn SgceSemanticBtn SgceBtnUtility" type="submit" name="AccionConfig" value="ProbarCorreo" formnovalidate><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Enviar correo de prueba</span></button>
                     <small class="SgceConfigMailHelp">La prueba utiliza el remitente que ya está guardado en SGCE.</small>
                 </div>
-            </div>
-            <div class="SgceConfigMailPane mt-3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <label class="SgcePrettyCheck">
-                        <input class="form-check-input" type="checkbox" name="AvisosAcademicosActivos" value="1" <?= ($Config['AvisosAcademicosActivos'] ?? '1') === '1' ? 'checked' : '' ?>>
-                        <span><strong>Enviar avisos académicos</strong><small>Calificaciones que alcanzan el 90 %, entregas y revisión de planeaciones.</small></span>
-                    </label>
-                    <button class="SgceUtilityPetrolBtn SgceSemanticBtn SgceBtnUtility" type="submit" name="AccionConfig" value="GuardarAvisosAcademicos" formnovalidate><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar avisos</span></button>
-                </div>
-                <small class="SgceConfigMailHelp">Al pausar los avisos, tampoco se envían los que están en cola. Los pendientes se reintentan al reactivar el envío.</small>
             </div>
             <div class="SgceConfigMailTechnical"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Las credenciales SMTP permanecen en Hestia/Exim/IONOS. SGCE no almacena la contraseña del relay.</span></div>
         </section>

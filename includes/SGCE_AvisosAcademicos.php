@@ -1,8 +1,15 @@
 <?php
 if (!defined('SGCE_APP') && PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 
-function SgceAvisosAcademicosActivos(PDO $Pdo, bool $Recargar = false): bool {
-    return (SgceObtenerConfiguracion($Pdo, $Recargar)['AvisosAcademicosActivos'] ?? '1') === '1';
+function SgceAvisosAcademicosPreferencias(array $Config): array {
+    $Anterior = ($Config['AvisosAcademicosActivos'] ?? '1') === '1';
+    $Calificaciones = match ($Config['AvisosCalificacionesActivos'] ?? '') {
+        '1' => true, '0' => false, default => $Anterior,
+    };
+    $Planeaciones = match ($Config['AvisosPlaneacionesActivos'] ?? '') {
+        '1' => true, '0' => false, default => $Anterior,
+    };
+    return ['administracion' => $Calificaciones, 'coordinacion' => $Planeaciones, 'docente' => $Planeaciones];
 }
 
 function SgceAvisoAcademicoDestinatario(array $Usuario, string $Destino): bool {
@@ -20,7 +27,7 @@ function SgceAvisoAcademicoDestinatario(array $Usuario, string $Destino): bool {
 
 function SgceAvisoAcademicoEncolar(PDO $Pdo, string $Evento, string $Destino, ?int $DocenteId, string $Titulo,
     string $Resumen, array $Datos, string $Ruta, array $Query, string $Accion, string $Tono = 'azul'): void {
-    if (!SgceAvisosAcademicosActivos($Pdo)) { return; }
+    if (!(SgceAvisosAcademicosPreferencias(SgceObtenerConfiguracion($Pdo))[$Destino] ?? false)) { return; }
     $Sql = 'SELECT Id, Username, Rol, Activo, DebeCompletarCuenta, Correo, CorreoVerificadoEn FROM Usuarios ';
     if ($Destino === 'docente') {
         $Consulta = $Pdo->prepare($Sql . 'WHERE Id = ?');
@@ -77,10 +84,13 @@ function SgceAvisoAcademicoIntentar(callable $Operacion): void {
 
 function SgceAvisosAcademicosProcesar(PDO $Pdo, ?string $Evento = null): array {
     $Resumen = ['Enviados' => 0, 'Fallidos' => 0, 'Omitidos' => 0];
-    if (!SgceAvisosAcademicosActivos($Pdo, true) || !SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) { return $Resumen; }
-    $Consulta = $Pdo->prepare('SELECT Id FROM AvisosAcademicosCorreo WHERE CerradoEn IS NULL AND ReintentarEn <= NOW()'
+    $Destinos = array_keys(array_filter(SgceAvisosAcademicosPreferencias(SgceObtenerConfiguracion($Pdo, true))));
+    if (!$Destinos || !SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) { return $Resumen; }
+    $Marcadores = implode(',', array_fill(0, count($Destinos), '?'));
+    $Consulta = $Pdo->prepare("SELECT Id FROM AvisosAcademicosCorreo
+        WHERE CerradoEn IS NULL AND ReintentarEn <= NOW() AND Destino IN ({$Marcadores})"
         . ($Evento !== null ? ' AND Evento = ?' : '') . ' ORDER BY Id LIMIT 50');
-    $Consulta->execute($Evento !== null ? [$Evento] : []);
+    $Consulta->execute($Evento !== null ? [...$Destinos, $Evento] : $Destinos);
     $Bloquear = $Pdo->prepare('SELECT GET_LOCK(?, 0)');
     $Liberar = $Pdo->prepare('SELECT RELEASE_LOCK(?)');
     $Leer = $Pdo->prepare('SELECT A.*, U.Username, U.Rol, U.Activo, U.Correo, U.CorreoVerificadoEn, U.DebeCompletarCuenta
@@ -121,7 +131,7 @@ function SgceAvisosAcademicosProcesar(PDO $Pdo, ?string $Evento = null): array {
 }
 
 function SgceAvisoAcademicoCalificaciones(PDO $Pdo, int $AsignacionId, int $PeriodoId, int $GrupoId, int $CicloId): void {
-    if (!SgceAvisosAcademicosActivos($Pdo)) { return; }
+    if (!SgceAvisosAcademicosPreferencias(SgceObtenerConfiguracion($Pdo))['administracion']) { return; }
     $Padron = SgceCalificarAlumnosConCalificacion($Pdo, $AsignacionId, $PeriodoId, $GrupoId, $CicloId);
     $Total = count($Padron);
     $Capturados = count(array_filter($Padron, static fn(array $Alumno) => $Alumno['Calificacion'] !== null && $Alumno['Calificacion'] !== ''));

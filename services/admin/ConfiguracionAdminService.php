@@ -1,5 +1,6 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
+require_once dirname(__DIR__, 2) . '/includes/SGCE_AvisosAcademicos.php';
 
 function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
     $ConfigMayusculas = static function ($Texto): string {
@@ -30,6 +31,10 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
+            $AvisosPorGuardar = isset($_POST['ControlesAvisosAcademicos']) ? [
+                'AvisosCalificacionesActivos' => ($_POST['AvisosCalificacionesActivos'] ?? '') === '1' ? '1' : '0',
+                'AvisosPlaneacionesActivos' => ($_POST['AvisosPlaneacionesActivos'] ?? '') === '1' ? '1' : '0',
+            ] : [];
             if ((string)($_POST['AccionConfig'] ?? '') === 'ProbarCorreo') {
                 $DestinoPrueba = trim((string)($_POST['CorreoPruebaDestino'] ?? ''));
                 if (!filter_var($DestinoPrueba, FILTER_VALIDATE_EMAIL)) { throw new Exception('Escribe un correo de destino válido para la prueba.'); }
@@ -48,12 +53,15 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
 
             if ((string)($_POST['AccionConfig'] ?? '') === 'GuardarAvisosAcademicos') {
                 $Activos = ($_POST['AvisosAcademicosActivos'] ?? '') === '1';
-                SgceGuardarConfiguracion($Pdo, ['AvisosAcademicosActivos' => $Activos ? '1' : '0']);
+                SgceGuardarConfiguracion($Pdo, [
+                    'AvisosCalificacionesActivos' => $Activos ? '1' : '0',
+                    'AvisosPlaneacionesActivos' => $Activos ? '1' : '0',
+                ]);
                 RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_AVISOS_ACADEMICOS', 'ConfiguracionSistema', null,
                     $Activos ? 'AVISOS ACADÉMICOS ACTIVADOS' : 'AVISOS ACADÉMICOS PAUSADOS');
                 $_SESSION['MensajeConfiguracion'] = $Activos ? 'Avisos académicos activados.' : 'Avisos académicos pausados.';
                 $_SESSION['MensajeConfiguracionTipo'] = 'success';
-                header('Location: ConfiguracionAdmin.php#CorreoNotificaciones');
+                header('Location: ConfiguracionAdmin.php#EstadoCron');
                 exit;
             }
 
@@ -66,9 +74,10 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
                 SgceGuardarConfiguracion($Pdo, [
                     'RecordatoriosAcademicosActivos' => $RecordatoriosActivos,
                     'RecordatoriosAcademicosDias' => '7,5,3,0',
-                ]);
-                RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_AUTOMATIZACION', 'ConfiguracionSistema', null, 'RECORDATORIOS=' . $RecordatoriosActivos . ' DÍAS=7,5,3,0');
-                $_SESSION['MensajeConfiguracion'] = 'Automatización guardada. Los avisos académicos se procesarán 7, 5, 3 y 0 días antes del cierre.';
+                ] + $AvisosPorGuardar);
+                $Detalle = ['RecordatoriosAcademicosActivos' => $RecordatoriosActivos] + $AvisosPorGuardar;
+                RegistrarBitacora($Pdo, $UserSession, 'CONFIGURAR_AUTOMATIZACION', 'ConfiguracionSistema', null, http_build_query($Detalle));
+                $_SESSION['MensajeConfiguracion'] = 'Preferencias de correo guardadas.';
                 $_SESSION['MensajeConfiguracionTipo'] = 'success';
                 header('Location: ConfiguracionAdmin.php#EstadoCron');
                 exit;
@@ -230,7 +239,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
                 'MatriculaPrefijo' => $MatriculaPrefijo,
                 'RecordatoriosAcademicosActivos' => $RecordatoriosActivos,
                 'RecordatoriosAcademicosDias' => '7,5,3,0',
-            ]);
+            ] + $AvisosPorGuardar);
             $OfertaIdConfigurada = SgceConfigurarEstructuraAcademicaInicial($Pdo, $NivelEducativo, $TipoPeriodizacion, $TotalEtapas, $UsaProgramas, implode(PHP_EOL, $ProgramasRealesCapturados), $NombreOfertaAcademica, SgceEtiquetaEtapaPorTipo($TipoPeriodizacion), $PeriodosCantidad, $PeriodosNombreBase, $PeriodosModo, implode(PHP_EOL, $PeriodosFinales), $UsaPlaneaciones, $TipoPlaneacion, $PlaneacionesCantidad);
 
             $CicloActivo = SgceCicloActivo($Pdo);
@@ -263,7 +272,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
 
             RegistrarBitacora($Pdo, $UserSession, 'ACTUALIZAR_CONFIGURACION', 'ConfiguracionSistema', null, 'CONFIGURACIÓN INSTITUCIONAL ACTUALIZADA · RECORDATORIOS=' . $RecordatoriosActivos . ' · DÍAS=7,5,3,0');
             $Pdo->commit();
-            $_SESSION['MensajeConfiguracion'] = 'Todos los cambios, incluida la automatización de recordatorios, se guardaron correctamente.';
+            $_SESSION['MensajeConfiguracion'] = 'Todos los cambios de configuración se guardaron correctamente.';
             $_SESSION['MensajeConfiguracionTipo'] = 'success';
         } catch (Exception $E) {
             if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
@@ -276,6 +285,7 @@ function SgceConfiguracionAdminPreparar(PDO $Pdo, array $UserSession): array {
     }
 
     $Config = SgceObtenerConfiguracion($Pdo);
+    $PreferenciasAvisos = SgceAvisosAcademicosPreferencias($Config);
     $CronEstadosConfig = SgceCronEstadosPanel($Pdo);
     $RecordatoriosActivosConfig = (string)($Config['RecordatoriosAcademicosActivos'] ?? '0') === '1';
     $RecordatoriosDiasConfig = (string)($Config['RecordatoriosAcademicosDias'] ?? '7,5,3,0');
