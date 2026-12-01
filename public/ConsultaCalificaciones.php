@@ -102,7 +102,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase($NombreEscuelaConsulta . ' | Consulta de calificaciones', $Pdo, ['assets/css/consulta-publica-botones-metalicos.css']) ?>
+<?= SgceLayoutHeadBase($NombreEscuelaConsulta . ' | Consulta de calificaciones', $Pdo, ['assets/css/consulta-publica-botones-metalicos.css', 'assets/css/sgce-reporting-ui.css']) ?>
 </head>
 <body class="ConsultaPublicaBody ConsultaCalificacionesBody">
 
@@ -210,45 +210,41 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
         </div>
 
         <div>
-            <div class="ResultadoCard ResultadoCalificacionesCard<?= $Resultado ? '' : ' ConsultaPublicResultEmpty' ?>"<?= $Resultado ? ' tabindex="0" role="region" aria-label="Resultados de la consulta"' : '' ?>>
+            <div class="ResultadoCard ResultadoCalificacionesCard<?= $Resultado ? ' ConsultaPublicResultado' : ' ConsultaPublicResultEmpty' ?>">
                 <?php if($Resultado): ?>
                     <?php
                     $PaginaMaterias = SgcePublicoPagina(count($Resultado['Filas']), SgcePublicoPaginaSolicitada('MateriaPagina'));
                     $FilasPagina = array_slice($Resultado['Filas'], $PaginaMaterias['Inicio'], $PaginaMaterias['Limite']);
                     $ParametrosPagina = ['ConsultaToken' => $ConsultaToken];
                     ?>
-                    <?php $PromedioTexto = $Resultado['PromedioGeneral'] !== null ? number_format((float)$Resultado['PromedioGeneral'], 2) : '-'; ?>
-                    <div class="EstadoBox <?= $Resultado['PromedioGeneral'] !== null ? 'success' : 'secondary' ?> mb-4">
-                        <div class="EstadoIcon"><span class="SgceColorIcon" aria-hidden="true">📊</span></div>
-                        <h3 class="fw-bold mb-2">PROMEDIO GENERAL: <?= HCC($PromedioTexto) ?></h3>
-                        <p class="mb-0">Calificaciones capturadas del ciclo activo <?= HCC($Resultado['Ciclo']['Nombre'] ?? 'sin ciclo activo') ?>.</p>
+                    <div class="ConsultaPublicResumen">
+                        <div class="ConsultaPublicCabecera">
+                            <div>
+                                <h2><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> <?= HCC($Resultado['Alumno']) ?></h2>
+                                <p><?= !empty($Resultado['Programa']) ? HCC($Resultado['Programa']) . ' · ' : '' ?><?= HCC($Resultado['Grado']) ?> "<?= HCC($Resultado['Grupo']) ?>" · <?= HCC($Resultado['Turno']) ?> · <?= HCC($Resultado['Ciclo']['Nombre'] ?? 'SIN CICLO ACTIVO') ?></p>
+                            </div>
+                            <?= SgceReporteBotones('calificaciones-publicas', ['ConsultaToken' => $ConsultaToken], Ruta: 'ExportarBoletaPublica.php') ?>
+                        </div>
+
+                        <?php
+                        $Indicadores = [
+                            ['Promedio general', SgcePublicoFormatoCalificacion($Resultado['PromedioGeneral']), 'fa-chart-line', 'verde'],
+                            ['Materias', (int)$Resultado['Materias'], 'fa-book-open', 'violeta'],
+                            ['Calificaciones capturadas', (int)$Resultado['Capturadas'], 'fa-clipboard-check', 'azul'],
+                        ];
+                        require dirname(__DIR__) . '/views/public/partials/indicadores-consulta.php';
+                        ?>
                     </div>
 
-                    <div class="mb-4">
-                        <h5 class="fw-bold mb-2"><i class="fa-solid fa-user-graduate text-danger me-2" aria-hidden="true"></i><?= HCC($Resultado['Alumno']) ?></h5>
-                        <div class="text-muted fw-semibold"><?= !empty($Resultado['Programa']) ? HCC($Resultado['Programa']) . ' · ' : '' ?><?= HCC($Resultado['Grado']) ?> "<?= HCC($Resultado['Grupo']) ?>" · <?= HCC($Resultado['Turno']) ?> · <?= HCC($Resultado['Ciclo']['Nombre'] ?? 'SIN CICLO ACTIVO') ?></div>
-                    </div>
-
-                    <div class="row g-3">
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= HCC($PromedioTexto) ?></div><div class="Texto">PROMEDIO</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Materias'] ?></div><div class="Texto">MATERIAS</div></div></div>
-                        <div class="col-6 col-md-4"><div class="MetricCard"><div class="Numero"><?= (int)$Resultado['Capturadas'] ?></div><div class="Texto">CALIFICACIONES</div></div></div>
-                    </div>
-
-                    <?php
-                    $RutaExportacion = 'ExportarBoletaPublica.php';
-                    require dirname(__DIR__) . '/views/public/partials/exportar-consulta.php';
-                    ?>
-
-                    <div class="ConsultaDetalleTable mt-4" id="calificaciones">
+                    <div class="ConsultaDetalleTable ConsultaCalificacionesDetalle" id="calificaciones">
                         <div class="ConsultaDetalleHeader"><h4><i class="fa-solid fa-table-list" aria-hidden="true"></i>Calificaciones por materia</h4><span><?= count($Resultado['Filas']) ?> materias</span></div>
-                        <div class="table-responsive">
+                        <div class="table-responsive ConsultaCalificacionesScroll" tabindex="0" role="region" aria-label="Calificaciones por materia">
                             <table class="table align-middle mb-0 ConsultaCalificacionesTable">
                                 <thead>
                                     <tr>
-                                        <th>Materia</th>
-                                        <?php foreach($Resultado['Periodos'] as $P): ?><th class="text-center"><?= HCC($P['Nombre']) ?></th><?php endforeach; ?>
-                                        <th class="text-center">Promedio</th>
+                                        <th scope="col">Materia</th>
+                                        <?php foreach($Resultado['Periodos'] as $P): ?><th scope="col" class="text-center"><?= HCC($P['Nombre']) ?></th><?php endforeach; ?>
+                                        <th scope="col" class="text-center">Promedio</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -256,9 +252,23 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                                         <tr>
                                             <td><strong><?= HCC($Fila['MateriaNombre']) ?></strong><br><small class="text-muted"><?= HCC($Fila['Maestro']) ?></small></td>
                                             <?php foreach($Resultado['Periodos'] as $P): ?>
-                                                <td class="text-center"><span class="ExpedienteGradeBadge"><?= HCC(SgcePublicoFormatoCalificacion($Fila['Valores'][(int)$P['Id']] ?? null)) ?></span></td>
+                                                <?php $Nota = SgcePublicoFormatoCalificacion($Fila['Valores'][(int)$P['Id']] ?? null); ?>
+                                                <td class="text-center">
+                                                    <?php if ($Nota === '-'): ?>
+                                                        <span class="ConsultaNotaVacia" aria-hidden="true">—</span><span class="visually-hidden">Sin captura</span>
+                                                    <?php else: ?>
+                                                        <span class="ConsultaNota"><?= HCC($Nota) ?></span>
+                                                    <?php endif; ?>
+                                                </td>
                                             <?php endforeach; ?>
-                                            <td class="text-center"><span class="ExpedienteGradeBadge PromedioBadge"><?= HCC(SgcePublicoFormatoCalificacion($Fila['PromedioMateria'])) ?></span></td>
+                                            <?php $PromedioMateria = SgcePublicoFormatoCalificacion($Fila['PromedioMateria']); ?>
+                                            <td class="text-center">
+                                                <?php if ($PromedioMateria === '-'): ?>
+                                                    <span class="ConsultaNotaVacia" aria-hidden="true">—</span><span class="visually-hidden">Sin promedio</span>
+                                                <?php else: ?>
+                                                    <span class="ConsultaNota ConsultaNotaPromedio"><?= HCC($PromedioMateria) ?></span>
+                                                <?php endif; ?>
+                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                     <?php if(empty($Resultado['Filas'])): ?>
@@ -289,7 +299,7 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
 
 <?= SgceLayoutSharedJs(
     ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'],
-    false,
+    true,
     false,
     ['assets/js/shared/notifications.js', 'assets/js/shared/responsive-tables.js']
 ) ?>

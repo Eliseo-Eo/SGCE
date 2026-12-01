@@ -278,7 +278,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
         </div>
 
         <div>
-            <div class="ResultadoCard<?= $Resultado ? ' ConsultaAsistenciaResultado' : ' ConsultaPublicResultEmpty' ?>">
+            <div class="ResultadoCard<?= $Resultado ? ' ConsultaPublicResultado' : ' ConsultaPublicResultEmpty' ?>">
                 <?php if($Resultado): ?>
                     <?php
                     $ParametrosPagina = [
@@ -287,8 +287,8 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                         'ConductaPagina' => $Resultado['Conducta']['Paginacion']['Actual'],
                     ];
                     ?>
-                    <div class="ConsultaAsistenciaResumen">
-                        <div class="ConsultaAsistenciaCabecera">
+                    <div class="ConsultaPublicResumen">
+                        <div class="ConsultaPublicCabecera">
                             <div>
                                 <h2><i class="fa-solid fa-user-graduate" aria-hidden="true"></i> <?= HCP($Resultado['Alumno']) ?></h2>
                                 <p><?= !empty($Resultado['Programa']) ? HCP($Resultado['Programa']) . ' · ' : '' ?><?= HCP($Resultado['Grado']) ?> "<?= HCP($Resultado['Grupo']) ?>" · <?= HCP($Resultado['Turno']) ?> · <?= HCP(FechaHumanaCP($Resultado['FechaInicio']) . ' al ' . FechaHumanaCP($Resultado['FechaFin'])) ?></p>
@@ -316,14 +316,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                             ['Reportes graves', $Resultado['Conducta']['Graves'], 'fa-triangle-exclamation', 'ambar'],
                         ];
                         ?>
-                        <dl class="ConsultaAsistenciaIndicadores">
-                            <?php foreach ($Indicadores as [$Etiqueta, $Valor, $Icono, $Color]): ?>
-                                <div class="ConsultaIndicador">
-                                    <dt><i class="fa-solid <?= HCP($Icono) ?> ConsultaIndicadorIcono <?= HCP($Color) ?>" aria-hidden="true"></i><?= HCP($Etiqueta) ?></dt>
-                                    <dd><?= (int)$Valor ?></dd>
-                                </div>
-                            <?php endforeach; ?>
-                        </dl>
+                        <?php require dirname(__DIR__) . '/views/public/partials/indicadores-consulta.php'; ?>
 
                         <?php if ($Resultado['SinCapturarHoy'] > 0): ?>
                             <p class="ConsultaAsistenciaPendientes"><i class="fa-regular fa-clock" aria-hidden="true"></i>
