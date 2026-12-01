@@ -660,16 +660,24 @@ html body .SgceChoiceSelectWrap .SgceSearchableSelectList{
 html body .SgceChoiceSelectWrap .SgceSearchableSelectOption{
   min-height:38px;
 }
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm{
+  --sgce-control-fondo:#f1f6fd;
+  --sgce-control-activo:var(--sgce-control-fondo);
+  --sgce-control-borde:#cbdcf1;
+  --sgce-control-texto:#334a66;
+}
 html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectWrap{
   width:100%!important;min-width:0!important;
 }
 html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectButton{
   width:100%!important;height:44px!important;min-height:44px!important;padding:0 12px!important;
-  border-radius:13px!important;border:1px solid #DCE4EE!important;background:#FFFFFF!important;color:#263247!important;
+  border-radius:13px!important;border:1px solid var(--sgce-control-borde)!important;
+  background-color:var(--sgce-control-fondo)!important;color:var(--sgce-control-texto)!important;
   box-shadow:none!important;font-size:12px!important;font-weight:650!important;
 }
-html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectButton:hover{
-  border-color:#C6D2DE!important;background:#FBFCFD!important;
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectButton .SgceSearchableSelectText,
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm select:not(.SgceNativeSelectHidden):not(:disabled){
+  color:var(--sgce-control-texto)!important;
 }
 html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton{
   border-color:rgba(15,97,115,.52)!important;box-shadow:0 0 0 2px rgba(15,97,115,.07)!important;
