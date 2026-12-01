@@ -2783,7 +2783,7 @@ html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPa
 html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel, .DashboardRiskPro)::before {
   border-radius: inherit;
 }
-html body .SgceModuleWrap #inicio :is(.DashboardCycleBadge, .DashboardRiskCount) {
+html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel .DashboardMiniBadge, .DashboardCycleBadge, .DashboardRiskCount) {
   min-height: 26px;
   padding: 4px 8px;
   border: 1px solid var(--inicio-etiqueta-borde) !important;
@@ -2792,6 +2792,11 @@ html body .SgceModuleWrap #inicio :is(.DashboardCycleBadge, .DashboardRiskCount)
   color: var(--inicio-etiqueta-texto) !important;
   box-shadow: none;
   text-transform: none;
+}
+html body .SgceModuleWrap #inicio .DashboardAccessPanel .DashboardMiniBadge {
+  --inicio-etiqueta-borde: #ddd6fe;
+  --inicio-etiqueta-fondo: #f5f3ff;
+  --inicio-etiqueta-texto: #5b21b6;
 }
 html body .SgceModuleWrap #inicio .DashboardCycleBadge {
   --inicio-etiqueta-borde: #bfdbfe;
@@ -2891,8 +2896,16 @@ html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiValue { fo
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiLabel { font-size: 12px !important; line-height: 1.25 !important; text-transform: none; }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiHint { font-size: 11px !important; line-height: 1.25 !important; font-weight: 400; }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background: #f5f3ff !important;
   border-color: #ddd6fe !important;
+}
+html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard > :is(.DashboardKpiIcon, .DashboardKpiValue, .DashboardDateStatus) {
+  margin: 0 !important;
 }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard .DashboardKpiValue {
   font-size: 15px !important;
