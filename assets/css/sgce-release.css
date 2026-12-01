@@ -4960,28 +4960,12 @@ html body.SgceLoginPage button.SgceLoginSubmit { transition:transform .2s ease,b
 @media(prefers-reduced-motion:reduce) { html body.SgceLoginPage .SgceLoginShell,html body.SgceLoginPage .SgceLoginIntro { animation:none; } html body.SgceLoginPage :is(.SgceLoginFeature,.SgceLoginFeatureIcon,.SgceLoginBrandIcon,.SgceLoginControl,.SgceLoginFamilyButton,button.SgceLoginSubmit) { transition:none; transform:none !important; } }
 
 /* Portal docente: tarjetas y acciones compactas. */
-html body.SgcePortalDocentePage .MaestroClasesGrid { gap:14px !important; }
-html body.SgcePortalDocentePage .CardClase { overflow:hidden; border:1px solid #dbe4ee !important; border-radius:12px !important; box-shadow:0 4px 16px rgba(15,23,42,.05) !important; }
-html body.SgcePortalDocentePage .CardClase .CardHeader { padding:12px 14px !important; background:#f1f5f9 !important; background-image:none !important; border-bottom:1px solid #e2e8f0 !important; }
-html body.SgcePortalDocentePage .CardClase .CardHeader h4 { color:#1e293b !important; font-size:15px !important; }
-html body.SgcePortalDocentePage .CardClase .card-body { padding:12px 14px 14px !important; }
-html body.SgcePortalDocentePage .CardClase .InfoGrupo { margin-bottom:10px !important; }
-html body.SgcePortalDocentePage .CardClase :is(a.BotonAccion,a.BtnExport):not(#_):not(#_) { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:6px !important; min-height:38px !important; border:1px solid !important; border-radius:8px !important; background-image:none !important; box-shadow:none !important; text-shadow:none !important; font-size:11px !important; font-weight:600 !important; transform:none !important; }
-html body.SgcePortalDocentePage .CardClase a.BtnCalificaciones:not(#_):not(#_) { background:#f0fdf4 !important; border-color:#bbf7d0 !important; color:#166534 !important; }
-html body.SgcePortalDocentePage .CardClase a.BtnAsistencia:not(#_):not(#_) { background:#eff6ff !important; border-color:#bfdbfe !important; color:#1e40af !important; }
-html body.SgcePortalDocentePage .CardClase a.BtnPlaneacionesDocente:not(#_):not(#_) { background:#fffbeb !important; border-color:#fde68a !important; color:#92400e !important; }
-html body.SgcePortalDocentePage .CardClase :is(a.ExportCalifExcel,a.ExportAsisExcel):not(#_):not(#_) { background:#f0fdf4 !important; border-color:#bbf7d0 !important; color:#166534 !important; }
-html body.SgcePortalDocentePage .CardClase :is(a.ExportCalifPdf,a.ExportAsisPdf):not(#_):not(#_) { background:#fff1f2 !important; border-color:#fecdd3 !important; color:#9f1239 !important; }
-html body.SgcePortalDocentePage .CardClase :is(a.BotonAccion,a.BtnExport):hover { filter:brightness(.97) !important; }
-html body.SgcePortalDocentePage .CardClase :is(a.BotonAccion,a.BtnExport):focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
-html body.SgcePortalDocentePage .CardClase .MaestroSeparador { margin:10px 0 !important; }
-html body.SgcePortalDocentePage .CardClase .SeccionExportar h6 { margin-bottom:8px !important; }
 html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:7px !important; width:140px !important; min-width:140px !important; max-width:140px !important; min-height:40px !important; padding:0 10px !important; border:1px solid #dbe4ee !important; border-radius:8px !important; background:#fff !important; background-image:none !important; color:#334155 !important; box-shadow:none !important; font-size:12px !important; font-weight:600 !important; text-transform:none !important; }
 html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions a.SgceHeroLogout:not(#_):not(#_) { background:#fff1f2 !important; background-image:none !important; border-color:#fecdd3 !important; color:#9f1239 !important; }
 html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions :is(.SgceHeroAccountBtn,.SgceHeroLogout) span { display:inline-flex !important; font-size:12px !important; font-weight:600 !important; color:inherit !important; }
 html body.SgcePortalDocentePage .MaestroHero .SgceHeroAccountIcon { width:auto !important; height:auto !important; border:0 !important; background:none !important; box-shadow:none !important; }
 html body.SgcePortalDocentePage .MaestroHero .SgceHeroAccountChevron { display:none !important; }
-@media(max-width:767px) { html body.SgcePortalDocentePage .CardClase :is(a.BotonAccion,a.BtnExport) { min-height:44px !important; } html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) { width:100% !important; max-width:none !important; min-height:44px !important; } }
+@media(max-width:767px) { html body.SgcePortalDocentePage .MaestroHero .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) { width:100% !important; max-width:none !important; min-height:44px !important; } }
 
 /* Confirmación de cierre de sesión. */
 html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) {

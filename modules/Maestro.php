@@ -4,6 +4,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_CalificacionesCalendario.php';
+require_once dirname(__DIR__) . '/services/MaestroService.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 
@@ -14,50 +16,13 @@ if (!$UserSession || $UserSession['Rol'] !== 'maestro') {
 
 $MaestroId = (int)$UserSession['Id'];
 $HoyDocente = date('Y-m-d');
-$Stmt = $Pdo->prepare("
-    SELECT A.Id AS AsignacionId, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, G.ProgramaId,
-           P.Id AS PeriodoId, P.Nombre AS PeriodoNombre,
-           COUNT(Al.Id) AS Alumnos, COUNT(Cal.Calificacion) AS Calificados,
-           COUNT(CASE WHEN Asi.Estado = 'A' THEN 1 END) AS Asistencias,
-           COUNT(CASE WHEN Asi.Estado = 'F' THEN 1 END) AS Faltas,
-           COUNT(CASE WHEN Asi.Estado = 'R' THEN 1 END) AS Retardos,
-           COUNT(CASE WHEN Asi.Estado = 'J' THEN 1 END) AS Justificantes
-    FROM Asignaciones A
-    JOIN Grupos G ON A.GrupoId = G.Id AND G.CicloId = A.CicloId
-    JOIN CiclosEscolares C ON C.Id = A.CicloId AND C.Activo = 1
-    LEFT JOIN PeriodosEvaluacion P ON P.Id = (
-        SELECT PE.Id FROM PeriodosEvaluacion PE
-        WHERE PE.CicloId = A.CicloId AND PE.OfertaId = G.OfertaId AND PE.Activo = 1
-        ORDER BY PE.Orden, PE.Id LIMIT 1
-    )
-    LEFT JOIN AlumnoInscripciones AI ON AI.CicloId = A.CicloId AND AI.GrupoId = G.Id AND AI.Estado = 'INSCRITO'
-    LEFT JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
-    LEFT JOIN Calificaciones Cal ON Cal.AsignacionId = A.Id AND Cal.PeriodoId = P.Id AND Cal.AlumnoId = Al.Id
-    LEFT JOIN Asistencias Asi ON Asi.CicloId = A.CicloId AND Asi.AsignacionId = A.Id AND Asi.AlumnoId = Al.Id AND Asi.FechaDia = ?
-    WHERE A.MaestroId = ? AND A.Activo = 1 AND G.Activo = 1
-    GROUP BY A.Id, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, G.ProgramaId, P.Id, P.Nombre
-    ORDER BY G.Turno, CAST(G.Grado AS UNSIGNED), G.Grado, G.Grupo, A.Id
-");
-$Stmt->execute([$HoyDocente, $MaestroId]);
-$MisClases = $Stmt->fetchAll(PDO::FETCH_ASSOC);
-
+$PeriodosDocente = SgceMaestroPeriodosPortal($Pdo, $HoyDocente);
+$MisClases = SgceMaestroClasesPortal($Pdo, $MaestroId, $HoyDocente, $PeriodosDocente);
 $CantidadPlaneacionesDocente = $MisClases ? SgceCantidadPlaneaciones($Pdo) : 0;
 $PlaneacionesPorMateria = [];
 if ($CantidadPlaneacionesDocente > 0) {
-    $CicloActivoDocente = SgceCicloActivo($Pdo);
-    $OfertaPlaneacionesDocente = SgceOfertaActiva($Pdo);
-    $StmtPlaneacionesDocente = $Pdo->prepare("
-        SELECT ProgramaId, MateriaNombre, COUNT(DISTINCT Numero) AS Entregas
-        FROM Planeaciones
-        WHERE CicloId = ? AND OfertaId = ? AND MaestroId = ?
-          AND Numero BETWEEN 1 AND ? AND Estado IN ('SUBIDA', 'APROBADA', 'DEVUELTA')
-        GROUP BY ProgramaId, MateriaNombre
-    ");
-    $StmtPlaneacionesDocente->execute([(int)($CicloActivoDocente['Id'] ?? 0),
-        (int)($OfertaPlaneacionesDocente['Id'] ?? 0), $MaestroId, $CantidadPlaneacionesDocente]);
-    foreach ($StmtPlaneacionesDocente as $FilaPlaneacion) {
-        $PlaneacionesPorMateria[(int)$FilaPlaneacion['ProgramaId'] . '|' . $FilaPlaneacion['MateriaNombre']] = (int)$FilaPlaneacion['Entregas'];
-    }
+    $OfertaId = (int)(SgceOfertaActiva($Pdo)['Id'] ?? 0);
+    $PlaneacionesPorMateria = SgceMaestroPlaneacionesPortal($Pdo, $MaestroId, $OfertaId, $CantidadPlaneacionesDocente);
 }
 
 $StmtAvisosMaestro = $Pdo->query("SELECT Titulo, Mensaje, FechaCreacion FROM Avisos WHERE Activo = 1 AND Publico IN ('TODOS','MAESTROS') ORDER BY FechaCreacion DESC LIMIT 3");
@@ -70,7 +35,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 <html lang="es">
 
 <head>
-<?= SgceLayoutHeadBase($NombreEscuelaMaestro . ' - Portal docente', $Pdo, ['assets/css/modules/area-docente.css']) ?>
+<?= SgceLayoutHeadBase($NombreEscuelaMaestro . ' - Portal docente', $Pdo, ['assets/css/modules/area-docente.css', 'assets/css/sgce-reporting-ui.css']) ?>
 </head>
 
 <body class="SgcePortalDocentePage">
@@ -133,7 +98,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
         </section>
     <?php endif; ?>
 
-    <div class="MaestroClasesGrid">
+    <div class="MaestroClasesGrid SgcePortalClases">
 
         <?php if(empty($MisClases)): ?>
 
@@ -159,170 +124,89 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 
         <?php else: ?>
 
-            <?php foreach($MisClases as $Clase): ?>
+            <?php foreach ($MisClases as $Clase): ?>
                 <?php
                 $ClaseId = (int)$Clase['AsignacionId'];
-                $PeriodoClase = (int)$Clase['PeriodoId'];
+                $Periodo = $PeriodosDocente[(int)$Clase['OfertaId']] ?? null;
+                $Alumnos = (int)$Clase['Alumnos'];
+                $Pase = (int)$Clase['PaseCapturado'];
+                $EstadoPase = match (true) {
+                    $Alumnos === 0 => 'Sin alumnos inscritos',
+                    $Pase === 0 => 'Sin captura',
+                    $Pase < $Alumnos => 'Captura parcial',
+                    default => 'Pase completo',
+                };
+                $DetallePase = $Pase > 0 ? sprintf('%d asist. · %d faltas · %d retardos · %d justificadas',
+                    $Clase['Asistencias'], $Clase['Faltas'], $Clase['Retardos'], $Clase['Justificantes']) : '';
+                $EstadoPeriodo = $Periodo ? match ($Periodo['Estado']) {
+                    'ABIERTA' => $Periodo['Ventana']['FechaCierre'] === $HoyDocente
+                        ? 'Cierra hoy' : 'Cierra ' . date('d/m/Y', strtotime($Periodo['Ventana']['FechaCierre'])),
+                    'PROXIMA' => 'Abre ' . date('d/m/Y', strtotime($Periodo['Ventana']['FechaApertura'])),
+                    'CERRADA' => 'Captura cerrada',
+                    'DESACTIVADO' => 'Captura disponible',
+                    default => 'Sin calendario de captura',
+                } : 'Sin periodo activo';
                 $LlaveMateria = (int)$Clase['ProgramaId'] . '|' . $Clase['MateriaNombre'];
-                $EntregasClase = $PlaneacionesPorMateria[$LlaveMateria] ?? 0;
+                $Planeacion = $PlaneacionesPorMateria[$LlaveMateria] ?? [
+                    'PorEnviar' => $CantidadPlaneacionesDocente, 'PorRevisar' => 0, 'Aprobadas' => 0, 'Devueltas' => 0,
+                ];
+                $Reportes = [];
+                if ($Periodo) {
+                    $Reportes[] = ['Kardex', 'ExportarCalificaciones.php', [
+                        'AsignacionId' => $ClaseId, 'TodosPeriodos' => 1, 'PeriodoId' => (int)$Periodo['Id'],
+                    ]];
+                }
+                $Reportes[] = ['Asistencia de hoy', 'ExportarAsistencia.php', ['AsignacionId' => $ClaseId, 'Rango' => 'Hoy']];
                 ?>
-
-                <div class="MaestroClaseItem">
-
-                    <div class="card CardClase h-100">
-
-                        <div class="CardHeader">
-
-                            <div class="MaestroCardTop">
-
-                                <div class="MaestroMateriaInfo">
-
-                                    <h4>
-                                        <?= htmlspecialchars($Clase['MateriaNombre']) ?>
-                                    </h4>
-
-                                    <span class="BadgeTurno">
-
-                                        <i class="fa-solid <?= strtoupper((string)$Clase['Turno']) === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>" aria-hidden="true"></i>
-
-                                        <?= htmlspecialchars($Clase['Turno']) ?>
-
-                                    </span>
-
-                                </div>
-
-                                <div class="MateriaIcon">
-                                    <span class="SgceEmojiIcon" aria-hidden="true">📚</span>
-                                </div>
-
-                            </div>
-
+                <article class="MaestroClaseItem SgcePortalClase">
+                    <header class="SgcePortalClaseCabecera">
+                        <div>
+                            <h2><?= HGlobal($Clase['MateriaNombre']) ?></h2>
+                            <p><?= HGlobal($Clase['Grado']) ?> «<?= HGlobal($Clase['Grupo']) ?>» · <?= HGlobal($Clase['Turno']) ?></p>
                         </div>
+                        <?= SgceReporteMenuAgrupado('SgcePortalExportar_' . $ClaseId, $Reportes) ?>
+                    </header>
 
-                        <div class="card-body">
+                    <div class="SgcePortalAcciones">
+                        <a href="Asistencia.php?id=<?= $ClaseId ?>" class="SgcePortalAccion SgcePortalAsistencia">
+                            <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+                            <span>
+                                <strong>Asistencia de hoy</strong>
+                                <small><?= $EstadoPase ?><?= $Alumnos > 0 ? ' · ' . $Pase . '/' . $Alumnos . ' registrados' : '' ?></small>
+                                <?php if ($DetallePase !== ''): ?><small><?= $DetallePase ?></small><?php endif; ?>
+                            </span>
+                        </a>
 
-                            <div class="InfoGrupo mb-3">
-
-                                <?php $TurnoClase = strtoupper((string)$Clase['Turno']); ?>
-                                <div class="InfoGrupoLabel">Grupo asignado</div>
-
-                                <div class="GrupoTurnoBadge <?= $TurnoClase === 'MATUTINO' ? 'GrupoTurnoMatutino' : 'GrupoTurnoVespertino' ?>">
-                                    <i class="fa-solid <?= $TurnoClase === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>" aria-hidden="true"></i>
-                                    <?= htmlspecialchars($Clase['Grado'], ENT_QUOTES, 'UTF-8') ?> "<?= htmlspecialchars($Clase['Grupo'], ENT_QUOTES, 'UTF-8') ?>" - <?= htmlspecialchars($TurnoClase, ENT_QUOTES, 'UTF-8') ?>
-                                </div>
-
+                        <?php if ($Periodo): ?>
+                            <a href="Calificar.php?AsignacionId=<?= $ClaseId ?>&amp;PeriodoId=<?= (int)$Periodo['Id'] ?>" class="SgcePortalAccion SgcePortalNotas">
+                                <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                                <span>
+                                    <strong>Calificaciones</strong>
+                                    <small><?= HGlobal($Periodo['Nombre']) ?> · <?= (int)$Clase['Calificados'] ?>/<?= $Alumnos ?> capturadas</small>
+                                    <small><?= HGlobal($EstadoPeriodo) ?></small>
+                                </span>
+                            </a>
+                        <?php else: ?>
+                            <div class="SgcePortalAccion SgcePortalNotas">
+                                <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                                <span><strong>Calificaciones</strong><small><?= HGlobal($EstadoPeriodo) ?></small></span>
                             </div>
+                        <?php endif; ?>
 
-                            <div class="MaestroAccionesGrid">
-
-                                <a href="Calificar.php?AsignacionId=<?= $ClaseId ?><?= $PeriodoClase > 0 ? '&amp;PeriodoId=' . $PeriodoClase : '' ?>"
-                                   class="btn BotonAccion BtnCalificaciones">
-
-                                    <span class="SgceEmojiIcon" aria-hidden="true">📊</span>
-                                    <span class="MaestroAccionTexto">
-                                        <strong>Calificaciones</strong>
-                                        <small><?= $PeriodoClase > 0 ? (int)$Clase['Calificados'] . ' de ' . (int)$Clase['Alumnos'] . ' calificados' : 'Sin periodo activo' ?></small>
-                                        <?php if ($PeriodoClase > 0): ?><small><?= HGlobal($Clase['PeriodoNombre']) ?></small><?php endif; ?>
-                                    </span>
-
-                                </a>
-
-                                <a href="Asistencia.php?id=<?= $Clase['AsignacionId'] ?>"
-                                   class="btn BotonAccion BtnAsistencia">
-
-                                    <span class="SgceEmojiIcon" aria-hidden="true">✅</span>
-                                    <span class="MaestroAccionTexto">
-                                        <strong>Asistencia de hoy</strong>
-                                        <small>Asistencias <?= (int)$Clase['Asistencias'] ?> · Faltas <?= (int)$Clase['Faltas'] ?></small>
-                                        <small>Retardos <?= (int)$Clase['Retardos'] ?> · Justificadas <?= (int)$Clase['Justificantes'] ?></small>
-                                    </span>
-
-                                </a>
-
-                                <a href="Planeaciones.php?Materia=<?= urlencode($Clase['MateriaNombre']) ?>&amp;ProgramaId=<?= (int)$Clase['ProgramaId'] ?>"
-                                   class="btn BotonAccion BtnPlaneacionesDocente">
-
-                                    <span class="SgceEmojiIcon" aria-hidden="true">🗂️</span>
-                                    <span class="MaestroAccionTexto">
-                                        <strong>Planeaciones</strong>
-                                        <small><?= $CantidadPlaneacionesDocente > 0 ? $EntregasClase . ' de ' . $CantidadPlaneacionesDocente . ' subidas' : 'Entregas desactivadas' ?></small>
-                                    </span>
-
-                                </a>
-
-                            </div>
-
-                            <hr class="MaestroSeparador">
-
-                            <div class="SeccionExportar">
-
-                                <h6 class="fw-bold mb-3">
-                                    <span class="SgceEmojiIcon" aria-hidden="true">📤</span>
-                                    Exportaciones
-                                </h6>
-
-                                <div class="MaestroExportGrid">
-
-                                    <div>
-
-                                        <a href="ExportarCalificaciones.php?AsignacionId=<?= $Clase['AsignacionId'] ?>&Tipo=Excel&TodosPeriodos=1"
-                                           class="btn BtnExport ExportCalifExcel w-100">
-
-                                            <span class="SgceEmojiIcon" aria-hidden="true">📗</span>
-                                            Kardex Excel
-
-                                        </a>
-
-                                    </div>
-
-                                    <div>
-
-                                        <a href="ExportarCalificaciones.php?AsignacionId=<?= $Clase['AsignacionId'] ?>&Tipo=Pdf&TodosPeriodos=1"
-                                           target="_blank" rel="noopener noreferrer"
-                                           class="btn BtnExport ExportCalifPdf w-100">
-
-                                            <span class="SgceEmojiIcon" aria-hidden="true">📕</span>
-                                            Kardex PDF
-
-                                        </a>
-
-                                    </div>
-
-                                    <div>
-
-                                        <a href="ExportarAsistencia.php?AsignacionId=<?= $Clase['AsignacionId'] ?>&Tipo=Excel&Rango=Hoy"
-                                           class="btn BtnExport ExportAsisExcel w-100">
-
-                                            <span class="SgceEmojiIcon" aria-hidden="true">📗</span>
-                                            Asist. hoy Excel
-
-                                        </a>
-
-                                    </div>
-
-                                    <div>
-
-                                        <a href="ExportarAsistencia.php?AsignacionId=<?= $Clase['AsignacionId'] ?>&Tipo=Pdf&Rango=Hoy"
-                                           target="_blank" rel="noopener noreferrer"
-                                           class="btn BtnExport ExportAsisPdf w-100">
-
-                                            <span class="SgceEmojiIcon" aria-hidden="true">📕</span>
-                                            Asist. hoy PDF
-
-                                        </a>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
+                        <a href="Planeaciones.php?Materia=<?= urlencode($Clase['MateriaNombre']) ?>&amp;ProgramaId=<?= (int)$Clase['ProgramaId'] ?>" class="SgcePortalAccion SgcePortalPlaneaciones">
+                            <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+                            <span>
+                                <strong>Planeaciones</strong>
+                                <?php if ($CantidadPlaneacionesDocente > 0): ?>
+                                    <small><?= $Planeacion['PorEnviar'] ?> por enviar · <?= $Planeacion['PorRevisar'] ?> por revisar</small>
+                                    <small><?= $Planeacion['Aprobadas'] ?> <?= $Planeacion['Aprobadas'] === 1 ? 'aprobada' : 'aprobadas' ?> · <span class="<?= $Planeacion['Devueltas'] > 0 ? 'SgcePortalDevueltas' : '' ?>"><?= $Planeacion['Devueltas'] ?> <?= $Planeacion['Devueltas'] === 1 ? 'devuelta' : 'devueltas' ?></span></small>
+                                <?php else: ?>
+                                    <small>Entregas desactivadas</small>
+                                <?php endif; ?>
+                            </span>
+                        </a>
                     </div>
-
-                </div>
-
+                </article>
             <?php endforeach; ?>
 
         <?php endif; ?>

@@ -167,22 +167,43 @@ function SgceReporteBotones(string $Entidad, array $Params = [], string $Dynamic
         ? ' data-sgce-report-dynamic="' . htmlspecialchars($DynamicTable, ENT_QUOTES, 'UTF-8') . '"'
         : '';
     $Id = 'SgceExport_' . substr(hash('sha256', $Entidad . '|' . $DynamicTable . '|' . json_encode($Params)), 0, 10);
+    return SgceReporteAbrirMenu($Entidad, $Id)
+        . SgceReporteOpciones($Ruta, array_merge($Base, $Params), $DynamicAttr, !$EsListado, true)
+        . '</ul></div>';
+}
+
+function SgceReporteMenuAgrupado(string $Id, array $Reportes): string {
+    $Html = SgceReporteAbrirMenu('reportes-docente', $Id);
+    foreach ($Reportes as [$Titulo, $Ruta, $Parametros]) {
+        $Html .= '<li><span class="dropdown-header">' . htmlspecialchars($Titulo, ENT_QUOTES, 'UTF-8') . '</span></li>';
+        $Html .= SgceReporteOpciones($Ruta, $Parametros, '', true, false);
+    }
+    return $Html . '</ul></div>';
+}
+
+function SgceReporteAbrirMenu(string $Entidad, string $Id): string {
+    $Id = htmlspecialchars($Id, ENT_QUOTES, 'UTF-8');
     $Html = '<div class="dropdown SgceReportExportMenu" data-sgce-report-entity="' . htmlspecialchars($Entidad, ENT_QUOTES, 'UTF-8') . '">';
     $Html .= '<button class="SgceReportExportTrigger dropdown-toggle" type="button" id="' . $Id . '" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-offset="0,8" aria-expanded="false">'
           . '<i class="fa-solid fa-file-export" aria-hidden="true"></i><span>Exportar</span></button>';
     $Html .= '<ul class="dropdown-menu dropdown-menu-end SgceReportExportDropdown" aria-labelledby="' . $Id . '">';
+    return $Html;
+}
+
+function SgceReporteOpciones(string $Ruta, array $Params, string $DynamicAttr, bool $AbrirNuevaPestana, bool $Describir): string {
+    $Html = '';
+    $Descripciones = ['Excel' => 'Hoja de cálculo editable', 'Pdf' => 'Documento listo para compartir', 'Imprimir' => 'Vista optimizada para impresora'];
     foreach ([['Excel','fa-file-excel','Excel (.xlsx)'],['Pdf','fa-file-pdf','PDF'],['Imprimir','fa-print','Imprimir']] as $Item) {
         [$Formato,$Icono,$Texto] = $Item;
-        $Url = $Ruta . '?' . http_build_query(array_merge($Base, $Params, ['Formato'=>$Formato]));
-        $Target = $Formato === 'Imprimir' || !$EsListado ? ' target="_blank" rel="noopener noreferrer"' : '';
+        $Url = $Ruta . '?' . http_build_query(array_merge($Params, ['Formato' => $Formato]));
+        $Target = $Formato === 'Imprimir' || $AbrirNuevaPestana ? ' target="_blank" rel="noopener noreferrer"' : '';
         $Html .= '<li><a class="dropdown-item SgceReportExportOption SgceReportExport' . $Formato . '" href="'
               . htmlspecialchars($Url, ENT_QUOTES, 'UTF-8') . '" data-sgce-report-link="1" data-sgce-report-format="'
               . htmlspecialchars($Formato, ENT_QUOTES, 'UTF-8') . '"' . $DynamicAttr . $Target . '>'
               . '<span class="SgceReportExportOptionIcon"><i class="fa-solid ' . $Icono . '" aria-hidden="true"></i></span>'
-              . '<span class="SgceReportExportOptionText"><strong>' . $Texto . '</strong><small>'
-              . ($Formato === 'Excel' ? 'Hoja de cálculo editable' : ($Formato === 'Pdf' ? 'Documento listo para compartir' : 'Vista optimizada para impresora'))
-              . '</small></span></a></li>';
+              . '<span class="SgceReportExportOptionText"><strong>' . $Texto . '</strong>'
+              . ($Describir ? '<small>' . $Descripciones[$Formato] . '</small>' : '')
+              . '</span></a></li>';
     }
-    $Html .= '</ul></div>';
     return $Html;
 }
