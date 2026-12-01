@@ -5859,7 +5859,10 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
     --sgce-control-texto: #1e40af;
     --sgce-control-foco: #2563eb;
     --sgce-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%230f172a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E");
-    --sgce-buscar-lupa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5' fill='none' stroke='%23990022' stroke-width='1.8'/%3E%3Cpath d='m12 12 4 4' fill='none' stroke='%23990022' stroke-linecap='round' stroke-width='1.8'/%3E%3C/svg%3E");
+    --sgce-buscar-fondo: #f4f8ff;
+    --sgce-buscar-borde: #c4d6ee;
+    --sgce-buscar-sombra: 0 2px 6px rgba(30, 64, 175, .10);
+    --sgce-buscar-lupa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%23e0ecff'/%3E%3Cg fill='none' stroke='%23990022' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12.5' cy='12.5' r='5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/g%3E%3C/svg%3E");
   }
 
   :is(select:not(.SgceNativeSelectHidden, [multiple], [size]), select[size="1"]:not(.SgceNativeSelectHidden, [multiple]), .SgceSearchableSelectButton) {
@@ -5908,18 +5911,18 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
   }
 
   :is(.search-container, .SgceSearchBox):has(> input:not([type="hidden"])),
-  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.search-container > input, .SgceSearchBox > input, .SgceSearchableSelectInput) {
-    min-height: 48px !important;
-    border: 2px solid #dce4ee !important;
-    border-radius: 18px !important;
-    background-color: #f8fafc !important;
-    box-shadow: none !important;
+  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"], .SgceSearchableSelectInput):not(.search-container > input, .SgceSearchBox > input, [hidden]) {
+    min-height: var(--sgce-buscar-alto, 48px) !important;
+    border: 2px solid var(--sgce-buscar-borde) !important;
+    border-radius: var(--sgce-buscar-radio, 18px) !important;
+    background: var(--sgce-buscar-fondo) !important;
+    box-shadow: var(--sgce-buscar-sombra) !important;
     transform: none !important;
 
     &:focus-within {
       border-color: #60a5fa !important;
       outline: 2px solid var(--sgce-control-foco) !important;
-      outline-offset: 1px !important;
+      outline-offset: var(--sgce-buscar-foco-offset, 1px) !important;
     }
   }
 
@@ -5938,15 +5941,33 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
       background: transparent !important;
       box-shadow: none !important;
     }
-    & > i, & > .input-group-text i { color: var(--SgceGuinda, #990022) !important; }
+    & > i.fa-magnifying-glass, & > .input-group-text i.fa-magnifying-glass {
+      display: inline-block !important;
+      width: 28px !important;
+      height: 28px !important;
+      background: var(--sgce-buscar-lupa) center / contain no-repeat !important;
+      color: transparent !important;
+      pointer-events: none;
+    }
   }
 
-  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.search-container > input, .SgceSearchBox > input, .SgceSearchableSelectInput) {
+  .SgceSearchBox:has(> i.fa-magnifying-glass) {
+    & > i.fa-magnifying-glass { left: 10px !important; }
+    & > input:not([type="hidden"]) { padding-inline-start: 48px !important; }
+  }
+
+  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"], .SgceSearchableSelectInput):not(.search-container > input, .SgceSearchBox > input, [hidden]) {
     background-image: var(--sgce-buscar-lupa) !important;
-    background-position: left 13px center !important;
+    background-position: left 9px center !important;
     background-repeat: no-repeat !important;
-    background-size: 18px 18px !important;
-    padding-inline-start: 40px !important;
+    background-size: 28px 28px !important;
+    padding-inline-start: 46px !important;
+  }
+
+  .SgceSearchableSelectInput {
+    --sgce-buscar-alto: 44px;
+    --sgce-buscar-radio: 10px;
+    --sgce-buscar-foco-offset: -2px;
   }
 
   :is(.search-container > input:not([type="hidden"]), .SgceSearchBox > input, input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.SgceSearchableSelectInput) {
