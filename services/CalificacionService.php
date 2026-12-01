@@ -1,6 +1,7 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once dirname(__DIR__) . '/repositories/CalificacionRepository.php';
+require_once dirname(__DIR__) . '/includes/SGCE_AvisosAcademicos.php';
 
 function SgceCalificacionPromedioGeneralCiclo(PDO $Pdo, int $CicloId): string {
     if ($CicloId <= 0) { return '0.0'; }
@@ -87,6 +88,9 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
     $StmtLimpiarDuplicados = $Pdo->prepare("\n        DELETE CalDuplicada\n        FROM Calificaciones CalDuplicada\n        INNER JOIN Calificaciones CalBase\n            ON CalBase.AlumnoId = CalDuplicada.AlumnoId\n            AND CalBase.AsignacionId = CalDuplicada.AsignacionId\n            AND CalBase.PeriodoId = CalDuplicada.PeriodoId\n            AND CalBase.Id > CalDuplicada.Id\n        WHERE CalDuplicada.AsignacionId = ?\n        AND CalDuplicada.PeriodoId = ?\n    ");
     $StmtLimpiarDuplicados->execute([$AsignacionId, $PeriodoId]);
     SgceCumplimientoCalificacionesSincronizar($Pdo, $AsignacionId, $PeriodoId, false);
+    if ($Notas) {
+        SgceAvisoAcademicoIntentar(static fn() => SgceAvisoAcademicoCalificaciones($Pdo, $AsignacionId, $PeriodoId, $GrupoId, $CicloId));
+    }
 }
 
 function SgceCalificarAlumnosConCalificacion(PDO $Pdo, int $AsignacionId, int $PeriodoId, int $GrupoId, int $CicloId): array {

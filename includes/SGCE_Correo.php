@@ -78,26 +78,30 @@ function SgceCorreoTextoPlanoDesdeHtml(string $Html): string {
     return trim((string)$Texto);
 }
 
-function SgceCorreoPlantilla(PDO $Pdo, string $Titulo, string $ContenidoHtml): string {
+function SgceCorreoPlantilla(PDO $Pdo, string $Titulo, string $ContenidoHtml, string $Seccion = 'Seguridad de cuenta'): string {
     $Cfg = SgceObtenerConfiguracion($Pdo);
     $Escuela = HGlobal((string)($Cfg['NombreEscuela'] ?? 'SGCE'));
     $TituloSeguro = HGlobal($Titulo);
+    $SeccionSegura = HGlobal($Seccion);
+    $Pie = $Seccion === 'Seguridad de cuenta'
+        ? 'Si no solicitaste este mensaje, puedes ignorarlo.'
+        : 'Aviso automático del SGCE.';
     $Anio = date('Y');
     return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' .
-        '<body style="margin:0;background:#f4f6f9;font-family:Arial,Helvetica,sans-serif;color:#202633">' .
-        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f6f9;padding:28px 12px"><tr><td align="center">' .
-        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e7e9ee">' .
-        '<tr><td style="background:#97051e;color:#fff;padding:24px 30px"><div style="font-size:13px;opacity:.9;font-weight:700;letter-spacing:.08em">SGCE · SEGURIDAD DE CUENTA</div><div style="font-size:24px;font-weight:800;margin-top:6px">' . $TituloSeguro . '</div></td></tr>' .
-        '<tr><td style="padding:30px;font-size:15px;line-height:1.65">' . $ContenidoHtml . '</td></tr>' .
-        '<tr><td style="padding:18px 30px;background:#fafafa;border-top:1px solid #eceef2;color:#697386;font-size:12px">' . $Escuela . ' · SGCE · ' . $Anio . '<br>Si no solicitaste este mensaje, puedes ignorarlo.</td></tr>' .
+        '<body style="margin:0;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#1e293b">' .
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f6fa;padding:22px 12px"><tr><td align="center">' .
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dbe4ee">' .
+        '<tr><td style="background:#800820;color:#fff;padding:20px 22px"><div style="font-size:13px;opacity:.9;font-weight:700;letter-spacing:.08em">SGCE · ' . $SeccionSegura . '</div><div style="font-size:24px;font-weight:800;margin-top:6px">' . $TituloSeguro . '</div></td></tr>' .
+        '<tr><td style="padding:22px;font-size:15px;line-height:1.6">' . $ContenidoHtml . '</td></tr>' .
+        '<tr><td style="padding:14px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#475569;font-size:12px">' . $Escuela . ' · SGCE · ' . $Anio . '<br>' . $Pie . '</td></tr>' .
         '</table></td></tr></table></body></html>';
 }
 
 function SgceCorreoBoton(string $Url, string $Texto): string {
     $UrlSeguro = HGlobal($Url);
     $TextoSeguro = HGlobal($Texto);
-    return '<p style="margin:26px 0"><a href="' . $UrlSeguro . '" style="display:inline-block;background:#97051e;color:#fff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:800">' . $TextoSeguro . '</a></p>' .
-        '<p style="font-size:12px;color:#697386;word-break:break-all">Si el botón no abre, copia este enlace:<br>' . $UrlSeguro . '</p>';
+    return '<p style="margin:20px 0 14px"><a href="' . $UrlSeguro . '" style="display:inline-block;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;text-decoration:none;padding:11px 16px;border-radius:8px;font-weight:800">' . $TextoSeguro . '</a></p>' .
+        '<p style="font-size:12px;color:#475569;overflow-wrap:anywhere;word-break:break-all">Si el botón no abre, copia este enlace:<br>' . $UrlSeguro . '</p>';
 }
 
 /**

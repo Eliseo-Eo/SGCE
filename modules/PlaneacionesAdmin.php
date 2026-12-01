@@ -1,6 +1,7 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_AvisosAcademicos.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
@@ -87,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['RevisarPlaneacion']))
         if ((function_exists('mb_strlen') ? mb_strlen($Nota, 'UTF-8') : strlen($Nota)) > 1200) { throw new Exception('La nota no debe superar 1200 caracteres.'); }
 
         $Pdo->beginTransaction();
-        $StmtActual = $Pdo->prepare('SELECT Id, CicloId, OfertaId, Numero, VersionArchivo, Estado FROM Planeaciones WHERE Id = ? AND CicloId = ? AND OfertaId = ? LIMIT 1 FOR UPDATE');
+        $StmtActual = $Pdo->prepare('SELECT Id, CicloId, OfertaId, ProgramaId, MaestroId, MateriaNombre, Numero, VersionArchivo, Estado, ArchivoOriginal FROM Planeaciones WHERE Id = ? AND CicloId = ? AND OfertaId = ? LIMIT 1 FOR UPDATE');
         $StmtActual->execute([$Id, $CicloId, $OfertaIdPlaneacionesAdmin]);
         $Actual = $StmtActual->fetch(PDO::FETCH_ASSOC);
         if (!$Actual) { throw new Exception('La planeación no pertenece al ciclo y oferta activos.'); }
@@ -118,6 +119,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['RevisarPlaneacion']))
             $StmtProrroga->execute([$Id, $FechaLimiteSql, (int)$UserSession['Id'], $Nota !== '' ? $Nota : 'Corrección solicitada']);
         } elseif ($Estado !== 'DEVUELTA') {
             $Pdo->prepare('UPDATE PlaneacionesProrrogas SET Activo = 0 WHERE PlaneacionId = ?')->execute([$Id]);
+        }
+        if ($Estado !== $Actual['Estado'] && $Estado !== 'SUBIDA') {
+            $Aprobada = $Estado === 'APROBADA';
+            $Version = (int)$Actual['VersionArchivo'];
+            SgceAvisoAcademicoIntentar(static fn() => SgceAvisoAcademicoEncolar($Pdo,
+                "revision:{$Id}:{$Version}:" . bin2hex(random_bytes(12)), 'docente', (int)$Actual['MaestroId'],
+                'Planeación ' . (int)$Actual['Numero'] . ($Aprobada ? ' aprobada' : ' devuelta para corrección'),
+                $Aprobada ? 'La revisión de tu planeación terminó y la versión fue aprobada.'
+                    : 'Revisa las observaciones para preparar una nueva versión.',
+                array_filter(['Materia' => $Actual['MateriaNombre'], 'Versión' => $Version,
+                    'Archivo' => $Actual['ArchivoOriginal'], 'Revisó' => $UserSession['NombreCompleto'] ?? $UserSession['Username'],
+                    'Observaciones' => $Nota,
+                    'Prórroga hasta' => $FechaLimiteSql ? date('d/m/Y H:i', strtotime($FechaLimiteSql)) : ''],
+                    static fn($Valor) => $Valor !== ''),
+                'Planeaciones.php', ['Materia' => $Actual['MateriaNombre'], 'ProgramaId' => $Actual['ProgramaId']],
+                'Ver mi planeación', $Aprobada ? 'verde' : 'ambar'));
         }
         $Pdo->commit();
         RegistrarBitacora($Pdo, $UserSession, 'REVISAR_PLANEACION', 'Planeaciones', $Id, 'ESTADO: ' . $Estado . ($FechaLimiteSql ? ' · PRÓRROGA: ' . $FechaLimiteSql : ''));

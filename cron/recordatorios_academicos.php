@@ -22,6 +22,7 @@ if (in_array('--self-check',$Argumentos,true)) {
 
 define('SGCE_APP',true);
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_AvisosAcademicos.php';
 $CronEstado = null;
 
 $LockDir = dirname(__DIR__) . '/storage/locks';
@@ -37,6 +38,10 @@ try {
     if (!$DbLock) { throw new RuntimeException('Otra instancia ejecuta los recordatorios.'); }
     if (!$Simulacion) { $CronEstado = SgceCronEstadoIniciar($Pdo, 'recordatorios'); }
     $Resultado = SgceRecordatoriosEjecutar($Pdo,$Simulacion,$Fecha);
+    if (!$Simulacion) {
+        $Resultado['AvisosAcademicos'] = SgceAvisosAcademicosProcesar($Pdo);
+        $Resultado['Fallidos'] += $Resultado['AvisosAcademicos']['Fallidos'];
+    }
     if (!$Simulacion) { SgceCronEstadoFinalizar($Pdo, 'recordatorios', $CronEstado, (($Resultado['Fallidos'] ?? 0) === 0), $Resultado, (($Resultado['Fallidos'] ?? 0) > 0 ? 'La ejecución terminó con envíos fallidos.' : 'Recordatorios procesados correctamente.')); }
     echo json_encode($Resultado,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . PHP_EOL;
     $CodigoSalida = (($Resultado['Fallidos'] ?? 0) > 0 ? 1 : 0);

@@ -158,7 +158,7 @@ function SgceRecordatoriosEnviarPlaneacion(PDO $Pdo, array $Ventana, int $Dias, 
         try {
             SgceRecordatorioRegistrar($Pdo,$Docente,$Accion,'PlaneacionesVentanas',(int)$Ventana['Id'],'PLANEACIÓN ' . (int)$Ventana['Numero'] . ' · CIERRE ' . $Ventana['FechaCierre']);
             try {
-                SgceCorreoEnviar($Pdo,(string)$Docente['Correo'],'SGCE: planeación ' . (int)$Ventana['Numero'] . ' ' . $Momento,SgceCorreoPlantilla($Pdo,'Recordatorio de planeación',$Contenido));
+                SgceCorreoEnviar($Pdo,(string)$Docente['Correo'],'SGCE: planeación ' . (int)$Ventana['Numero'] . ' ' . $Momento,SgceCorreoPlantilla($Pdo,'Recordatorio de planeación',$Contenido,'Recordatorios académicos'));
             } catch (Throwable $EEnvio) {
                 SgceRecordatorioEliminarMarca($Pdo,(int)$Docente['Id'],$Accion,'PlaneacionesVentanas',(int)$Ventana['Id']);
                 throw $EEnvio;
@@ -191,7 +191,7 @@ function SgceRecordatoriosEnviarCalificaciones(PDO $Pdo, array $Periodo, array $
         try {
             SgceRecordatorioRegistrar($Pdo,$Docente,$Accion,'PeriodosEvaluacion',(int)$Periodo['Id'],'PERIODO ' . (string)$Periodo['Nombre'] . ' · CIERRE ' . $Ventana['FechaCierre']);
             try {
-                SgceCorreoEnviar($Pdo,(string)$Docente['Correo'],'SGCE: ' . (string)$Periodo['Nombre'] . ' ' . $Momento,SgceCorreoPlantilla($Pdo,'Recordatorio de calificaciones',$Contenido));
+                SgceCorreoEnviar($Pdo,(string)$Docente['Correo'],'SGCE: ' . (string)$Periodo['Nombre'] . ' ' . $Momento,SgceCorreoPlantilla($Pdo,'Recordatorio de calificaciones',$Contenido,'Recordatorios académicos'));
             } catch (Throwable $EEnvio) {
                 SgceRecordatorioEliminarMarca($Pdo,(int)$Docente['Id'],$Accion,'PeriodosEvaluacion',(int)$Periodo['Id']);
                 throw $EEnvio;

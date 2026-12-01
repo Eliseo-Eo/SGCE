@@ -1,6 +1,7 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_AvisosAcademicos.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession || $UserSession['Rol'] !== 'maestro') { header('Location: index.php'); exit; }
@@ -122,6 +123,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['SubirPlaneacion'])) {
         $StmtVersion = $Pdo->prepare("INSERT INTO PlaneacionesVersiones (PlaneacionId, VersionArchivo, Titulo, ArchivoOriginal, ArchivoGuardado, MimeType, TamanoBytes, Estado, NotaRevision, RevisadoPor, FechaRevision, FechaSubida) VALUES (?, ?, ?, ?, ?, ?, ?, 'SUBIDA', NULL, NULL, NULL, NOW())");
         $StmtVersion->execute([$PlaneacionId, $VersionArchivo, $Titulo !== '' ? $Titulo : null, $NombreOriginal, $RutaGuardada, $Mime, $TamanoBytes]);
 
+        $DatosMateria = $MateriasPermitidas[$LlaveMateriaPrograma];
+        SgceAvisoAcademicoIntentar(static fn() => SgceAvisoAcademicoEncolar($Pdo,
+            "planeacion:{$PlaneacionId}:{$VersionArchivo}", 'coordinacion', null,
+            'Planeación ' . $Numero . ' recibida · versión ' . $VersionArchivo,
+            'Hay una planeación lista para revisar en el portal.',
+            array_filter(['Docente' => $UserSession['NombreCompleto'] ?? $UserSession['Username'],
+                'Materia' => $Materia, 'Programa' => $DatosMateria['ProgramaNombre'] ?? '',
+                'Grupos' => $DatosMateria['Grupos'] ?? '', 'Ciclo' => $CicloActivo['Nombre'] ?? '',
+                'Título' => $Titulo, 'Archivo' => $NombreOriginal]),
+            'PlaneacionesAdmin.php', ['MaestroId' => $MaestroId, 'Materia' => $Materia, 'Numero' => $Numero], 'Revisar planeación'));
         $Pdo->commit();
         $TransaccionAbierta = false;
         SgcePlaneacionLiberarLock($Pdo, $LlaveCargaPlaneacion);
