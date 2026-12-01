@@ -40,9 +40,14 @@
     --migracion-icono: #f8e0e9;
 }
 
+.SgceMigrationPage .SgceMigrationLayout {
+    --migracion-separacion: 10px;
+    --migracion-diametro-paso: 30px;
+}
+
 html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
     display: grid;
-    gap: 10px;
+    gap: var(--migracion-separacion);
 }
 
 .SgceMigrationPage .SgceMigrationToolsHeading {
@@ -53,7 +58,7 @@ html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
 }
 
 html body.SgceMigrationPage .SgceMigrationSteps {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content;
+    grid-template-columns: minmax(0, 1fr);
     margin-bottom: 16px;
 }
 
@@ -69,9 +74,11 @@ html body.SgceMigrationPage .SgceMigrationSteps > li {
 
 .SgceMigrationPage .SgceMigrationStepNumber {
     display: grid;
-    flex: 0 0 30px;
+    box-sizing: border-box;
+    flex: 0 0 auto;
     place-items: center;
-    height: 30px;
+    width: var(--migracion-diametro-paso);
+    height: var(--migracion-diametro-paso);
     border: 1px solid var(--migracion-borde);
     border-radius: 50%;
     background: var(--migracion-icono);
@@ -80,9 +87,19 @@ html body.SgceMigrationPage .SgceMigrationSteps > li {
 }
 
 @media (min-width: 768px) {
+    html body.SgceMigrationPage .SgceMigrationSteps {
+        /* Los centros de los pasos 2 y 3 coinciden con los huecos entre accesos. */
+        --migracion-tramo: calc((100% + var(--migracion-separacion)) / 3);
+        column-gap: 0;
+        grid-template-columns:
+            calc(var(--migracion-tramo) - (var(--migracion-separacion) + var(--migracion-diametro-paso)) / 2)
+            var(--migracion-tramo) minmax(0, 1fr) max-content;
+    }
+
     .SgceMigrationPage .SgceMigrationSteps > li:not(:last-child)::after {
         content: "";
         flex: 1 0 12px;
+        margin-inline-end: var(--migracion-separacion);
         border-top: 1px solid #b9c8da;
     }
 }
