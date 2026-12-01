@@ -2,9 +2,9 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Mi cuenta | SGCE', $Pdo, ['assets/css/cuenta-seguridad.css', 'assets/css/modules/area-docente.css']) ?>
+<?= SgceLayoutHeadBase('Mi cuenta | SGCE', $Pdo, ['assets/css/cuenta-seguridad.css', 'assets/css/modules/area-docente.css', 'assets/css/modules/mi-cuenta.css']) ?>
 </head>
-<body class="SgceAccountPage">
+<body class="SgceAccountPage SgceMiCuentaPage">
 <main class="SgcePageWrap SgceModuleWrap SgceDocenteShell">
     <header class="SgceHero SgceDocenteHero">
         <div class="SgceHeroInfo">
@@ -25,15 +25,95 @@
             </a>
         </div>
     </header>
-    <div class="SgceAccountCard">
-        <div class="SgceAccountBody">
-<?php if($Mensaje): ?><div class="SgceAccountAlert SgceAccountAlertSuccess"><?= HGlobal($Mensaje) ?></div><?php endif; ?><?php if($Error): ?><div class="SgceAccountAlert SgceAccountAlertDanger"><?= HGlobal($Error) ?></div><?php endif; ?>
-<div class="SgceAccountIdentity"><div class="SgceAccountIdentityItem"><span>Usuario</span><strong><?= HGlobal($UsuarioCuenta['Username']) ?></strong></div><div class="SgceAccountIdentityItem"><span>Rol</span><strong><?= HGlobal(SgceCuentaPerfilEtiqueta($UsuarioCuenta)) ?></strong></div><div class="SgceAccountIdentityItem"><span>Nombre</span><strong><?= HGlobal($UsuarioCuenta['NombreCompleto']) ?></strong></div><div class="SgceAccountIdentityItem"><span>Correo</span><strong class="SgceAccountEmail"><?= HGlobal($UsuarioCuenta['Correo'] ?: 'SIN REGISTRAR') ?></strong><div class="mt-2"><?php if(SgceCuentaCorreoVerificado($UsuarioCuenta)): ?><span class="SgceAccountStatus SgceAccountStatusOk"><i class="fa-solid fa-circle-check"></i> Verificado</span><?php else: ?><span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock"></i> Sin verificar</span><?php endif; ?></div></div></div>
-<?php if(!empty($UsuarioCuenta['CorreoPendiente'])): ?><div class="SgceAccountAlert SgceAccountAlertInfo">Correo pendiente de confirmar: <strong><?= HGlobal(SgceCuentaCorreoMascara($UsuarioCuenta['CorreoPendiente'])) ?></strong>. El correo verificado actual seguirá vigente hasta confirmar el nuevo.</div><?php endif; ?>
-<div class="SgceAccountSections"><section class="SgceAccountSection SgceAccountMail"><h2><i class="fa-solid fa-envelope me-2"></i><?= SgceCuentaCorreoVerificado($UsuarioCuenta)?'Cambiar correo':'Registrar correo' ?></h2><p>El nuevo correo reemplazará al actual después de verificar el enlace. Confirma el cambio con tu contraseña actual.</p><form method="post" autocomplete="off"><?= CampoCsrf() ?><input type="hidden" name="Accion" value="CambiarCorreo"><div class="SgceAccountGrid2"><div><label class="form-label">Nuevo correo</label><input class="form-control" type="email" name="Correo" maxlength="190" required autocomplete="email"></div><div><label class="form-label">Confirmar nuevo correo</label><input class="form-control" type="email" name="CorreoConfirmar" maxlength="190" required autocomplete="email"></div></div><div class="mt-3"><label class="form-label">Contraseña actual</label><input class="form-control" type="password" name="PasswordActual" required autocomplete="current-password" maxlength="255"><div class="SgceSecurityHint">Se utiliza únicamente para autorizar el cambio de correo; nunca se almacena en texto plano.</div></div><button class="SgceAccountBtn SgceAccountBtnPrimary mt-3" type="submit"><i class="fa-solid fa-paper-plane"></i> Enviar verificación</button></form></section>
-<section class="SgceAccountSection SgceAccountPassword"><h2><i class="fa-solid fa-key me-2"></i>Cambiar contraseña</h2><p>Recibirás un enlace de un solo uso en tu correo verificado.</p><?php if(SgceCuentaCorreoVerificado($UsuarioCuenta)): ?><form method="post"><?= CampoCsrf() ?><input type="hidden" name="Accion" value="CambiarPassword"><button class="SgceAccountBtn SgceAccountBtnPrimary" type="submit"><i class="fa-solid fa-envelope-circle-check"></i> Enviar enlace para cambiar contraseña</button></form><?php else: ?><span class="SgceAccountStatus SgceAccountStatusDanger">Primero verifica un correo</span><?php endif; ?></section>
-</div>
+    <?php $CorreoVerificado = SgceCuentaCorreoVerificado($UsuarioCuenta); ?>
+    <?php if ($Mensaje): ?>
+        <div class="SgceAccountAlert SgceAccountAlertSuccess" role="status"><?= HGlobal($Mensaje) ?></div>
+    <?php endif; ?>
+    <?php if ($Error): ?>
+        <div class="SgceAccountAlert SgceAccountAlertDanger" role="alert"><?= HGlobal($Error) ?></div>
+    <?php endif; ?>
+
+    <div class="SgceMiCuentaPaneles">
+        <div class="SgceMiCuentaPerfilColumna">
+            <section class="SgceAccountSection SgceMiCuentaPerfil" aria-labelledby="MiCuentaPerfilTitulo">
+                <h2 id="MiCuentaPerfilTitulo"><i class="fa-solid fa-user" aria-hidden="true"></i> Perfil</h2>
+                <dl class="SgceMiCuentaDatos">
+                    <div class="SgceMiCuentaDatoCompleto">
+                        <dt>Nombre</dt>
+                        <dd><?= HGlobal($UsuarioCuenta['NombreCompleto']) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Usuario</dt>
+                        <dd><?= HGlobal($UsuarioCuenta['Username']) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Rol</dt>
+                        <dd><?= HGlobal(SgceCuentaPerfilEtiqueta($UsuarioCuenta)) ?></dd>
+                    </div>
+                    <div class="SgceMiCuentaDatoCompleto SgceMiCuentaCorreoActual">
+                        <dt>Correo actual</dt>
+                        <dd>
+                            <span class="SgceAccountEmail"><?= HGlobal($UsuarioCuenta['Correo'] ?: 'Sin registrar') ?></span>
+                            <?php if ($CorreoVerificado): ?>
+                                <span class="SgceAccountStatus SgceAccountStatusOk"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
+                            <?php else: ?>
+                                <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Sin verificar</span>
+                            <?php endif; ?>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <section class="SgceAccountSection SgceAccountPassword" aria-labelledby="MiCuentaPasswordTitulo">
+                <h2 id="MiCuentaPasswordTitulo"><i class="fa-solid fa-key" aria-hidden="true"></i> Cambiar contraseña</h2>
+                <?php if ($CorreoVerificado): ?>
+                    <p>Recibirás un enlace de un solo uso en tu correo verificado.</p>
+                    <form method="post">
+                        <?= CampoCsrf() ?>
+                        <input type="hidden" name="Accion" value="CambiarPassword">
+                        <button class="SgceAccountBtn SgceAccountBtnPrimary" type="submit">
+                            <i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> Enviar enlace
+                        </button>
+                    </form>
+                <?php else: ?>
+                    <p>Para recibir el enlace, primero registra y verifica un correo.</p>
+                <?php endif; ?>
+            </section>
         </div>
+
+        <section class="SgceAccountSection SgceAccountMail" aria-labelledby="MiCuentaCorreoTitulo">
+            <h2 id="MiCuentaCorreoTitulo"><i class="fa-solid fa-envelope" aria-hidden="true"></i> <?= $CorreoVerificado ? 'Cambiar correo' : 'Registrar correo' ?></h2>
+            <p>Confirma la solicitud con tu contraseña actual. El nuevo correo quedará activo cuando verifiques el enlace que recibirás allí.</p>
+            <?php if (!empty($UsuarioCuenta['CorreoPendiente'])): ?>
+                <div class="SgceAccountAlert SgceAccountAlertInfo">
+                    Correo pendiente de confirmar <strong><?= HGlobal(SgceCuentaCorreoMascara($UsuarioCuenta['CorreoPendiente'])) ?></strong>.
+                    El correo actual seguirá vigente hasta que confirmes el nuevo.
+                </div>
+            <?php endif; ?>
+            <form method="post" autocomplete="off">
+                <?= CampoCsrf() ?>
+                <input type="hidden" name="Accion" value="CambiarCorreo">
+                <div class="SgceAccountGrid2">
+                    <div>
+                        <label class="form-label" for="MiCuentaCorreo">Nuevo correo</label>
+                        <input class="form-control" type="email" id="MiCuentaCorreo" name="Correo" maxlength="190" required autocomplete="email">
+                    </div>
+                    <div>
+                        <label class="form-label" for="MiCuentaCorreoConfirmar">Confirmar nuevo correo</label>
+                        <input class="form-control" type="email" id="MiCuentaCorreoConfirmar" name="CorreoConfirmar" maxlength="190" required autocomplete="email">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" for="MiCuentaPasswordActual">Contraseña actual</label>
+                    <input class="form-control" type="password" id="MiCuentaPasswordActual" name="PasswordActual" required autocomplete="current-password" maxlength="255">
+                </div>
+                <div class="SgceMiCuentaFormAcciones">
+                    <button class="SgceAccountBtn SgceAccountBtnPrimary" type="submit">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar verificación
+                    </button>
+                </div>
+            </form>
+        </section>
     </div>
 </main>
 <?= SgceLayoutSharedJs() ?>

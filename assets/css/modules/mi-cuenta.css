@@ -1,0 +1,133 @@
+.SgceMiCuentaPaneles {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 14px;
+}
+
+.SgceMiCuentaPerfilColumna {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountSection {
+    min-width: 0;
+    padding: clamp(14px, 2vw, 22px);
+    border: 1px solid #dbe4ee;
+    border-top: 3px solid var(--mi-cuenta-acento, #93c5fd);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, .05);
+}
+
+.SgceMiCuentaPerfil {
+    --mi-cuenta-acento: #c4b5fd;
+    --mi-cuenta-icono-fondo: #f5f3ff;
+    --mi-cuenta-icono: #5b21b6;
+}
+
+.SgceMiCuentaPage .SgceAccountPassword {
+    --mi-cuenta-acento: #fcd34d;
+    --mi-cuenta-icono-fondo: #fffbeb;
+    --mi-cuenta-icono: #92400e;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountSection h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    line-height: 1.3;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountSection h2 > i {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--mi-cuenta-icono-fondo, #eff6ff);
+    color: var(--mi-cuenta-icono, #1e40af);
+    font-size: .9rem;
+}
+
+.SgceMiCuentaDatos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.SgceMiCuentaDatoCompleto { grid-column: 1 / -1; }
+.SgceMiCuentaDatos dt { color: #475569; font-size: .78rem; font-weight: 650; }
+.SgceMiCuentaDatos dd { margin: 2px 0 0; color: #0f172a; font-size: .92rem; font-weight: 700; }
+
+.SgceMiCuentaCorreoActual {
+    padding: 9px 11px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.SgceMiCuentaCorreoActual dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.SgceMiCuentaCorreoActual .SgceAccountEmail { min-width: 0; }
+.SgceMiCuentaCorreoActual .SgceAccountStatus { border-radius: 6px; padding: 3px 7px; }
+
+.SgceMiCuentaPage .SgceAccountMail,
+.SgceMiCuentaPage .SgceAccountMail form {
+    display: flex;
+    flex-direction: column;
+}
+
+.SgceMiCuentaPage .SgceAccountMail form { flex: 1; gap: 14px; }
+.SgceMiCuentaPage .SgceAccountGrid2 > div { min-width: 0; }
+.SgceMiCuentaPage .SgceAccountAlertInfo { overflow-wrap: anywhere; }
+
+.SgceMiCuentaFormAcciones {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #e2e8f0;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountBtnPrimary:not(#_):not(#_) {
+    min-height: 44px;
+    max-width: 100%;
+    border: 1px solid #bfdbfe !important;
+    border-radius: 8px;
+    background: #eff6ff !important;
+    color: #1e40af !important;
+    box-shadow: none !important;
+    transform: none;
+    text-align: center;
+    white-space: normal;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountBtnPrimary:not(#_):not(#_):hover {
+    background: #dbeafe !important;
+}
+
+html body.SgceMiCuentaPage .SgceMiCuentaPaneles .form-control:not(#_) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 8px;
+}
+
+@media (max-width: 850px) {
+    .SgceMiCuentaPaneles { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+    .SgceMiCuentaPage .SgceAccountGrid2 { grid-template-columns: minmax(0, 1fr); }
+    .SgceMiCuentaPage .SgceMiCuentaPaneles .SgceAccountBtn { width: 100%; }
+}
