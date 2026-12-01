@@ -5926,22 +5926,30 @@ html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitBadgeRol {
   text-overflow: ellipsis !important;
   line-height: 16px !important;
 }
+@media (width > 768px) {
+  html body .SgceBitacoraCard #TableBitacora td.SgceDenseMobileToggleCell {
+    display: none !important;
+  }
+}
 @media (min-width: 993px) {
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable {
     width: 100% !important;
     table-layout: fixed !important;
   }
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable :is(.SgceBitColFecha, .SgceBitColUsuario) {
-    width: 12.5%;
+    width: 12%;
   }
-  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable :is(.SgceBitColRol, .SgceBitColTabla, .SgceBitColIp) {
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColRol {
     width: 9%;
+  }
+  html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable :is(.SgceBitColTabla, .SgceBitColIp) {
+    width: 8%;
   }
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColAccion {
     width: 16%;
   }
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColRegistro {
-    width: 6%;
+    width: 5%;
   }
   html body .SgceBitacoraCard #TableBitacora.SgceBitacoraTable .SgceBitColDetalle {
     width: auto;
