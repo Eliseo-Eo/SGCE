@@ -2816,6 +2816,13 @@ html body #contenido-principal #asignaciones #TableAsig .AsignacionMateriaTexto 
   color: inherit !important;
 }
 
+/* La celda de detalles solo ocupa espacio en la vista de tarjetas. */
+@media (min-width: 769px) {
+  html body #asignaciones #TableAsig td.SgceDenseMobileToggleCell {
+    display: none !important;
+  }
+}
+
 /* Las acciones ocupan el ancho necesario y Docente recibe el espacio restante. */
 @media (min-width: 993px) {
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .AsignacionesTableWrap {
@@ -2832,8 +2839,10 @@ html body #contenido-principal #asignaciones #TableAsig .AsignacionMateriaTexto 
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(2) { width: 13% !important; min-width: 0 !important; }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(3) { width: 176px !important; min-width: 0 !important; }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(4) { width: 54px !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):is(:nth-child(5), :nth-child(6)) { width: 146px !important; min-width: 0 !important; }
-  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(7) { width: 226px !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):is(:nth-child(5), :nth-child(6)) { width: 156px !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(7) { width: 236px !important; min-width: 0 !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(1) { padding-inline-end: 12px !important; }
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig :is(th, td):nth-child(2) { padding-inline-start: 12px !important; }
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #TableAsig tbody td:nth-child(1) {
     white-space: normal !important;
     overflow-wrap: anywhere;
