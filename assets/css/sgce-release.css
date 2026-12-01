@@ -4683,6 +4683,8 @@ html body.SgceConsultaAsistenciaPage .ConsultaQuickRanges button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding-bottom: 12px;
+}
+.ConsultaPublicaBody .ConsultaPublicResultado > .ConsultaPublicResumen {
     position: relative;
     z-index: 3 !important;
 }
