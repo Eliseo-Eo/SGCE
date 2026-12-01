@@ -3088,6 +3088,49 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes :is(#Btn
   outline: 3px solid rgba(59,130,246,.45);
   outline-offset: 2px;
 }
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField .BtnExpedienteClean {
+  --expediente-accion-fondo: #fef3c7;
+  --expediente-accion-borde: #f59e0b;
+  --expediente-accion-texto: #78350f;
+  --expediente-accion-hover: #fde68a;
+  --expediente-accion-borde-hover: #d97706;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_) {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--expediente-accion-borde, #bfdbfe) !important;
+  border-radius: 8px !important;
+  background: var(--expediente-accion-fondo, #eff6ff) !important;
+  color: var(--expediente-accion-texto, #1e40af) !important;
+  box-shadow: none !important;
+  font-size: .875rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  text-align: center;
+  text-transform: none !important;
+  white-space: normal !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_):hover {
+  background: var(--expediente-accion-hover, #dbeafe) !important;
+  border-color: var(--expediente-accion-borde-hover, #93c5fd) !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_) :is(i, span) {
+  color: inherit !important;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField .BtnExpedienteClean::before,
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField .BtnExpedienteClean::after { content: none !important; }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableExpedientes tbody td { font-size: 14px; font-weight: 400; }
 @media (max-width: 767px) {
   html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesCardBody { padding: 16px !important; }
