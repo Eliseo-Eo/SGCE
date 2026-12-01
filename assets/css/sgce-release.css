@@ -3228,6 +3228,11 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
   gap: 10px !important;
   align-items: end !important;
 }
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesGroupField {
+  --sgce-control-activo: #f5f8fc;
+  --sgce-control-borde: #d4deec;
+  --sgce-control-texto: #334a66;
+}
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesFilterGrid .SgceSearchableSelectButton:not(#_):not(#_):not(#_) {
   height: 44px !important;
   min-height: 44px !important;
