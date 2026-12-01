@@ -240,6 +240,11 @@ html body .PlaneacionesGroupsText { display:block; max-width:290px; line-height:
   --SgceActionPetrolDark:#155E75;
   --SgceActionRed:#A71930;
   --SgceActionRedDark:#760617;
+  --sgce-clear-background: #fff7dc;
+  --sgce-clear-border: #f5c665;
+  --sgce-clear-color: #78350f;
+  --sgce-clear-hover-background: #fef3c7;
+  --sgce-clear-hover-border: #e9ac45;
 }
 
 /* Semántica compartida: confirmar verde, exportar petróleo, limpiar tinto y navegación neutra. */
@@ -1710,10 +1715,10 @@ html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceAct
   height: 40px !important;
   min-height: 40px !important;
   padding: 7px 12px !important;
-  border: 1px solid #fde68a !important;
+  border: 1px solid var(--sgce-clear-border) !important;
   border-radius: 8px !important;
-  background: #fffbeb !important;
-  color: #92400e !important;
+  background: var(--sgce-clear-background) !important;
+  color: var(--sgce-clear-color) !important;
   box-shadow: none !important;
   text-shadow: none !important;
   font-size: .8rem !important;
@@ -1727,9 +1732,8 @@ html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceAct
   .SgceClearFiltersBtn:not(#_):not(#_) :is(i, span) { color: currentColor !important; }
 html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
   .SgceClearFiltersBtn:not(#_):not(#_):hover {
-  background: #fef3c7 !important;
-  border-color: #fcd34d !important;
-  color: #78350f !important;
+  background: var(--sgce-clear-hover-background) !important;
+  border-color: var(--sgce-clear-hover-border) !important;
 }
 html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
   .SgceClearFiltersBtn:not(#_):not(#_):focus-visible {
@@ -3089,11 +3093,11 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes :is(#Btn
   outline-offset: 2px;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField .BtnExpedienteClean {
-  --expediente-accion-fondo: #fff7dc;
-  --expediente-accion-borde: #f5c665;
-  --expediente-accion-texto: #78350f;
-  --expediente-accion-hover: #fef3c7;
-  --expediente-accion-borde-hover: #e9ac45;
+  --expediente-accion-fondo: var(--sgce-clear-background);
+  --expediente-accion-borde: var(--sgce-clear-border);
+  --expediente-accion-texto: var(--sgce-clear-color);
+  --expediente-accion-hover: var(--sgce-clear-hover-background);
+  --expediente-accion-borde-hover: var(--sgce-clear-hover-border);
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesActionField :is(#BtnCargarExpedientesVerdeMetalico, .BtnExpedienteClean):not(#_) {
   box-sizing: border-box;
@@ -3624,8 +3628,6 @@ html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol { flex:0 0 auto; width
 html body .PlaneacionesFiltroForm :is(.PlaneacionesBuscarCol button, .PlaneacionesLimpiarCol a):not(#_):not(#_) { display:inline-flex !important; align-items:center; justify-content:center; gap:7px; height:44px !important; min-height:44px !important; width:92px !important; min-width:92px !important; box-sizing:border-box; padding:7px 10px !important; border-radius:8px !important; font-size:.8rem !important; line-height:1 !important; font-weight:700; box-shadow:none !important; text-decoration:none; }
 html body .PlaneacionesFiltroForm .PlaneacionesBuscarCol button:not(#_):not(#_) { background:#eff6ff !important; background-image:none !important; border:1px solid #bfdbfe !important; color:#1e40af !important; }
 html body .PlaneacionesFiltroForm .PlaneacionesBuscarCol button:not(#_):not(#_):hover { background:#dbeafe !important; }
-html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a:not(#_):not(#_) { background:#fffbeb !important; border:1px solid #fde68a !important; color:#92400e !important; }
-html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a:not(#_):not(#_):hover { background:#fef3c7 !important; }
 html body .PlaneacionesCalendarioItem { padding:10px !important; }
 html body .PlaneacionesCalendarConfigure:not(#_):not(#_) { min-height:36px !important; border-radius:8px !important; background:#eff6ff !important; background-image:none !important; border:1px solid #bfdbfe !important; color:#1e40af !important; box-shadow:none !important; }
 html body .PlaneacionesCalendarConfigure:not(#_):not(#_):hover { background:#dbeafe !important; }
@@ -3649,7 +3651,7 @@ html body .PlaneacionesFiltroCard .PlaneacionesFiltroForm > div { width:auto; mi
 @media (min-width: 992px) {
   html body .PlaneacionesFiltroCard .PlaneacionesFiltroForm { grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,.85fr) minmax(0,.85fr) minmax(70px,.6fr) max-content max-content !important; }
 }
-html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) { color:#92400e !important; text-shadow:none !important; opacity:1 !important; }
+html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) { opacity:1 !important; }
 html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) :is(i,span) { color:inherit !important; }
 html body .PlaneacionOpciones { min-width:120px; }
 html body .PlaneacionOpciones > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:6px 12px; border:1px solid #c4b5fd; border-radius:8px; background:#f5f3ff; color:#5b21b6; font-size:.8rem; font-weight:700; cursor:pointer; }
