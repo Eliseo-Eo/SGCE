@@ -13,12 +13,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
     const Selects = document.querySelectorAll('.EstadoSelect');
-    const Contadores = {
-        A: document.getElementById('ContadorAsistencia'),
-        F: document.getElementById('ContadorFalta'),
-        R: document.getElementById('ContadorRetardo'),
-        J: document.getElementById('ContadorJustificante')
-    };
 
     function AplicarColor(Select){
         Select.classList.remove(
@@ -58,9 +52,6 @@ document.addEventListener("DOMContentLoaded", function() {
         });
 
         Object.keys(Totales).forEach(function(Clave){
-            if (Contadores[Clave]) {
-                Contadores[Clave].textContent = Totales[Clave];
-            }
             const ResumenId = { A: 'ResumenListaAsistencia', F: 'ResumenListaFalta', R: 'ResumenListaRetardo', J: 'ResumenListaJustificante' }[Clave];
             const Resumen = document.getElementById(ResumenId);
             if (Resumen) Resumen.textContent = Totales[Clave];

@@ -12,39 +12,53 @@ if (!$UserSession || $UserSession['Rol'] !== 'maestro') {
     exit;
 }
 
+$MaestroId = (int)$UserSession['Id'];
+$HoyDocente = date('Y-m-d');
 $Stmt = $Pdo->prepare("
-    SELECT A.Id AS AsignacionId, 
-           G.Grado, 
-           G.Grupo, 
-           G.Turno, 
-           A.MateriaNombre 
+    SELECT A.Id AS AsignacionId, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, G.ProgramaId,
+           P.Id AS PeriodoId, P.Nombre AS PeriodoNombre,
+           COUNT(Al.Id) AS Alumnos, COUNT(Cal.Calificacion) AS Calificados,
+           COUNT(CASE WHEN Asi.Estado = 'A' THEN 1 END) AS Asistencias,
+           COUNT(CASE WHEN Asi.Estado = 'F' THEN 1 END) AS Faltas,
+           COUNT(CASE WHEN Asi.Estado = 'R' THEN 1 END) AS Retardos,
+           COUNT(CASE WHEN Asi.Estado = 'J' THEN 1 END) AS Justificantes
     FROM Asignaciones A
     JOIN Grupos G ON A.GrupoId = G.Id AND G.CicloId = A.CicloId
     JOIN CiclosEscolares C ON C.Id = A.CicloId AND C.Activo = 1
-    WHERE A.MaestroId = ?
-    AND A.Activo = 1
-    AND G.Activo = 1
-    ORDER BY G.Turno, CAST(G.Grado AS UNSIGNED), G.Grado, G.Grupo ASC
+    LEFT JOIN PeriodosEvaluacion P ON P.Id = (
+        SELECT PE.Id FROM PeriodosEvaluacion PE
+        WHERE PE.CicloId = A.CicloId AND PE.OfertaId = G.OfertaId AND PE.Activo = 1
+        ORDER BY PE.Orden, PE.Id LIMIT 1
+    )
+    LEFT JOIN AlumnoInscripciones AI ON AI.CicloId = A.CicloId AND AI.GrupoId = G.Id AND AI.Estado = 'INSCRITO'
+    LEFT JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
+    LEFT JOIN Calificaciones Cal ON Cal.AsignacionId = A.Id AND Cal.PeriodoId = P.Id AND Cal.AlumnoId = Al.Id
+    LEFT JOIN Asistencias Asi ON Asi.CicloId = A.CicloId AND Asi.AsignacionId = A.Id AND Asi.AlumnoId = Al.Id AND Asi.FechaDia = ?
+    WHERE A.MaestroId = ? AND A.Activo = 1 AND G.Activo = 1
+    GROUP BY A.Id, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, G.ProgramaId, P.Id, P.Nombre
+    ORDER BY G.Turno, CAST(G.Grado AS UNSIGNED), G.Grado, G.Grupo, A.Id
 ");
+$Stmt->execute([$HoyDocente, $MaestroId]);
+$MisClases = $Stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$Stmt->execute([$UserSession['Id']]);
-$MisClases = $Stmt->fetchAll();
-$TotalClases = count($MisClases);
-$CantidadPlaneacionesDocente = SgceCantidadPlaneaciones($Pdo);
-$CicloActivoDocente = SgceCicloActivo($Pdo);
-$CicloDocenteId = (int)($CicloActivoDocente['Id'] ?? 0);
-$MateriasPlaneacionDocente = SgceMateriasDocente($Pdo, (int)$UserSession['Id']);
-$TotalPlaneacionesRequeridas = count($MateriasPlaneacionDocente) * $CantidadPlaneacionesDocente;
-$TotalPlaneacionesSubidas = 0;
-if ($CicloDocenteId > 0) {
-    $StmtPlaneacionesDocente = $Pdo->prepare('SELECT COUNT(*) FROM Planeaciones WHERE CicloId = ? AND MaestroId = ?');
-    $StmtPlaneacionesDocente->execute([$CicloDocenteId, (int)$UserSession['Id']]);
-    $TotalPlaneacionesSubidas = (int)$StmtPlaneacionesDocente->fetchColumn();
+$CantidadPlaneacionesDocente = $MisClases ? SgceCantidadPlaneaciones($Pdo) : 0;
+$PlaneacionesPorMateria = [];
+if ($CantidadPlaneacionesDocente > 0) {
+    $CicloActivoDocente = SgceCicloActivo($Pdo);
+    $OfertaPlaneacionesDocente = SgceOfertaActiva($Pdo);
+    $StmtPlaneacionesDocente = $Pdo->prepare("
+        SELECT ProgramaId, MateriaNombre, COUNT(DISTINCT Numero) AS Entregas
+        FROM Planeaciones
+        WHERE CicloId = ? AND OfertaId = ? AND MaestroId = ?
+          AND Numero BETWEEN 1 AND ? AND Estado IN ('SUBIDA', 'APROBADA', 'DEVUELTA')
+        GROUP BY ProgramaId, MateriaNombre
+    ");
+    $StmtPlaneacionesDocente->execute([(int)($CicloActivoDocente['Id'] ?? 0),
+        (int)($OfertaPlaneacionesDocente['Id'] ?? 0), $MaestroId, $CantidadPlaneacionesDocente]);
+    foreach ($StmtPlaneacionesDocente as $FilaPlaneacion) {
+        $PlaneacionesPorMateria[(int)$FilaPlaneacion['ProgramaId'] . '|' . $FilaPlaneacion['MateriaNombre']] = (int)$FilaPlaneacion['Entregas'];
+    }
 }
-$StmtStatsMaestro = $Pdo->prepare("SELECT COUNT(*) FROM Asistencias Asi JOIN Asignaciones A ON Asi.AsignacionId = A.Id AND A.CicloId = Asi.CicloId JOIN CiclosEscolares C ON C.Id = Asi.CicloId AND C.Activo = 1 WHERE A.MaestroId = ? AND Asi.FechaDia = CURDATE()");
-$StmtStatsMaestro->execute([$UserSession['Id']]);
-$AsistenciasHoyMaestro = (int)$StmtStatsMaestro->fetchColumn();
-
 
 $StmtAvisosMaestro = $Pdo->query("SELECT Titulo, Mensaje, FechaCreacion FROM Avisos WHERE Activo = 1 AND Publico IN ('TODOS','MAESTROS') ORDER BY FechaCreacion DESC LIMIT 3");
 $AvisosMaestro = $StmtAvisosMaestro ? $StmtAvisosMaestro->fetchAll() : [];
@@ -56,14 +70,14 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 <html lang="es">
 
 <head>
-<?= SgceLayoutHeadBase($NombreEscuelaMaestro . ' - Portal docente', $Pdo) ?>
+<?= SgceLayoutHeadBase($NombreEscuelaMaestro . ' - Portal docente', $Pdo, ['assets/css/modules/area-docente.css']) ?>
 </head>
 
 <body class="SgcePortalDocentePage">
 
-<div class="SgcePageWrap SgceModuleWrap container py-4">
+<div class="SgcePageWrap SgceModuleWrap SgceDocenteShell">
 
-    <section class="SgceHero MaestroHero mb-4">
+    <section class="SgceHero MaestroHero SgceDocenteHero">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">👨‍🏫</span></div>
             <div>
@@ -73,21 +87,6 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
         </div>
 
         <div class="SgceHeroActions">
-            <span class="MaestroHeroStat">
-                <span class="SgceColorIcon" aria-hidden="true">👥</span>
-                <?= $TotalClases ?> <?= $TotalClases === 1 ? 'clase' : 'clases' ?>
-            </span>
-
-            <span class="MaestroHeroStat">
-                <span class="SgceColorIcon" aria-hidden="true">✅</span>
-                <?= $AsistenciasHoyMaestro ?> asistencias hoy
-            </span>
-
-            <a href="Planeaciones.php" class="MaestroHeroStat MaestroHeroLink">
-                <span class="SgceColorIcon" aria-hidden="true">☁️</span>
-                <?= $TotalPlaneacionesSubidas ?>/<?= $TotalPlaneacionesRequeridas ?> planeaciones
-            </a>
-
             <a href="MiCuenta.php" class="SgceHeroBtn SgceHeroAccountBtn" title="Mi cuenta"><span class="SgceHeroAccountIcon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span>Mi cuenta</span><i class="fa-solid fa-chevron-right SgceHeroAccountChevron" aria-hidden="true"></i></a>
 
             <a href="Logout.php" class="SgceHeroBtn SgceHeroLogout" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket">
@@ -158,6 +157,12 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
         <?php else: ?>
 
             <?php foreach($MisClases as $Clase): ?>
+                <?php
+                $ClaseId = (int)$Clase['AsignacionId'];
+                $PeriodoClase = (int)$Clase['PeriodoId'];
+                $LlaveMateria = (int)$Clase['ProgramaId'] . '|' . $Clase['MateriaNombre'];
+                $EntregasClase = $PlaneacionesPorMateria[$LlaveMateria] ?? 0;
+                ?>
 
                 <div class="MaestroClaseItem">
 
@@ -207,11 +212,15 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 
                             <div class="MaestroAccionesGrid">
 
-                                <a href="Calificar.php?AsignacionId=<?= $Clase['AsignacionId'] ?>"
+                                <a href="Calificar.php?AsignacionId=<?= $ClaseId ?><?= $PeriodoClase > 0 ? '&amp;PeriodoId=' . $PeriodoClase : '' ?>"
                                    class="btn BotonAccion BtnCalificaciones">
 
                                     <span class="SgceEmojiIcon" aria-hidden="true">📊</span>
-                                    Calificaciones
+                                    <span class="MaestroAccionTexto">
+                                        <strong>Calificaciones</strong>
+                                        <small><?= $PeriodoClase > 0 ? (int)$Clase['Calificados'] . ' de ' . (int)$Clase['Alumnos'] . ' calificados' : 'Sin periodo activo' ?></small>
+                                        <?php if ($PeriodoClase > 0): ?><small><?= HGlobal($Clase['PeriodoNombre']) ?></small><?php endif; ?>
+                                    </span>
 
                                 </a>
 
@@ -219,15 +228,22 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                                    class="btn BotonAccion BtnAsistencia">
 
                                     <span class="SgceEmojiIcon" aria-hidden="true">✅</span>
-                                    Asistencia
+                                    <span class="MaestroAccionTexto">
+                                        <strong>Asistencia de hoy</strong>
+                                        <small>Asistencias <?= (int)$Clase['Asistencias'] ?> · Faltas <?= (int)$Clase['Faltas'] ?></small>
+                                        <small>Retardos <?= (int)$Clase['Retardos'] ?> · Justificadas <?= (int)$Clase['Justificantes'] ?></small>
+                                    </span>
 
                                 </a>
 
-                                <a href="Planeaciones.php?Materia=<?= urlencode($Clase['MateriaNombre']) ?>"
+                                <a href="Planeaciones.php?Materia=<?= urlencode($Clase['MateriaNombre']) ?>&amp;ProgramaId=<?= (int)$Clase['ProgramaId'] ?>"
                                    class="btn BotonAccion BtnPlaneacionesDocente">
 
                                     <span class="SgceEmojiIcon" aria-hidden="true">🗂️</span>
-                                    Planeación
+                                    <span class="MaestroAccionTexto">
+                                        <strong>Planeaciones</strong>
+                                        <small><?= $CantidadPlaneacionesDocente > 0 ? $EntregasClase . ' de ' . $CantidadPlaneacionesDocente . ' subidas' : 'Entregas desactivadas' ?></small>
+                                    </span>
 
                                 </a>
 

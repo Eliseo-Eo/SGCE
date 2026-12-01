@@ -1,2 +1,7 @@
-<?php if (!defined('SGCE_APP')) { exit; } ?>
-<div class="TopBar mb-4"><div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-4"><div class="d-flex align-items-center gap-3"><div class="IconBox"><span class="SgceColorIcon" aria-hidden="true">🎓</span></div><div><h2><?= HGlobal($InfoClase['MateriaNombre']) ?></h2><div class="text-light opacity-75 mt-1">Grupo <?= HGlobal($InfoClase['Grado']) ?> "<?= HGlobal($InfoClase['Grupo']) ?>"</div><div class="InfoBadge"><i class="fa-solid <?= strtoupper((string)$InfoClase['Turno']) === 'MATUTINO' ? 'fa-sun' : 'fa-moon' ?>" aria-hidden="true"></i> Turno <?= HGlobal($InfoClase['Turno']) ?></div></div></div><div><a href="Maestro.php" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div></div></div>
+<?php
+if (!defined('SGCE_APP')) { exit; }
+$IconoDocente = '🎓';
+$TituloDocente = 'Calificaciones';
+$DetalleDocente = sprintf('%s · %s «%s» · %s', $InfoClase['MateriaNombre'], $InfoClase['Grado'], $InfoClase['Grupo'], $InfoClase['Turno']);
+$RegresoDocente = 'Maestro.php';
+require dirname(__DIR__, 2) . '/shared/EncabezadoDocente.php';

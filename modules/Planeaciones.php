@@ -36,6 +36,7 @@ foreach ($MateriasDocente as $Mdoc) {
     $MateriasPermitidas[(int)($Mdoc['ProgramaId'] ?? 0) . '|' . (string)$Mdoc['MateriaNombre']] = $Mdoc;
 }
 $MateriaSeleccionada = SgceNormalizarMateriaPlaneacion($_GET['Materia'] ?? '');
+$ProgramaSeleccionado = (int)($_GET['ProgramaId'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['SubirPlaneacion'])) {
     $RutaDestinoNueva = null;
@@ -160,11 +161,16 @@ $TotalRequeridas = count($MateriasDocente) * $CantidadPlaneaciones;
 $TotalSubidas = 0;
 $TotalAprobadas = 0;
 $TotalDevueltas = 0;
-foreach ($Planeaciones as $PorMateria) {
-    foreach ($PorMateria as $P) {
+$EntregasPorMateria = [];
+foreach ($MateriasPermitidas as $Llave => $MateriaPermitida) {
+    $EntregasPorMateria[$Llave] = 0;
+    for ($Numero = 1; $Numero <= $CantidadPlaneaciones; $Numero++) {
+        $Estado = $Planeaciones[$Llave][$Numero]['Estado'] ?? 'PENDIENTE';
+        if (!in_array($Estado, ['SUBIDA', 'APROBADA', 'DEVUELTA'], true)) { continue; }
+        $EntregasPorMateria[$Llave]++;
         $TotalSubidas++;
-        if ($P['Estado'] === 'APROBADA') { $TotalAprobadas++; }
-        if ($P['Estado'] === 'DEVUELTA') { $TotalDevueltas++; }
+        if ($Estado === 'APROBADA') { $TotalAprobadas++; }
+        if ($Estado === 'DEVUELTA') { $TotalDevueltas++; }
     }
 }
 $Mensaje = $_SESSION['MensajePlaneacion'] ?? '';
@@ -176,22 +182,17 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase($NombreEscuela . ' - Planeaciones', $Pdo, ['assets/css/modules/planeaciones-docente.css']) ?>
+<?= SgceLayoutHeadBase($NombreEscuela . ' - Planeaciones', $Pdo, ['assets/css/modules/planeaciones-docente.css', 'assets/css/modules/area-docente.css']) ?>
 </head>
 <body class="SgcePlaneacionesDocentePage">
-<div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
-    <section class="SgceHero mb-4">
-        <div class="SgceHeroInfo">
-            <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">☁️</span></div>
-            <div>
-                <h1>Planeaciones docentes</h1>
-                <p>Sube y consulta tus planeaciones por materia durante el ciclo activo.</p>
-            </div>
-        </div>
-        <div class="SgceHeroActions">
-            <a href="Maestro.php" class="SgceBtnVolverInicio" title="Volver al portal docente"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al portal</span></a>
-        </div>
-    </section>
+<div class="SgcePageWrap SgceModuleWrap SgceDocenteShell">
+    <?php
+    $IconoDocente = '☁️';
+    $TituloDocente = 'Planeaciones docentes';
+    $DetalleDocente = 'Sube y consulta tus planeaciones por materia durante el ciclo activo.';
+    $RegresoDocente = 'Maestro.php';
+    require dirname(__DIR__) . '/views/shared/EncabezadoDocente.php';
+    ?>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HPlan($MensajeTipo) ?> alert-dismissible fade show shadow-sm border-0 rounded-4" role="alert">
@@ -200,13 +201,16 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
         </div>
     <?php endif; ?>
 
-    <section class="PlaneacionesStatsGrid mb-4">
-        <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">📝</span></span><div><strong><?= (int)$CantidadPlaneaciones ?></strong><small>Entregas por materia</small></div></div>
-        <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">📚</span></span><div><strong><?= count($MateriasDocente) ?></strong><small>Materias activas</small></div></div>
-        <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">☁️</span></span><div><strong><?= $TotalSubidas ?>/<?= $TotalRequeridas ?></strong><small>Planeaciones subidas</small></div></div>
-        <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">✅</span></span><div><strong><?= $TotalAprobadas ?></strong><small>Aprobadas</small></div></div>
-        <div class="PlaneacionStatCard"><span><span class="SgceColorIcon" aria-hidden="true">↩️</span></span><div><strong><?= $TotalDevueltas ?></strong><small>Devueltas</small></div></div>
-    </section>
+    <?php
+    $EtiquetaResumenDocente = 'Resumen de planeaciones del ciclo';
+    $ContadoresDocente = [
+        ['☁️', 'Planeaciones subidas', $TotalSubidas . ' de ' . $TotalRequeridas, 'azul', ''],
+        ['📝', 'Pendientes de subir', $TotalRequeridas - $TotalSubidas, 'naranja', ''],
+        ['✅', 'Aprobadas', $TotalAprobadas, 'verde', ''],
+        ['↩️', 'Devueltas', $TotalDevueltas, 'rojo', ''],
+    ];
+    require dirname(__DIR__) . '/views/shared/ResumenDocente.php';
+    ?>
 
     <?php if ($CantidadPlaneaciones <= 0): ?>
         <section class="SgceConfigCard p-4"><div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🔒</span></span><div><h2>Planeaciones desactivadas</h2><p>La entrega de planeaciones no está habilitada para la oferta educativa activa. Coordinación o administración puede activarla desde la configuración académica.</p></div></div></section>
@@ -220,7 +224,8 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                 $MateriasCoincidentes = [];
                 $MateriasRestantes = [];
                 foreach ($MateriasParaMostrar as $MateriaOrden) {
-                    if (SgceNormalizarMateriaPlaneacion($MateriaOrden['MateriaNombre'] ?? '') === $MateriaSeleccionada) {
+                    if (SgceNormalizarMateriaPlaneacion($MateriaOrden['MateriaNombre'] ?? '') === $MateriaSeleccionada
+                        && ($ProgramaSeleccionado === 0 || (int)$MateriaOrden['ProgramaId'] === $ProgramaSeleccionado)) {
                         $MateriasCoincidentes[] = $MateriaOrden;
                     } else {
                         $MateriasRestantes[] = $MateriaOrden;
@@ -239,6 +244,7 @@ $NombreEscuela = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE'));
                             <p><?= HPlan((($MateriaInfo['ProgramaNombre'] ?? '') !== 'GENERAL' ? (($MateriaInfo['ProgramaNombre'] ?? '') . ' · ') : '') . ($MateriaInfo['Grupos'] ?? '')) ?></p>
                         </div>
                     </div>
+                    <p class="SgceDocenteEntregas"><?= $EntregasPorMateria[$LlavePlaneacion] ?> de <?= $CantidadPlaneaciones ?> entregas subidas</p>
                     <div class="PlaneacionesEntregaGrid">
                         <?php for ($Numero = 1; $Numero <= $CantidadPlaneaciones; $Numero++): ?>
                             <?php

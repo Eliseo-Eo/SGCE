@@ -1,2 +1,10 @@
-<?php if (!defined('SGCE_APP')) { exit; } ?>
-<div class="row g-4 mb-4"><?php $Cards=[['👥','Total De Alumnos',$TotalAlumnos,'SgceStatsAlumnos'],['✅','Calificados',$Calificados,'SgceStatsCalificados'],['📈','Promedio General',$PromedioGrupo,'SgceStatsPromedio']]; foreach($Cards as $C): ?><div class="col-md-4"><div class="card StatsCard"><div class="card-body d-flex align-items-center gap-3 p-4"><div class="StatsIcon SgceStatsIconSoft <?= HGlobal($C[3]) ?>"><span class="SgceColorIcon" aria-hidden="true"><?= HGlobal($C[0]) ?></span></div><div><div class="text-muted small"><?= HGlobal($C[1]) ?></div><h3 class="fw-bold mb-0"><?= HGlobal((string)$C[2]) ?></h3></div></div></div></div><?php endforeach; ?></div>
+<?php
+if (!defined('SGCE_APP')) { exit; }
+$EtiquetaResumenDocente = 'Resumen del periodo seleccionado';
+$ContadoresDocente = [
+    ['👥', 'Alumnos del grupo', $TotalAlumnos, 'azul', ''],
+    ['✅', 'Calificados', $Calificados . ' de ' . $TotalAlumnos, 'verde', ''],
+    ['📝', 'Por calificar', $TotalAlumnos - $Calificados, 'naranja', ''],
+    ['📈', 'Promedio general', $PromedioGrupo, 'azul', ''],
+];
+require dirname(__DIR__, 2) . '/shared/ResumenDocente.php';
