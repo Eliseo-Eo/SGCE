@@ -3505,13 +3505,11 @@ html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .BtnExpedienteFilter 
   border-radius: 8px !important; background: #fff !important; color: #4c1d70 !important;
   box-shadow: none !important; text-shadow: none !important; transform: none !important; filter: none !important;
 }
-html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .BtnExpedienteFilter { background: #eff6ff !important; background-image: none !important; border-color: #bfdbfe !important; color: #1e40af !important; }
 html body.ExpedienteAlumnoBody .ExpedienteAlumnoHero .ExpedienteAlumnoActions :is(.BtnExpedientePdf, .SgceBtnVolverInicio):hover { background: #ede9fe !important; border-color: #a78bfa !important; }
-html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .BtnExpedienteFilter:hover { background: #dbeafe !important; border-color: #93c5fd !important; }
 html body.ExpedienteAlumnoBody :is(.BtnExpedientePdf, .SgceBtnVolverInicio, .BtnExpedienteFilter) :is(i, span) { color: inherit !important; }
 html body.ExpedienteAlumnoBody :is(.BtnExpedientePdf, .SgceBtnVolverInicio, .BtnExpedienteFilter)::before,
 html body.ExpedienteAlumnoBody :is(.BtnExpedientePdf, .SgceBtnVolverInicio, .BtnExpedienteFilter)::after { content: none !important; }
-html body.ExpedienteAlumnoBody :is(.BtnExpedientePdf, .SgceBtnVolverInicio, .BtnExpedienteFilter, .ExpedienteAsistenciasPager a):focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+html body.ExpedienteAlumnoBody :is(.BtnExpedientePdf, .SgceBtnVolverInicio, .ExpedienteAsistenciasPager a):focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
 html body.ExpedienteAlumnoBody .ExpedienteAsistenciasPager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #475569; }
 html body.ExpedienteAlumnoBody .ExpedienteAsistenciasPager :is(a, .ExpedientePagerDisabled) { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border: 1px solid #ddd6fe; border-radius: 8px; background: #f5f3ff; color: #4c1d70; font-weight: 600; text-decoration: none; }
 html body.ExpedienteAlumnoBody .ExpedienteAsistenciasPager a:hover { background: #ede9fe; }
@@ -6224,6 +6222,22 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
     }
     & .search-container > :is(.form-control, .input-group-text) {
       height: calc(var(--sgce-buscar-alto) - 4px) !important;
+    }
+  }
+
+  html body.ExpedienteAlumnoBody .ExpedienteAlumnoFilterForm .BtnExpedienteFilter {
+    background: #edf6f3 !important;
+    border-color: #b9d7cd !important;
+    color: #21594d !important;
+    box-shadow: none !important;
+
+    &:is(:hover, :active) {
+      background: #e3f0eb !important;
+      border-color: #9cc7b8 !important;
+    }
+    &:focus-visible {
+      outline: 2px solid #21594d !important;
+      outline-offset: 2px !important;
     }
   }
 
