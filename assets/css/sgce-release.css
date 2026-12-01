@@ -3229,8 +3229,8 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
   align-items: end !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesGroupField {
-  --sgce-control-activo: #f5f8fc;
-  --sgce-control-borde: #d4deec;
+  --sgce-control-activo: #f1f6fd;
+  --sgce-control-borde: #cbdcf1;
   --sgce-control-texto: #334a66;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesFilterGrid .SgceSearchableSelectButton:not(#_):not(#_):not(#_) {
