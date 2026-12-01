@@ -2491,46 +2491,21 @@ html body .SgceSearchableSelectPanel:is([data-sgce-select-palette="neutral"], [d
 }
 
 /* Controles y acciones de Asignaciones, alineados con los módulos administrativos. */
-html body:has(#asignaciones) {
-  --asignaciones-azul-fondo: #eff6ff;
-  --asignaciones-azul-borde: #bfdbfe;
-  --asignaciones-azul-texto: #1e40af;
-}
-html body #contenido-principal #asignaciones
-  :is(.SgceSearchableSelectButton, select.form-select:not(.SgceNativeSelectHidden)):not(#_):not(#_) {
-  background-color: #f8fbff !important;
-  border-color: var(--asignaciones-azul-borde) !important;
-}
-html body #contenido-principal #asignaciones
-  .SgceSearchableSelectWrap:has(.SgceSearchableSelectText[data-sgce-option-value]:not([data-sgce-option-value=""]))
-  .SgceSearchableSelectButton:not(#_):not(#_) {
-  background-color: var(--asignaciones-azul-fondo) !important;
-}
-html body #contenido-principal #asignaciones
-  .SgceSearchableSelectText[data-sgce-option-value]:not([data-sgce-option-value=""]) {
-  color: var(--asignaciones-azul-texto);
-}
-html body #contenido-principal #asignaciones
-  :is(.SgceSearchableSelectButton, select.form-select:not(.SgceNativeSelectHidden)):not(#_):not(#_):is(:focus-visible, [aria-expanded="true"]) {
-  border-color: #60a5fa !important;
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
 html body:has(#asignaciones) .SgceSearchableSelectPanel[data-sgce-select-palette="neutral"] {
-  border-color: var(--asignaciones-azul-borde) !important;
+  border-color: var(--sgce-control-borde) !important;
 }
 html body:has(#asignaciones) .SgceSearchableSelectPanel[data-sgce-select-palette="neutral"] .SgceSearchableSelectInput {
   min-height: 44px !important;
   margin-bottom: 4px;
   padding-inline: 12px !important;
-  border: 1px solid var(--asignaciones-azul-borde) !important;
+  border: 1px solid var(--sgce-control-borde) !important;
   border-radius: 8px !important;
   background: #f8fbff !important;
   color: #0f172a !important;
 }
 html body:has(#asignaciones) .SgceSearchableSelectPanel[data-sgce-select-palette="neutral"] .SgceSearchableSelectInput:focus {
   border-color: #60a5fa !important;
-  background: var(--asignaciones-azul-fondo) !important;
+  background: var(--sgce-control-activo) !important;
   outline: 2px solid #2563eb;
   outline-offset: -2px;
 }
@@ -2595,13 +2570,6 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceFi
   min-width: 0 !important;
   max-width: none !important;
   min-height: 48px !important;
-}
-html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceFilterSearch:focus-within {
-  border-color: #60a5fa !important;
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-  box-shadow: none !important;
-  transform: none !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceFilterBarAsignaciones .SgceNeutralFilter {
   flex: 1 1 95px !important;
@@ -3106,17 +3074,17 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .Asigna
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesImportForm {
   padding: 10px 12px !important;
   --bs-gutter-y: .5rem;
-  border-color: var(--asignaciones-azul-borde) !important;
+  border-color: var(--sgce-control-borde) !important;
   background: #f5f8fc !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePicker {
-  border-color: var(--asignaciones-azul-borde) !important;
+  border-color: var(--sgce-control-borde) !important;
   border-radius: 8px !important;
   background: #fff !important;
   box-shadow: none !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePicker:is(:hover, :focus-within, .has-file) {
-  background: var(--asignaciones-azul-fondo) !important;
+  background: var(--sgce-control-activo) !important;
   border-color: #60a5fa !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePicker:focus-within {
@@ -3124,9 +3092,9 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAs
   outline-offset: 2px;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePicker :is(.SgceFilePickerIcon, .SgceFilePickerBadge) {
-  border-color: var(--asignaciones-azul-borde) !important;
-  background: var(--asignaciones-azul-fondo) !important;
-  color: var(--asignaciones-azul-texto) !important;
+  border-color: var(--sgce-control-borde) !important;
+  background: var(--sgce-control-activo) !important;
+  color: var(--sgce-control-texto) !important;
   box-shadow: none !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFileCol .SgceFilePickerTitle {
@@ -3139,7 +3107,7 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAs
   overflow-wrap: anywhere;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesImportForm .form-text code {
-  color: var(--asignaciones-azul-texto);
+  color: var(--sgce-control-texto);
   overflow-wrap: anywhere;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .SgceAsignacionesFilterHead {
@@ -5880,4 +5848,120 @@ html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchable
 }
 html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible) {
   border-color: #7196c9 !important;
+}
+
+/* Aspecto de los controles cerrados. La capa prevalece sobre los estilos históricos de cada módulo. */
+@layer sgce-controles {
+  :root {
+    --sgce-control-fondo: #f8fbff;
+    --sgce-control-activo: #eff6ff;
+    --sgce-control-borde: #bfdbfe;
+    --sgce-control-texto: #1e40af;
+    --sgce-control-foco: #2563eb;
+    --sgce-select-flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%230f172a' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E");
+    --sgce-buscar-lupa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5' fill='none' stroke='%23990022' stroke-width='1.8'/%3E%3Cpath d='m12 12 4 4' fill='none' stroke='%23990022' stroke-linecap='round' stroke-width='1.8'/%3E%3C/svg%3E");
+  }
+
+  :is(select:not(.SgceNativeSelectHidden, [multiple], [size]), select[size="1"]:not(.SgceNativeSelectHidden, [multiple]), .SgceSearchableSelectButton) {
+    min-height: 44px !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    border-radius: 11px !important;
+    padding-inline-end: 36px !important;
+    background-image: var(--sgce-select-flecha) !important;
+    background-position: right 13px center !important;
+    background-size: 15px 15px !important;
+    background-repeat: no-repeat !important;
+    appearance: none !important;
+    box-shadow: none !important;
+    font-size: .8125rem !important;
+    font-weight: 600 !important;
+
+    &:not(.EstadoSelect, .EstadoSelect + .SgceSearchableSelectWrap .SgceSearchableSelectButton) {
+      background-color: var(--sgce-control-fondo) !important;
+      border-color: var(--sgce-control-borde) !important;
+    }
+    &:is(:focus-visible, [aria-expanded="true"]):not(:disabled) {
+      outline: 2px solid var(--sgce-control-foco) !important;
+      outline-offset: 2px !important;
+    }
+    &:disabled {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #64748b !important;
+    }
+  }
+
+  .SgceSearchableSelectButton {
+    text-align: left !important;
+
+    & > i { display: none !important; }
+    & .SgceSearchableSelectText { min-width: 0; }
+  }
+
+  .SgceSearchableSelectWrap[data-sgce-select-palette="neutral"]:not(.EstadoSelect + .SgceSearchableSelectWrap)
+    .SgceSearchableSelectButton:not(:disabled):has(.SgceSearchableSelectText[data-sgce-option-value]:not([data-sgce-option-value=""])) {
+    background-color: var(--sgce-control-activo) !important;
+    color: var(--sgce-control-texto) !important;
+
+    & .SgceSearchableSelectText { color: inherit !important; }
+  }
+
+  :is(.search-container, .SgceSearchBox):has(> input:not([type="hidden"])),
+  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.search-container > input, .SgceSearchBox > input, .SgceSearchableSelectInput) {
+    min-height: 48px !important;
+    border: 2px solid #dce4ee !important;
+    border-radius: 18px !important;
+    background-color: #f8fafc !important;
+    box-shadow: none !important;
+    transform: none !important;
+
+    &:focus-within {
+      border-color: #60a5fa !important;
+      outline: 2px solid var(--sgce-control-foco) !important;
+      outline-offset: 1px !important;
+    }
+  }
+
+  :is(.search-container, .SgceSearchBox):has(> input:not([type="hidden"])) {
+    & > input:not([type="hidden"]) {
+      min-width: 0 !important;
+      min-height: 44px !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      outline: none !important;
+    }
+    & > .input-group-text {
+      min-height: 44px !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    & > i, & > .input-group-text i { color: var(--SgceGuinda, #990022) !important; }
+  }
+
+  :is(input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.search-container > input, .SgceSearchBox > input, .SgceSearchableSelectInput) {
+    background-image: var(--sgce-buscar-lupa) !important;
+    background-position: left 13px center !important;
+    background-repeat: no-repeat !important;
+    background-size: 18px 18px !important;
+    padding-inline-start: 40px !important;
+  }
+
+  :is(.search-container > input:not([type="hidden"]), .SgceSearchBox > input, input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.SgceSearchableSelectInput) {
+    font-size: .8125rem !important;
+
+    &::placeholder {
+      color: #64748b !important;
+      font-weight: 700 !important;
+      opacity: 1 !important;
+    }
+  }
+
+  @media (max-width: 575.98px) {
+    :is(.search-container > input:not([type="hidden"]), .SgceSearchBox > input, input[type="search"], .SgceUsersFilterBar input[name="Buscar"], .SgceActivityFilters input[name="Buscar"]):not(.SgceSearchableSelectInput) {
+      font-size: 16px !important;
+    }
+  }
 }
