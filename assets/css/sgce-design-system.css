@@ -1197,26 +1197,26 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{
   width:auto!important;
   min-width:180px!important;
   max-width:none!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch input{
   width:100%!important;
   min-width:0!important;
-  height:38px!important;
+  height:100%!important;
 }
 html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect{
   flex:0 0 auto!important;
   width:106px!important;
   min-width:106px!important;
   max-width:106px!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
   padding:0 30px 0 10px!important;
   border:1px solid #D8E0E8!important;
-  border-radius:13px!important;
+  border-radius:8px!important;
   background-color:#FFFFFF!important;
   box-shadow:0 2px 5px rgba(15,23,42,.035)!important;
   color:#263247!important;
@@ -1243,12 +1243,12 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField{
   width:142px!important;
   min-width:142px!important;
   max-width:142px!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
   padding:0 7px 0 9px!important;
   border:1px solid #D8E0E8!important;
-  border-radius:13px!important;
+  border-radius:8px!important;
   background:#FFFFFF!important;
   box-shadow:0 2px 5px rgba(15,23,42,.035)!important;
   cursor:text!important;
@@ -1296,14 +1296,14 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear{
   width:84px!important;
   min-width:84px!important;
   max-width:84px!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
   padding:0 9px!important;
   background:#FFFFFF!important;
   color:#526173!important;
   border:1px solid #D8E0E8!important;
-  border-radius:999px!important;
+  border-radius:8px!important;
   box-shadow:0 2px 5px rgba(15,23,42,.04)!important;
   text-shadow:none!important;
   font-size:9.5px!important;
@@ -1330,14 +1330,14 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{
   width:94px!important;
   min-width:94px!important;
   max-width:94px!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
   padding:0 8px!important;
   background:#F3F6F9!important;
   color:#526173!important;
   border:1px solid #DCE4EB!important;
-  border-radius:999px!important;
+  border-radius:8px!important;
   box-shadow:none!important;
   text-transform:none!important;
   font-size:9px!important;
@@ -1363,8 +1363,8 @@ html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExpor
   width:104px!important;
   min-width:104px!important;
   max-width:104px!important;
-  height:40px!important;
-  min-height:40px!important;
+  height:var(--BitacoraControlHeight)!important;
+  min-height:var(--BitacoraControlHeight)!important;
   margin:0!important;
   padding:0 11px!important;
   font-size:9.5px!important;
