@@ -42,7 +42,6 @@
 
 html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -53,7 +52,10 @@ html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
     font-weight: 800;
 }
 
-html body.SgceMigrationPage .SgceMigrationSteps { margin-bottom: 16px; }
+html body.SgceMigrationPage .SgceMigrationSteps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 16px;
+}
 
 html body.SgceMigrationPage .SgceMigrationSteps > li {
     gap: 10px;
@@ -85,7 +87,10 @@ html body.SgceMigrationPage .SgceMigrationSteps > li {
     }
 }
 
-html body.SgceMigrationPage .SgceMigrationLinks { margin-bottom: 24px; }
+html body.SgceMigrationPage .SgceMigrationLinks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 24px;
+}
 
 .SgceMigrationPage .SgceMigrationLinkArrow {
     flex: 0 0 auto;

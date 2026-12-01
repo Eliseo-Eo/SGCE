@@ -147,8 +147,9 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
         <h2 id="pasos-migracion" class="SgceMigrationToolsHeading">Pasos de migración</h2>
         <ol class="SgceMigrationSteps" role="list" aria-labelledby="pasos-migracion">
             <li class="SgceMigrationToneBlue"><span class="SgceMigrationStepNumber" aria-hidden="true">1</span><span>Elegir ciclo</span></li>
-            <li class="SgceMigrationToneViolet"><span class="SgceMigrationStepNumber" aria-hidden="true">2</span><span>Revisar diagnóstico y simular</span></li>
-            <li class="SgceMigrationToneAmber"><span class="SgceMigrationStepNumber" aria-hidden="true">3</span><span>Migrar</span></li>
+            <li class="SgceMigrationToneTeal"><span class="SgceMigrationStepNumber" aria-hidden="true">2</span><span>Revisar diagnóstico</span></li>
+            <li class="SgceMigrationToneViolet"><span class="SgceMigrationStepNumber" aria-hidden="true">3</span><span>Simular</span></li>
+            <li class="SgceMigrationToneAmber"><span class="SgceMigrationStepNumber" aria-hidden="true">4</span><span>Migrar</span></li>
         </ol>
         <h2 id="accesos-migracion" class="SgceMigrationToolsHeading">Accesos rápidos</h2>
         <nav class="SgceMigrationLinks" aria-labelledby="accesos-migracion">
