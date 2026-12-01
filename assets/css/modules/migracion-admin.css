@@ -26,15 +26,39 @@
     --migracion-icono: #faedcc;
 }
 
-html body.SgceMigrationPage :is(.SgceMigrationSteps li, .SgceMigrationLinks .SgceQuickLink) {
-    gap: 10px;
-    border-color: var(--migracion-borde);
-    background: var(--migracion-fondo) !important;
-    color: var(--migracion-tinta) !important;
+.SgceMigrationPage .SgceMigrationToneCyan {
+    --migracion-tinta: #18576a;
+    --migracion-fondo: #ecf9fb;
+    --migracion-borde: #c8e7ee;
+    --migracion-icono: #d9f0f5;
 }
 
-html body.SgceMigrationPage .SgceMigrationSteps li {
-    min-height: 52px;
+.SgceMigrationPage .SgceMigrationToneRose {
+    --migracion-tinta: #85405b;
+    --migracion-fondo: #fff1f5;
+    --migracion-borde: #efcdd9;
+    --migracion-icono: #f8e0e9;
+}
+
+html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+html body.SgceMigrationPage .SgceMigrationLinks { margin-bottom: 24px; }
+
+html body.SgceMigrationPage :is(.SgceMigrationSteps li, .SgceMigrationLinks .SgceQuickLink) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 10px 12px;
+    border-color: var(--migracion-borde);
+    border-radius: 8px;
+    background: var(--migracion-fondo) !important;
+    color: var(--migracion-tinta) !important;
+    font-size: .8125rem;
     font-weight: 700;
 }
 
@@ -115,4 +139,10 @@ html body.SgceMigrationPage .SgceMigrationLayout .SgceMigrationSimulation button
     background: #f6f1ff !important;
     border-color: #d9c6ef !important;
     color: #63418b !important;
+}
+
+@media (max-width: 767px) {
+    html body.SgceMigrationPage :is(.SgceMigrationSteps, .SgceMigrationLinks) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
