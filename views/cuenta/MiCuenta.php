@@ -37,30 +37,43 @@
         <div class="SgceMiCuentaPerfilColumna">
             <section class="SgceAccountSection SgceMiCuentaPerfil" aria-labelledby="MiCuentaPerfilTitulo">
                 <h2 id="MiCuentaPerfilTitulo"><i class="fa-solid fa-user" aria-hidden="true"></i> Perfil</h2>
-                <dl class="SgceMiCuentaDatos">
-                    <div class="SgceMiCuentaDatoCompleto">
-                        <dt>Nombre</dt>
-                        <dd><?= HGlobal($UsuarioCuenta['NombreCompleto']) ?></dd>
+                <?php
+                $NombrePerfil = trim((string)$UsuarioCuenta['NombreCompleto']) ?: $UsuarioCuenta['Username'];
+                preg_match_all('/(?:^|\s)(\p{L})/u', $NombrePerfil, $LetrasPerfil);
+                $InicialesPerfil = mb_strtoupper(implode('', array_slice($LetrasPerfil[1] ?? [], 0, 2)), 'UTF-8');
+                ?>
+                <div class="SgceMiCuentaIdentidad">
+                    <span class="SgceMiCuentaAvatar" aria-hidden="true">
+                        <?php if ($InicialesPerfil !== ''): ?>
+                            <?= HGlobal($InicialesPerfil) ?>
+                        <?php else: ?>
+                            <i class="fa-solid fa-user"></i>
+                        <?php endif; ?>
+                    </span>
+                    <div class="SgceMiCuentaIdentidadDatos">
+                        <strong class="SgceMiCuentaNombre"><?= HGlobal($NombrePerfil) ?></strong>
+                        <dl class="SgceMiCuentaDatos">
+                            <div>
+                                <dt class="visually-hidden">Usuario</dt>
+                                <dd><?= HGlobal($UsuarioCuenta['Username']) ?></dd>
+                            </div>
+                            <div>
+                                <dt class="visually-hidden">Rol</dt>
+                                <dd><span class="SgceMiCuentaRol"><?= HGlobal(SgceCuentaPerfilEtiqueta($UsuarioCuenta)) ?></span></dd>
+                            </div>
+                        </dl>
                     </div>
-                    <div>
-                        <dt>Usuario</dt>
-                        <dd><?= HGlobal($UsuarioCuenta['Username']) ?></dd>
-                    </div>
-                    <div>
-                        <dt>Rol</dt>
-                        <dd><?= HGlobal(SgceCuentaPerfilEtiqueta($UsuarioCuenta)) ?></dd>
-                    </div>
-                    <div class="SgceMiCuentaDatoCompleto SgceMiCuentaCorreoActual">
-                        <dt>Correo actual</dt>
-                        <dd>
-                            <span class="SgceAccountEmail"><?= HGlobal($UsuarioCuenta['Correo'] ?: 'Sin registrar') ?></span>
-                            <?php if ($CorreoVerificado): ?>
-                                <span class="SgceAccountStatus SgceAccountStatusOk"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
-                            <?php else: ?>
-                                <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Sin verificar</span>
-                            <?php endif; ?>
-                        </dd>
-                    </div>
+                </div>
+                <dl class="SgceMiCuentaCorreoActual">
+                    <dt><i class="fa-solid fa-envelope" aria-hidden="true"></i> Correo actual</dt>
+                    <dd>
+                        <span class="SgceAccountEmail"><?= HGlobal($UsuarioCuenta['Correo'] ?: 'Sin registrar') ?></span>
+                        <?php if ($CorreoVerificado): ?>
+                            <span class="SgceAccountStatus SgceAccountStatusOk"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verificado</span>
+                        <?php else: ?>
+                            <span class="SgceAccountStatus SgceAccountStatusPending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Sin verificar</span>
+                        <?php endif; ?>
+                    </dd>
                 </dl>
             </section>
 
