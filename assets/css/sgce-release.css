@@ -5342,10 +5342,12 @@ html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectOption
   overflow-wrap: anywhere;
   line-height: 1.4 !important;
 }
-html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectButton):not(#_):not(#_) {
-  border: 1px solid #93b5ea !important;
-  background: #f0f6ff !important;
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_) {
+  border: 2px solid #73a1e1 !important;
+  border-radius: 8px !important;
+  background: #eff6ff !important;
+  box-shadow: 0 0 0 3px #dbeafe !important;
 }
-html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectButton):not(#_):not(#_):is(:hover, :focus-visible) {
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible) {
   border-color: #477ecb !important;
 }
