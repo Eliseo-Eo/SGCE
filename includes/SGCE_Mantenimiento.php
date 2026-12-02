@@ -3,15 +3,55 @@ if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403)
 
 function SgceBitacoraArchivarAntigua(PDO $Pdo, int $Dias = 365): int {
     $Dias = max(30, min(3650, $Dias));
-    $Pdo->exec("CREATE TABLE IF NOT EXISTS BitacoraMovimientosArchivo LIKE BitacoraMovimientos");
-    $StmtInsert = $Pdo->prepare("INSERT IGNORE INTO BitacoraMovimientosArchivo (Id, UsuarioId, Rol, Accion, TablaAfectada, RegistroId, Detalle, BusquedaTexto, Ip, FechaRegistro) SELECT Id, UsuarioId, Rol, Accion, TablaAfectada, RegistroId, Detalle, BusquedaTexto, Ip, FechaRegistro FROM BitacoraMovimientos WHERE FechaRegistro < DATE_SUB(NOW(), INTERVAL ? DAY)");
-    $StmtInsert->bindValue(1, $Dias, PDO::PARAM_INT);
-    $StmtInsert->execute();
-    $Archivados = (int)$StmtInsert->rowCount();
-    $StmtDelete = $Pdo->prepare("DELETE FROM BitacoraMovimientos WHERE FechaRegistro < DATE_SUB(NOW(), INTERVAL ? DAY)");
-    $StmtDelete->bindValue(1, $Dias, PDO::PARAM_INT);
-    $StmtDelete->execute();
-    return $Archivados;
+    if (!SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')) {
+        $Pdo->exec("CREATE TABLE IF NOT EXISTS BitacoraMovimientosArchivo LIKE BitacoraMovimientos");
+    }
+    // Comparar también los bytes de texto para conservar diferencias de acentos, mayúsculas y espacios.
+    $MismaFila = "Archivo.UsuarioId <=> Viva.UsuarioId
+        AND CAST(Archivo.Rol AS BINARY) <=> CAST(Viva.Rol AS BINARY)
+        AND CAST(Archivo.Accion AS BINARY) = CAST(Viva.Accion AS BINARY)
+        AND CAST(Archivo.TablaAfectada AS BINARY) <=> CAST(Viva.TablaAfectada AS BINARY)
+        AND Archivo.RegistroId <=> Viva.RegistroId
+        AND CAST(Archivo.Detalle AS BINARY) <=> CAST(Viva.Detalle AS BINARY)
+        AND CAST(Archivo.BusquedaTexto AS BINARY) = CAST(Viva.BusquedaTexto AS BINARY)
+        AND CAST(Archivo.Ip AS BINARY) <=> CAST(Viva.Ip AS BINARY)
+        AND Archivo.FechaRegistro = Viva.FechaRegistro";
+    $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    $Pdo->beginTransaction();
+    try {
+        $StmtLote = $Pdo->prepare("SELECT Viva.Id FROM BitacoraMovimientos Viva
+            LEFT JOIN BitacoraMovimientosArchivo Archivo ON Archivo.Id = Viva.Id
+            WHERE Viva.FechaRegistro < DATE_SUB(NOW(), INTERVAL ? DAY)
+              AND (Archivo.Id IS NULL OR ($MismaFila))
+            ORDER BY Viva.FechaRegistro, Viva.Id LIMIT 5000 FOR UPDATE");
+        $StmtLote->bindValue(1, $Dias, PDO::PARAM_INT);
+        $StmtLote->execute();
+        $Ids = $StmtLote->fetchAll(PDO::FETCH_COLUMN);
+        $StmtLote->closeCursor();
+        if (!$Ids) {
+            $Pdo->commit();
+            return 0;
+        }
+        $Parametros = implode(',', array_fill(0, count($Ids), '?'));
+        $StmtInsert = $Pdo->prepare("INSERT INTO BitacoraMovimientosArchivo
+            (Id, UsuarioId, Rol, Accion, TablaAfectada, RegistroId, Detalle, BusquedaTexto, Ip, FechaRegistro)
+            SELECT Viva.Id, Viva.UsuarioId, Viva.Rol, Viva.Accion, Viva.TablaAfectada,
+                Viva.RegistroId, Viva.Detalle, Viva.BusquedaTexto, Viva.Ip, Viva.FechaRegistro
+            FROM BitacoraMovimientos Viva
+            LEFT JOIN BitacoraMovimientosArchivo Archivo ON Archivo.Id = Viva.Id
+            WHERE Viva.Id IN ($Parametros) AND Archivo.Id IS NULL");
+        $StmtInsert->execute($Ids);
+        $StmtDelete = $Pdo->prepare("DELETE Viva FROM BitacoraMovimientos Viva
+            INNER JOIN BitacoraMovimientosArchivo Archivo ON Archivo.Id = Viva.Id AND ($MismaFila)
+            WHERE Viva.Id IN ($Parametros)");
+        $StmtDelete->execute($Ids);
+        $Movidas = $StmtDelete->rowCount();
+        $Pdo->commit();
+        return $Movidas;
+    } catch (Throwable $Error) {
+        if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+        throw $Error;
+    }
 }
 
 function SgceAsistenciasAsegurarArchivo(PDO $Pdo): void {
@@ -50,11 +90,11 @@ function SgceAsistenciaOrigenLectura(
     $Archivadas = implode(' AND Hist.', $Filtros);
     $ExcluirCopia = SgceAsistenciaExcluirCopiaArchivada('Hist');
     return "(
-        SELECT Viva.Id, Viva.CicloId, Viva.AsignacionId, Viva.AlumnoId, Viva.FechaDia, Viva.Estado
+        SELECT Viva.Id, Viva.CicloId, Viva.AsignacionId, Viva.AlumnoId, Viva.FechaDia, Viva.Estado, Viva.FechaRegistro
         FROM Asistencias Viva
         WHERE Viva.{$Activas}
         UNION ALL
-        SELECT Hist.Id, Hist.CicloId, Hist.AsignacionId, Hist.AlumnoId, Hist.FechaDia, Hist.Estado
+        SELECT Hist.Id, Hist.CicloId, Hist.AsignacionId, Hist.AlumnoId, Hist.FechaDia, Hist.Estado, Hist.FechaRegistro
         FROM AsistenciasArchivo Hist
         WHERE Hist.{$Archivadas}
           {$ExcluirCopia}

@@ -9,8 +9,12 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
             RedirectAdminImportar('alumnos', $ErrorArchivo, true);
         }
 
+        $Archivo = $_FILES['CsvAlumnos'];
+        $EsCsv = ExtensionImportacion($Archivo['name']) === 'csv';
         try {
-            $Filas = LeerFilasImportacionSubida($_FILES['CsvAlumnos'], ['Alumnos', 'Padron de Alumnos', 'Padrón de Alumnos']);
+            $Filas = $EsCsv
+                ? SgceIterarFilasCsv($Archivo['tmp_name'])
+                : LeerFilasImportacionSubida($Archivo, ['Alumnos', 'Padron de Alumnos', 'Padrón de Alumnos']);
         } catch (Exception $E) {
             error_log('SGCE importación alumnos: ' . $E->getMessage());
             RedirectAdminImportar('alumnos', $E->getMessage(), true);
@@ -35,7 +39,12 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
             RedirectAdminImportar('alumnos', 'Primero configura la estructura académica.', true);
         }
 
-        $ErrorFormatoPrevio = SgceValidarImportacionAlumnosPrevia($Filas, $GrupoId > 0, !empty($OfertaImportacion['UsaProgramas']));
+        $UsaProgramas = !empty($OfertaImportacion['UsaProgramas']);
+        try {
+            $ErrorFormatoPrevio = SgceValidarImportacionAlumnosPrevia($Filas, $GrupoId > 0, $UsaProgramas);
+        } catch (RuntimeException $Error) {
+            RedirectAdminImportar('alumnos', $Error->getMessage(), true);
+        }
         if ($ErrorFormatoPrevio !== '') {
             RedirectAdminImportar('alumnos', $ErrorFormatoPrevio, true);
         }
@@ -49,35 +58,72 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
             $MapaEtapasPorNombre[SgceNormalizarMayusculas(SgceEtapaNombreVisual($EtImp, (string)($OfertaImportacion['TipoPeriodizacion'] ?? 'ANUAL')))] = $EtImp;
         }
 
-        $GrupoSeleccionadoValido = false;
-        if ($GrupoId > 0) {
-            $CheckGrupo = $Pdo->prepare("SELECT COUNT(*) FROM Grupos WHERE Id = ? AND CicloId = ? AND Activo = 1");
-            $CheckGrupo->execute([$GrupoId, $CicloActivoImportacionId]);
-            $GrupoSeleccionadoValido = (int)$CheckGrupo->fetchColumn() > 0;
-            if (!$GrupoSeleccionadoValido) {
-                RedirectAdminImportar('alumnos', 'El grupo seleccionado no existe en el ciclo activo.', true);
-            }
-        }
-
-        $Check = $Pdo->prepare("SELECT A.Id, A.Activo FROM Alumnos A INNER JOIN AlumnoInscripciones AI ON AI.AlumnoId = A.Id WHERE A.NombreCompleto = ? AND AI.CicloId = ? AND AI.GrupoId = ? AND AI.Estado = 'INSCRITO' LIMIT 1");
-        $CheckBase = $Pdo->prepare("SELECT Id, Activo FROM Alumnos WHERE NombreCompleto = ? AND GrupoId = ? LIMIT 1");
+        $CheckGrupo = $Pdo->prepare("SELECT OfertaId, ProgramaId, EtapaId FROM Grupos
+            WHERE Id = ? AND CicloId = ? AND Activo = 1 LOCK IN SHARE MODE");
+        $CheckGrupoEstructura = $Pdo->prepare("SELECT Id, OfertaId, ProgramaId, EtapaId FROM Grupos
+            WHERE CicloId = ? AND OfertaId = ? AND ProgramaId = ? AND EtapaId = ? AND Grupo = ? AND Turno = ?
+              AND Activo = 1 LOCK IN SHARE MODE");
+        $Check = $Pdo->prepare("SELECT A.Id, A.Matricula, AI.Estado
+            FROM Alumnos A INNER JOIN AlumnoInscripciones AI ON AI.AlumnoId = A.Id
+            WHERE A.NombreCompleto = ? AND AI.CicloId = ? AND AI.GrupoId = ?
+            ORDER BY FIELD(AI.Estado, 'INSCRITO', 'BAJA', 'PROMOVIDO', 'EGRESADO'), A.Id LIMIT 1");
+        $CheckBase = $Pdo->prepare("SELECT A.Id, A.Matricula, AI.Estado
+            FROM Alumnos A LEFT JOIN AlumnoInscripciones AI ON AI.AlumnoId = A.Id AND AI.CicloId = ?
+            WHERE A.NombreCompleto = ? AND A.GrupoId = ? LIMIT 1");
+        $StmtReinscribir = $Pdo->prepare("UPDATE AlumnoInscripciones SET Estado = 'INSCRITO'
+            WHERE AlumnoId = ? AND CicloId = ? AND GrupoId = ? AND Estado = 'BAJA'");
         $StmtReactivar = $Pdo->prepare("UPDATE Alumnos SET Activo = 1, GrupoId = ?, NombreBusqueda = ? WHERE Id = ?");
         $Stmt = $Pdo->prepare("INSERT INTO Alumnos (NombreCompleto, NombreBusqueda, GrupoId, Activo) VALUES (?, ?, ?, 1)");
 
+        $StmtMatricula = $Pdo->prepare("UPDATE Alumnos SET Matricula = ?, AnioIngreso = COALESCE(AnioIngreso, ?)
+            WHERE Id = ? AND (Matricula IS NULL OR Matricula = '')");
+        $LeerMatricula = $Pdo->prepare('SELECT Matricula FROM Alumnos WHERE Id = ? FOR UPDATE');
+        $Programas = [];
+        $GruposPorEstructura = [];
+        $GruposPorId = [];
+        $Inscripciones = [];
+        $GuardarInscripciones = static function () use ($Pdo, &$Inscripciones): void {
+            if (!$Inscripciones) { return; }
+            $Tuplas = implode(',', array_fill(0, count($Inscripciones), "(?,?,?,?,?,?,'INSCRITO')"));
+            $Stmt = $Pdo->prepare('INSERT INTO AlumnoInscripciones (AlumnoId, CicloId, GrupoId, OfertaId, ProgramaId, EtapaId, Estado) VALUES ' . $Tuplas);
+            $Stmt->execute(array_merge(...array_values($Inscripciones)));
+            $Inscripciones = [];
+        };
+
         try {
+            // La recuperación de una matrícula concurrente debe ver el último valor confirmado.
+            $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
             $Pdo->beginTransaction();
 
-            $TotalFilas = count($Filas);
+            if ($GrupoId > 0) {
+                $CheckGrupo->execute([$GrupoId, $CicloActivoImportacionId]);
+                $GruposPorId[$GrupoId] = $CheckGrupo->fetch();
+                if (!$GruposPorId[$GrupoId]) {
+                    $Pdo->rollBack();
+                    RedirectAdminImportar('alumnos', 'El grupo seleccionado no existe en el ciclo activo.', true);
+                }
+            }
+
+            $SecuenciaMatricula = SgceMatriculaAbrirSecuencia($Pdo, $CicloActivoImportacionId);
+
+            if ($EsCsv) {
+                $Filas = SgceIterarFilasCsv($Archivo['tmp_name'], static function ($Etapa, $Leidas, $Total): void {
+                    SgcePublicarProgreso('Procesando filas de alumnos', $Leidas, $Total);
+                });
+            }
+            $TotalFilas = is_array($Filas) ? count($Filas) : 0;
             $Leidas = 0;
             foreach ($Filas as $NumeroFila => $Data) {
-                SgcePublicarProgreso('Procesando filas de alumnos', $Leidas++, $TotalFilas);
+                if (!$EsCsv) { SgcePublicarProgreso('Procesando filas de alumnos', $Leidas++, $TotalFilas); }
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
                 if (EsFilaVacia($Data)) { continue; }
                 if (EsEncabezadoAlumno($Data)) { $Saltados++; continue; }
 
                 $Nombre = SgceNormalizarNombre($Data[0] ?? '');
-                if ($Nombre === '') {
+                if ($Nombre === '' || mb_strlen($Nombre, 'UTF-8') > 160) {
                     $Invalidos++;
+                    SgceImportacionReporteAgregar($ErroresImportacion, $NumeroFila + 1,
+                        'El nombre del alumno está vacío o supera 160 caracteres.', [mb_substr($Nombre, 0, 160, 'UTF-8')]);
                     continue;
                 }
 
@@ -94,22 +140,29 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
                         continue;
                     }
 
-                    $ProgramaId = 0;
-                    if (!empty($OfertaImportacion['UsaProgramas'])) {
+                    if ($UsaProgramas) {
                         $ProgramaNombre = SgceNormalizarPrograma($Data[4] ?? '');
                         if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                        $ProgramaId = SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                        $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                        if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
                     } else {
-                        $ProgramaId = SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
+                        $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                     }
 
-                    $GrupoRow = SgceGrupoObtenerPorCicloEstructura($Pdo, $CicloActivoImportacionId, $OfertaImportacionId, $ProgramaId, $EtapaId, $GrupoTxt, $Turno);
-                    if (!$GrupoRow || (int)$GrupoRow['Activo'] !== 1) {
+                    $ClaveGrupo = $ProgramaId . ':' . $EtapaId . ':' . $GrupoTxt . ':' . $Turno;
+                    $GrupoDestinoId = $GruposPorEstructura[$ClaveGrupo] ?? null;
+                    if ($GrupoDestinoId === null) {
+                        $CheckGrupoEstructura->execute([$CicloActivoImportacionId, $OfertaImportacionId, $ProgramaId, $EtapaId, $GrupoTxt, $Turno]);
+                        $GrupoRow = $CheckGrupoEstructura->fetch();
+                        $GrupoDestinoId = (int)($GrupoRow['Id'] ?? 0);
+                        if ($GrupoDestinoId > 0) { $GruposPorId[$GrupoDestinoId] = $GrupoRow; }
+                        if (count($GruposPorEstructura) < 4096) { $GruposPorEstructura[$ClaveGrupo] = $GrupoDestinoId; }
+                    }
+                    if ($GrupoDestinoId === 0) {
                         $GrupoNoEncontrado++;
                         $Invalidos++;
                         continue;
                     }
-                    $GrupoDestinoId = (int)$GrupoRow['Id'];
                 }
 
                 if ($GrupoDestinoId <= 0) {
@@ -120,42 +173,66 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
 
                 $Check->execute([$Nombre, $CicloActivoImportacionId, $GrupoDestinoId]);
                 $AlumnoExistente = $Check->fetch();
-                if ($AlumnoExistente) {
+                if (($AlumnoExistente['Estado'] ?? null) === 'INSCRITO') {
                     $Duplicados++;
                     continue;
                 }
 
-                $CheckBase->execute([$Nombre, $GrupoDestinoId]);
-                $AlumnoBase = $CheckBase->fetch();
-                if ($AlumnoBase) {
-                    $AlumnoId = (int)$AlumnoBase['Id'];
-                    $StmtReactivar->execute([$GrupoDestinoId, SgceTextoBusquedaNormalizado($Nombre), $AlumnoId]);
-                    SgceAsignarMatriculaSiAplica($Pdo, $AlumnoId, $CicloActivoImportacionId);
-                    SgceAlumnoInscribirEnCiclo($Pdo, $AlumnoId, $CicloActivoImportacionId, $GrupoDestinoId, 'INSCRITO');
-                    $Reactivados++;
+                $Reingreso = ($AlumnoExistente['Estado'] ?? null) === 'BAJA';
+                if (!$AlumnoExistente) {
+                    $CheckBase->execute([$CicloActivoImportacionId, $Nombre, $GrupoDestinoId]);
+                    $AlumnoExistente = $CheckBase->fetch();
+                    if (isset($Inscripciones[(int)($AlumnoExistente['Id'] ?? 0)])) {
+                        $Duplicados++;
+                        continue;
+                    }
+                }
+
+                if ($AlumnoExistente && !$Reingreso && $AlumnoExistente['Estado'] !== null) {
+                    $Invalidos++;
+                    SgceImportacionReporteAgregar($ErroresImportacion, $NumeroFila + 1,
+                        'La inscripción existente de este alumno requiere revisión antes de importar.', $Data);
                     continue;
                 }
 
-                $Stmt->execute([$Nombre, SgceTextoBusquedaNormalizado($Nombre), $GrupoDestinoId]);
-                $NuevoAlumnoId = (int)$Pdo->lastInsertId();
-                SgceAsignarMatriculaSiAplica($Pdo, $NuevoAlumnoId, $CicloActivoImportacionId);
-                SgceAlumnoInscribirEnCiclo($Pdo, $NuevoAlumnoId, $CicloActivoImportacionId, $GrupoDestinoId, 'INSCRITO');
-                $Insertados++;
+                $NombreBusqueda = SgceTextoBusquedaNormalizado($Nombre);
+                if ($AlumnoExistente) {
+                    $AlumnoId = (int)$AlumnoExistente['Id'];
+                    if ($Reingreso) {
+                        $StmtReinscribir->execute([$AlumnoId, $CicloActivoImportacionId, $GrupoDestinoId]);
+                        if ($StmtReinscribir->rowCount() !== 1) {
+                            throw new RuntimeException('La inscripción del alumno cambió durante la importación.');
+                        }
+                    }
+                    $StmtReactivar->execute([$GrupoDestinoId, $NombreBusqueda, $AlumnoId]);
+                } else {
+                    $Stmt->execute([$Nombre, $NombreBusqueda, $GrupoDestinoId]);
+                    $AlumnoId = (int)$Pdo->lastInsertId();
+                }
+
+                if (!$Reingreso) {
+                    $Grupo = $GruposPorId[$GrupoDestinoId];
+                    $Inscripciones[$AlumnoId] = [$AlumnoId, $CicloActivoImportacionId, $GrupoDestinoId,
+                        (int)$Grupo['OfertaId'], (int)$Grupo['ProgramaId'], (int)$Grupo['EtapaId']];
+                    if (count($Inscripciones) >= 250) { $GuardarInscripciones(); }
+                }
+                if ($SecuenciaMatricula !== null && trim((string)($AlumnoExistente['Matricula'] ?? '')) === '') {
+                    SgceMatriculaActualizar($Pdo, $StmtMatricula, $LeerMatricula, $AlumnoId, $SecuenciaMatricula);
+                }
+                if ($AlumnoExistente) { $Reactivados++; } else { $Insertados++; }
             }
 
+            $GuardarInscripciones();
+            if ($SecuenciaMatricula !== null) { SgceMatriculaGuardarSecuencia($Pdo, $SecuenciaMatricula); }
             SgcePublicarProgreso('Confirmando cambios en la base de datos…');
             $Pdo->commit();
             SgcePublicarProgreso('Cambios guardados', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_ALUMNOS', 'Alumnos', null, 'ALUMNOS IMPORTADOS: ' . $Insertados);
 
-        } catch (Exception $E) {
+        } catch (Throwable $E) {
             if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
             error_log('SGCE importación alumnos: ' . $E->getMessage());
             RedirectAdminImportar('alumnos', 'Error al importar los alumnos.', true);
-        }
-
-        if (($Insertados + $Reactivados + $Duplicados) <= 0 && $SinGrupoDestino > 0) {
-            RedirectAdminImportar('alumnos', 'No se importó ningún alumno. Selecciona un grupo destino o usa una hoja Alumnos con columnas: NOMBRE COMPLETO, AÑO, GRUPO, TURNO.', true);
         }
 
         if ($Invalidos > 0 || $GrupoNoEncontrado > 0 || $SinGrupoDestino > 0) {
@@ -173,6 +250,13 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
             'Inválidos omitidos' => $Invalidos,
             'Encabezados omitidos' => $Saltados,
         ], $ErroresImportacion);
+
+        if (($Insertados + $Reactivados + $Duplicados) === 0) {
+            $Motivo = $SinGrupoDestino > 0
+                ? 'Selecciona un grupo destino o incluye NOMBRE COMPLETO, AÑO, GRUPO y TURNO en la hoja Alumnos.'
+                : 'Revisa el reporte de filas omitidas y los grupos activos.';
+            RedirectAdminImportar('alumnos', 'No se importó ningún alumno. ' . $Motivo, true);
+        }
 
         $Mensaje = "Se importaron $Insertados alumnos correctamente.";
         if ($Reactivados > 0) { $Mensaje .= " ($Reactivados alumnos reactivados)"; }

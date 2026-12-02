@@ -1,0 +1,123 @@
+.SgceEstado {
+    --estado-guinda: #97051e;
+    --estado-tinta: #26374b;
+    --estado-fondo: #f2f5f9;
+    --estado-borde: #dbe3ee;
+    --estado-radio: 18px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    min-height: 100vh;
+    background: var(--estado-fondo);
+    color: var(--estado-tinta);
+    font: 1rem/1.55 system-ui, sans-serif;
+}
+
+.SgceEstadoMain {
+    width: min(100%, 42rem);
+    margin: clamp(0rem, 7vh, 4rem) auto 0;
+    border: 1px solid var(--estado-borde);
+    border-radius: var(--estado-radio);
+    background: #fff;
+    box-shadow: 0 12px 28px rgb(18 39 66 / 9%);
+}
+
+.SgceEstadoEncabezado {
+    padding: clamp(16px, 5vw, 28px);
+    border-radius: calc(var(--estado-radio) - 1px) calc(var(--estado-radio) - 1px) 0 0;
+    background: var(--estado-guinda);
+    color: #fff;
+}
+
+.SgceEstadoMarca {
+    display: block;
+    margin-bottom: 6px;
+    letter-spacing: .06em;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.SgceEstadoEncabezado h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    line-height: 1.25;
+}
+
+.SgceEstadoContenido {
+    padding: clamp(16px, 5vw, 28px);
+}
+
+.SgceEstadoContenido > :first-child {
+    margin-top: 0;
+}
+
+.SgceEstadoContenido > :last-child {
+    margin-bottom: 0;
+}
+
+.SgceEstadoContenido code {
+    padding: .1em .25em;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+    background: var(--estado-fondo);
+    font-size: .9em;
+}
+
+.SgceEstadoAlerta {
+    padding: .65rem .85rem;
+    border-inline-start: 3px solid var(--estado-guinda);
+    border-radius: 4px;
+    background: #fff1f2;
+    color: #841629;
+}
+
+.SgceEstadoFormulario {
+    display: grid;
+    gap: .5rem;
+    justify-items: start;
+}
+
+.SgceEstadoFormulario label {
+    font-weight: 650;
+}
+
+.SgceEstadoFormulario input {
+    box-sizing: border-box;
+    width: min(100%, 24rem);
+    min-height: 44px;
+    padding: .55rem .75rem;
+    border: 1px solid #94a3b8;
+    border-radius: 8px;
+    color: inherit;
+    font: inherit;
+}
+
+.SgceEstadoFormulario button {
+    margin-top: .35rem;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 650;
+}
+
+.SgceEstadoAccion {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    color: #1e40af;
+    background: #eff6ff;
+    text-decoration: none;
+    font-weight: 650;
+}
+
+.SgceEstadoAccion:hover {
+    background: #dbeafe;
+}
+
+.SgceEstadoAccion:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 3px;
+}

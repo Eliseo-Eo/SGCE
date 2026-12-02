@@ -8,6 +8,7 @@ if (!$UserSession) { header('Location: index.php'); exit; }
 SgceExigirPermiso($UserSession, 'respaldos', 'Solo el administrador puede descargar respaldos de la base de datos.');
 
 RegistrarBitacora($Pdo, $UserSession, 'GENERAR_RESPALDO_DATOS', 'BASE_DE_DATOS', null, 'RESPALDO SOLO DATOS DESCARGADO');
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 function QTablaDatos($Tabla) {
     return '`' . str_replace('`', '``', $Tabla) . '`';
@@ -45,50 +46,9 @@ function LlavePrimariaDatos($Pdo, $Tabla) {
     return $Pk;
 }
 
-$TablasPreferidas = [
-    'ConfiguracionSistema',
-    'Usuarios',
-    'CiclosEscolares',
-    'OfertasEducativas',
-    'ConfiguracionesAcademicas',
-    'ProgramasEducativos',
-    'EtapasAcademicas',
-    'Grupos',
-    'Alumnos',
-    'AlumnoInscripciones',
-    'MateriasCatalogo',
-    'MateriasGrupo',
-    'Asignaciones',
-    'AsignacionDocenteHistorial',
-    'PeriodosEvaluacion',
-    'MigracionesCiclo',
-    'Calificaciones',
-    'Asistencias',
-    'ConductaRegistros',
-    'KardexAlumno',
-    'KardexDetalle',
-    'Avisos',
-    'Planeaciones',
-    'PlaneacionesVentanas',
-    'PlaneacionesVersiones',
-    'PlaneacionesProrrogas',
-    'BitacoraMovimientos',
-    'BitacoraMovimientosArchivo',
-    'IntentosSeguridad'
-];
-
-$TablasExistentes = array_map(function($R){ return $R[0]; }, $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_NUM));
-$Tablas = [];
-foreach ($TablasPreferidas as $Tabla) {
-    if (in_array($Tabla, $TablasExistentes, true)) {
-        $Tablas[] = $Tabla;
-    }
-}
-foreach ($TablasExistentes as $Tabla) {
-    if (!in_array($Tabla, $Tablas, true)) {
-        $Tablas[] = $Tabla;
-    }
-}
+$TablasExistentes = $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+$Tablas = array_intersect(SgceTablasRespaldoSoloDatos(), $TablasExistentes);
+$TablasExternas = array_diff($TablasExistentes, $Tablas, ['UsuariosTokensSeguridad']);
 
 $NombreArchivo = 'Datos_SGCE_' . date('Ymd_His') . '.sql';
 $RutaTemporal = tempnam(sys_get_temp_dir(), 'sgce_sql_');
@@ -98,12 +58,17 @@ if (!$HandleSql) { @unlink($RutaTemporal); http_response_code(500); exit('No se 
 function EscribirSqlExport($Texto) { global $HandleSql; SgceEscribirRespaldo($HandleSql, (string)$Texto); }
 
 $LecturaPropia = false;
+$AtributoBuffer = class_exists(\Pdo\Mysql::class)
+    ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
 try {
     $LecturaPropia = SgceIniciarLecturaRespaldo($Pdo);
     EscribirSqlExport("-- ============================================================\n");
     EscribirSqlExport("-- RESPALDO SGCE SOLO DATOS\n");
     EscribirSqlExport("-- GENERADO: " . date('Y-m-d H:i:s') . "\n");
     EscribirSqlExport("-- RestaurarBD.php permite fusionar o reemplazar datos con este archivo.\n");
+    if ($TablasExternas) {
+        EscribirSqlExport("-- Las tablas ajenas a SGCE se incluyen únicamente en el respaldo completo.\n");
+    }
     EscribirSqlExport("-- NOTA: NO SE RESPALDAN TOKENS DE SESIÓN NI ENLACES DE SEGURIDAD ACTIVOS.\n");
     EscribirSqlExport("-- ============================================================\n\n");
     EscribirSqlExport("-- NOTA: LAS CONTRASEÑAS SE RESPALDAN COMO HASH SEGURO, NO EN TEXTO PLANO.\n");
@@ -115,9 +80,8 @@ try {
     SgcePublicarProgreso('Preparando tablas del respaldo…');
     foreach ($Tablas as $Tabla) {
         $NumeroTabla++;
-        $Etapa = "Generando SQL · filas de la tabla {$NumeroTabla} de {$TotalTablas}";
-        SgcePublicarProgreso($Etapa);
-        if ($Tabla === 'UsuariosTokensSeguridad') { continue; }
+        $Etapa = "Generando SQL · tabla {$NumeroTabla} de {$TotalTablas}";
+        SgcePublicarProgreso($Etapa, $NumeroTabla - 1, $TotalTablas);
         $Columnas = ColumnasInsertablesDatos($Pdo, $Tabla);
         if (!$Columnas) { continue; }
 
@@ -129,36 +93,50 @@ try {
         EscribirSqlExport("-- DATOS: `" . str_replace('`','``',$Tabla) . "`\n");
         EscribirSqlExport("-- ------------------------------------------------------------\n");
 
-        $StmtDatos = $Pdo->query('SELECT ' . $ColumnasSelect . ' FROM ' . QTablaDatos($Tabla));
-        // La conexión MySQL utiliza resultados almacenados en búfer.
-        $TotalFilas = $StmtDatos->rowCount();
-        $Escritas = 0;
-        SgcePublicarProgreso($Etapa, 0, $TotalFilas);
-        while ($Fila = $StmtDatos->fetch(PDO::FETCH_ASSOC)) {
-            $Valores = [];
-            foreach ($Columnas as $Columna) {
-                $Valores[] = ValorSqlDatos($Pdo, $Tabla, $Columna, $Fila[$Columna] ?? null);
-            }
-
-            $UpdateParts = [];
-            foreach ($Columnas as $Columna) {
-                if (in_array($Columna, $Pk, true)) { continue; }
-                if ($Tabla === 'Usuarios' && in_array($Columna, ['SessionToken','SessionTokenExpira'], true)) {
-                    $ColSql = '`' . str_replace('`','``',$Columna) . '`';
-                    $UpdateParts[] = $ColSql . '=NULL';
-                    continue;
-                }
-                $ColSql = '`' . str_replace('`','``',$Columna) . '`';
-                $UpdateParts[] = $ColSql . '=VALUES(' . $ColSql . ')';
-            }
-
-            EscribirSqlExport('INSERT INTO ' . QTablaDatos($Tabla) . ' (' . implode(',', $ColumnasSql) . ') VALUES (' . implode(',', $Valores) . ')');
-            if ($UpdateParts) {
-                EscribirSqlExport(' ON DUPLICATE KEY UPDATE ' . implode(',', $UpdateParts));
-            }
-            EscribirSqlExport(";\n");
-            SgcePublicarProgreso($Etapa, ++$Escritas, $TotalFilas);
+        // Se informa el avance por tablas para evitar una segunda lectura de las tablas grandes.
+        $TablaSql = QTablaDatos($Tabla);
+        $Actualizaciones = [];
+        foreach ($Columnas as $I => $Columna) {
+            if (in_array($Columna, $Pk, true)) { continue; }
+            $ColSql = $ColumnasSql[$I];
+            $Actualizaciones[] = $Tabla === 'Usuarios' && in_array($Columna, ['SessionToken','SessionTokenExpira'], true)
+                ? $ColSql . '=NULL'
+                : $ColSql . '=VALUES(' . $ColSql . ')';
         }
+        $Prefijo = 'INSERT INTO ' . QTablaDatos($Tabla) . ' (' . $ColumnasSelect . ') VALUES ';
+        $Sufijo = ($Actualizaciones ? ' ON DUPLICATE KEY UPDATE ' . implode(',', $Actualizaciones) : '') . ";\n";
+        // Los lotes evitan repetir cabeceras SQL y reducen las consultas al restaurar.
+        $BaseBytes = strlen($Prefijo) + strlen($Sufijo);
+        $Bytes = $BaseBytes;
+        $Lote = [];
+        $BufferOriginal = $Pdo->getAttribute($AtributoBuffer);
+        $Pdo->setAttribute($AtributoBuffer, false);
+        $StmtDatos = null;
+        try {
+            $StmtDatos = $Pdo->query('SELECT ' . $ColumnasSelect . ' FROM ' . $TablaSql);
+            while ($Fila = $StmtDatos->fetch(PDO::FETCH_ASSOC)) {
+                $Valores = [];
+                foreach ($Columnas as $Columna) {
+                    $Valores[] = ValorSqlDatos($Pdo, $Tabla, $Columna, $Fila[$Columna] ?? null);
+                }
+                $Tupla = '(' . implode(',', $Valores) . ')';
+                $Largo = strlen($Tupla);
+                if ($Lote && (count($Lote) >= 200 || $Bytes + 1 + $Largo > 1024 * 1024)) {
+                    EscribirSqlExport($Prefijo . implode(',', $Lote) . $Sufijo);
+                    $Lote = [];
+                    $Bytes = $BaseBytes;
+                }
+                $Bytes += $Largo + ($Lote ? 1 : 0);
+                $Lote[] = $Tupla;
+            }
+            if ($Lote) {
+                EscribirSqlExport($Prefijo . implode(',', $Lote) . $Sufijo);
+            }
+        } finally {
+            if ($StmtDatos instanceof PDOStatement) { $StmtDatos->closeCursor(); }
+            $Pdo->setAttribute($AtributoBuffer, $BufferOriginal);
+        }
+        SgcePublicarProgreso($Etapa, $NumeroTabla, $TotalTablas);
         EscribirSqlExport("\n");
     }
 

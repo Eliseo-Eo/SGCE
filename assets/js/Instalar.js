@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var Alerta = document.createElement('div');
         Alerta.className = 'alert alert-danger SgceInstallerAlert SgceInstallerClientAlert border-0 shadow-sm rounded-4 mt-4 fw-semibold';
         Alerta.setAttribute('role', 'alert');
-        Alerta.innerHTML = `<div class="SgceInstallerAlertBody"><i class="fa-solid fa-circle-xmark me-2"></i><span></span></div><button type="button" class="SgceInstallerAlertClose" aria-label="Cerrar mensaje" data-sgce-dismiss><i class="fa-solid fa-xmark"></i></button>`;
+        Alerta.innerHTML = `<div class="SgceInstallerAlertBody"><i class="fa-solid fa-circle-xmark me-2" aria-hidden="true"></i><span></span></div><button type="button" class="SgceInstallerAlertClose" aria-label="Cerrar mensaje" data-sgce-dismiss><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
         Alerta.querySelector('span').textContent = Texto;
 
         var Contenedor = document.querySelector('.SgceModuleWrap');
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var Item = document.createElement('div');
             Item.className = 'SgceInstallerCheckItem SgceInstallerCheck' + (Check.estado || 'warning').toUpperCase();
             var Icon = Check.estado === 'ok' ? 'fa-circle-check' : (Check.estado === 'error' ? 'fa-circle-xmark' : 'fa-triangle-exclamation');
-            Item.innerHTML = '<i class="fa-solid ' + Icon + '"></i><div><strong></strong><p></p></div>';
+            Item.innerHTML = '<i class="fa-solid ' + Icon + '" aria-hidden="true"></i><div><strong></strong><p></p></div>';
             Item.querySelector('strong').textContent = Check.titulo || 'Verificación';
             Item.querySelector('p').textContent = Check.detalle || '';
             Contenedor.appendChild(Item);
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!ResultadosVerificar || !BotonDetalles) { return; }
         ResultadosVerificar.hidden = !Expandir;
         BotonDetalles.setAttribute('aria-expanded', Expandir ? 'true' : 'false');
-        BotonDetalles.innerHTML = Expandir ? '<i class="fa-solid fa-eye-slash"></i> Ocultar detalles' : '<i class="fa-solid fa-list-check"></i> Ver detalles';
+        BotonDetalles.innerHTML = Expandir ? '<i class="fa-solid fa-eye-slash" aria-hidden="true"></i> Ocultar detalles' : '<i class="fa-solid fa-list-check" aria-hidden="true"></i> Ver detalles';
     }
 
     if (BotonDetalles && ResultadosVerificar) {
@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (BotonVerificar && ResultadosVerificar && FormInstalador) {
         BotonVerificar.addEventListener('click', function () {
             BotonVerificar.disabled = true;
-            BotonVerificar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando...';
+            BotonVerificar.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Verificando...';
             var Datos = new FormData(FormInstalador);
             fetch('Instalar.php?VerificarServidor=1', { method: 'POST', body: Datos, credentials: 'same-origin' })
                 .then(function (Respuesta) { return Respuesta.json(); })
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .catch(function () { MostrarMensaje(FormInstalador, 'No fue posible ejecutar la verificación del servidor. Revisa la conexión y vuelve a intentar.'); })
                 .finally(function () {
                     BotonVerificar.disabled = false;
-                    BotonVerificar.innerHTML = '<i class="fa-solid fa-shield-check"></i> Verificar servidor y MySQL';
+                    BotonVerificar.innerHTML = '<i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verificar servidor y MySQL';
                 });
         });
     }
@@ -285,7 +285,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.querySelectorAll('.SgceInstallerPage form').forEach(function (Form) {
+        var Progreso = Form.querySelector('#SgceInstallerProgreso');
+        var Instalar = Form.querySelector('button[type="submit"]');
+        if (Progreso && Instalar) {
+            window.addEventListener('pageshow', function () {
+                Progreso.hidden = true;
+                Instalar.disabled = false;
+            });
+        }
         Form.addEventListener('submit', function (Evento) {
+            if (Progreso && !Progreso.hidden) {
+                Evento.preventDefault();
+                return;
+            }
             var Telefono = Form.querySelector('input[name="TelefonoEscuela"]');
             var Correo = Form.querySelector('input[name="CorreoEscuela"]');
             var UsuarioAdmin = Form.querySelector('input[name="AdminUsuario"]');
@@ -460,6 +472,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 Evento.preventDefault();
                 MostrarMensaje(Form, 'Para continuar escribe exactamente: INSTALAR SGCE');
                 if (Confirmacion) { Confirmacion.focus(); }
+                return;
+            }
+            if (Progreso && Instalar && !Evento.defaultPrevented) {
+                Progreso.hidden = false;
+                Instalar.disabled = true;
             }
         });
     });

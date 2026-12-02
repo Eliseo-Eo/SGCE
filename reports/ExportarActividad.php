@@ -6,9 +6,12 @@ require_once dirname(__DIR__).'/services/admin/ActividadPresentacion.php';
 require_once dirname(__DIR__).'/includes/SGCE_Reportes.php';
 $UserSession=VerificarSesionCookie($Pdo);
 if (!$UserSession || !SgcePuedeVerActividad($UserSession)) { http_response_code(403); exit('Solo el administrador puede exportar actividad.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 $Texto=static fn($K,$Def='')=>isset($_GET[$K])&&is_string($_GET[$K])?mb_substr($_GET[$K],0,100,'UTF-8'):$Def;
 $Seccion=$Texto('Seccion','docentes');
-$D = SgceActividadAdminDatos($Pdo, $Texto('Desde'), $Texto('Hasta'), $_GET, !in_array($Seccion, ['resumen', 'servidor', 'detalle'], true));
+if ($Seccion !== 'servidor') {
+    $D = SgceActividadAdminDatos($Pdo, $Texto('Desde'), $Texto('Hasta'), $_GET, !in_array($Seccion, ['resumen', 'detalle'], true));
+}
 $Formato=SgceReporteFormato($Texto('Formato','Pdf'));
 $Columnas=[]; $Filas=[];
 if ($Seccion === 'detalle') {
@@ -53,7 +56,8 @@ if ($Seccion === 'detalle') {
     $Titulo=$Seccion==='completo'?'REPORTE EJECUTIVO COMPLETO':'RESUMEN EJECUTIVO DE ACTIVIDAD';
     $Extra='Filtros aplicados · actividad/asistencia '.$D['Desde'].' a '.$D['Hasta'].' · académicos: ciclo activo';
 } elseif ($Seccion==='servidor') {
-    $Serie=SgceActividadSerie($Pdo,$D['Opciones']['Grafica']);
+    $Grafica = SgceActividadOpciones($_GET)['Grafica'];
+    $Serie = SgceActividadSerie($Pdo, $Grafica);
     foreach (['Fecha'=>'Inicio intervalo','UsuariosPromedio'=>'Usuarios promedio','UsuariosPico'=>'Usuarios máximo','CpuPromedio'=>'CPU promedio %','CpuMaximo'=>'CPU máximo %','RamPromedio'=>'RAM promedio %','RamMaxima'=>'RAM máxima %','DiscoPromedio'=>'Disco promedio %','ConexionesMaximas'=>'Conexiones BD máximas','Muestras'=>'Muestras'] as $K=>$Label) {
         $Columnas[]=['key'=>$K,'label'=>$Label,'excel_width'=>24];
     }
@@ -62,7 +66,7 @@ if ($Seccion === 'detalle') {
         $Filas[]=$R;
     }
     $Titulo='ACTIVIDAD DEL SERVIDOR';
-    $Extra='Ventana '.$D['Opciones']['Grafica'].' · CPU de toda la VM · Intervalos agregados, no monitoreo continuo';
+    $Extra='Ventana '.$Grafica.' · CPU de toda la VM · Intervalos agregados, no monitoreo continuo';
 } else {
     $Titulo='ACTIVIDAD Y CUMPLIMIENTO DOCENTE';
     $Mapa=['Docente'=>'Docente','Cuenta'=>'Cuenta','Estado'=>'Conexión','Conexion'=>'Última actividad','Planeaciones'=>'Planeaciones a tiempo','Calificaciones'=>'Calificaciones a tiempo'];

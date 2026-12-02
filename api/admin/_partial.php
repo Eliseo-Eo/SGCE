@@ -1,5 +1,8 @@
 <?php
-if (!defined('SGCE_APP')) { define('SGCE_APP', true); }
+if (!defined('SGCE_APP')) {
+    http_response_code(404);
+    exit;
+}
 
 function SgceApiJson(array $Payload, int $Status = 200): void {
     http_response_code($Status);

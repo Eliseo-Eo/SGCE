@@ -1,16 +1,24 @@
 <?php
 if (!defined('SGCE_INSTALLER')) { http_response_code(403); exit('Acceso directo no permitido.'); }
+require_once dirname(__DIR__, 2) . '/config/Mysql.php';
 
 function InstalarNombreBaseValido($Nombre) {
     return preg_match('/^[A-Za-z0-9_]{1,64}$/', (string)$Nombre) === 1;
 }
 
-function InstalarDsnServidorMysql($Host) {
-    return 'mysql:host=' . trim((string)$Host) . ';charset=utf8mb4';
+function InstalarConfigConexionMysql(array $Valores): array {
+    $Puerto = trim((string)($Valores['PuertoMysql'] ?? ''));
+    return [
+        'host' => trim((string)($Valores['Host'] ?? '')),
+        'port' => $Puerto === '' ? 3306 : $Puerto,
+        'unix_socket' => trim((string)($Valores['SocketMysql'] ?? '')),
+        'database' => trim((string)($Valores['BaseDatos'] ?? '')),
+    ];
 }
 
-function InstalarDsnBaseMysql($Host, $BaseDatos) {
-    return 'mysql:host=' . trim((string)$Host) . ';dbname=' . trim((string)$BaseDatos) . ';charset=utf8mb4';
+function InstalarDsnServidorMysql(array $Config): string {
+    unset($Config['database']);
+    return SgceMysqlDsn($Config, false);
 }
 
 function InstalarCrearConexionMysql($Dsn, $Usuario, $Password) {
@@ -36,14 +44,15 @@ function InstalarCrearBaseDatos(PDO $PdoServidor, $BaseDatos) {
 }
 
 
-function InstalarRollbackInstalacionParcial(PDO $Pdo): void {
-    $Tablas = $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-    if (!$Tablas) { return; }
+function InstalarRollbackInstalacionParcial(PDO $Pdo, array $TablasCreadas): void {
     $Pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach ($Tablas as $Tabla) {
-        if (preg_match('/^[A-Za-z0-9_]+$/', (string)$Tabla)) {
-            $Pdo->exec('DROP TABLE IF EXISTS `' . $Tabla . '`');
+    try {
+        foreach (array_reverse($TablasCreadas) as $Tabla) {
+            if (preg_match('/^[A-Za-z0-9_]+$/D', $Tabla)) {
+                $Pdo->exec('DROP TABLE IF EXISTS `' . $Tabla . '`');
+            }
         }
+    } finally {
+        $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     }
-    $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 }

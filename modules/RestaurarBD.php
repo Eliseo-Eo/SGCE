@@ -3,6 +3,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Progreso.php';
+require_once dirname(__DIR__) . '/includes/SGCE_AvisosAcademicos.php';
 IniciarSesionSegura();
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
@@ -55,17 +56,31 @@ function RedirectRestaurar($Mensaje, $Tipo = 'success') {
     SgceRedirigirOperacion('RestaurarBD.php');
 }
 
+// El bloqueo termina al cerrarse la conexión de esta solicitud, incluso si se responde con redirección.
+function BloquearEnvioDuranteRestauracion(PDO $Pdo): void {
+    if (!\Sgce\Foundation\Restauracion::activo()) {
+        RedirectRestaurar('Abre una ventana de mantenimiento antes de restaurar o limpiar datos.', 'danger');
+    }
+    if (!\Sgce\Foundation\Restauracion::reservar()) {
+        RedirectRestaurar('Aún hay solicitudes en curso. Espera a que terminen y vuelve a intentar.', 'danger');
+    }
+    try {
+        $Llave = SgceAvisosAcademicosLlaveRestauracion($Pdo);
+        if (SgceAvisosAcademicosTomarBloqueo($Pdo, $Llave, 3)) { return; }
+    } catch (Throwable $Error) {
+        SgceRegistrarErrorTecnico('RESTAURAR_BD_BLOQUEO_AVISOS', $Error);
+    }
+    RedirectRestaurar('No se pudo pausar el envío de avisos. Espera unos segundos y vuelve a intentar.', 'danger');
+}
+
 function QTablaRest($Tabla) { return '`' . str_replace('`','``',$Tabla) . '`'; }
 
 function TablasSistemaRest($Pdo) {
-    $Preferidas = ['UsuariosTokensSeguridad','IntentosSeguridad','MetricasSistema','UsuariosActividadDiaria','UsuariosSesionesActividad','CumplimientoCalificaciones','MigracionesCiclo','BitacoraMovimientosArchivo','BitacoraMovimientos','PlaneacionesProrrogas','PlaneacionesVersiones','PlaneacionesVentanas','Planeaciones','Avisos','AsistenciasArchivo','Asistencias','Calificaciones','ConductaRegistros','KardexDetalle','KardexAlumno','AsignacionDocenteHistorial','PeriodosEvaluacion','Asignaciones','MateriasGrupo','AlumnoInscripciones','Alumnos','Grupos','EtapasAcademicas','ProgramasEducativos','ConfiguracionesAcademicas','OfertasEducativas','MateriasCatalogo','CiclosEscolares','Usuarios','ConfiguracionSistema'];
+    $Preferidas = ['AvisosAcademicosCorreo','UsuariosTokensSeguridad','IntentosSeguridad','MetricasSistema','UsuariosActividadDiaria','UsuariosSesionesActividad','CumplimientoCalificaciones','MigracionesCiclo','BitacoraMovimientosArchivo','BitacoraMovimientos','PlaneacionesProrrogas','PlaneacionesVersiones','PlaneacionesVentanas','Planeaciones','Avisos','AsistenciasArchivo','Asistencias','Calificaciones','ConductaRegistros','KardexDetalle','KardexAlumno','AsignacionDocenteHistorial','PeriodosEvaluacion','Asignaciones','MateriasGrupo','AlumnoInscripciones','Alumnos','Grupos','EtapasAcademicas','ProgramasEducativos','ConfiguracionesAcademicas','OfertasEducativas','MateriasCatalogo','CiclosEscolares','Usuarios','ConfiguracionSistema'];
     $Existentes = array_map(function($R){ return $R[0]; }, $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_NUM));
     $Tablas = [];
     foreach ($Preferidas as $Tabla) {
         if (in_array($Tabla, $Existentes, true)) { $Tablas[] = $Tabla; }
-    }
-    foreach ($Existentes as $Tabla) {
-        if (!in_array($Tabla, $Tablas, true)) { $Tablas[] = $Tabla; }
     }
     return $Tablas;
 }
@@ -77,25 +92,35 @@ function VaciarTablasRest($Pdo, $IncluirUsuarios = false, $ConservarCicloPeriodo
         : ['Usuarios', 'ConfiguracionSistema', 'IntentosSeguridad'];
 
     $Pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-    foreach ($Tablas as $Tabla) {
-        if (!$IncluirUsuarios && in_array($Tabla, $ConservarEscolar, true)) { continue; }
-        $Pdo->exec('DELETE FROM ' . QTablaRest($Tabla));
+    try {
+        foreach ($Tablas as $Tabla) {
+            if (!$IncluirUsuarios && in_array($Tabla, $ConservarEscolar, true)) { continue; }
+            $Pdo->exec('DELETE FROM ' . QTablaRest($Tabla));
+        }
+    } finally {
+        $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
     }
-    $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
 }
 
-function GarantizarSesionDespuesRestaurar($Pdo, $UserSession) {
+function SgceRestBloquearVersion(PDO $Pdo): string {
+    $Version = $Pdo->query("SELECT Valor FROM ConfiguracionSistema WHERE Clave = 'VersionSistema' FOR UPDATE")->fetchColumn();
+    if ($Version === false) {
+        throw new RuntimeException('La versión instalada debe estar registrada antes de cambiar los datos escolares.');
+    }
+    return (string)$Version;
+}
+
+function GarantizarSesionDespuesRestaurar($Pdo, $UserSession, bool $ConservarCuentas) {
     $Token = SgceNormalizarTokenSesion($_COOKIE['AuthToken'] ?? '');
     $TokenHash = SgceHashTokenSesion($Token);
     $Username = (string)($UserSession['Username'] ?? '');
-    if ($TokenHash !== '' && $Username !== '') {
-        $Stmt = $Pdo->prepare('UPDATE Usuarios SET SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE Username = ? AND Activo = 1 LIMIT 1');
-        $Stmt->execute([$TokenHash, $Username]);
+    if (!$ConservarCuentas && $TokenHash !== '' && $Username !== '') {
+        $Stmt = $Pdo->prepare('UPDATE Usuarios SET SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE Username = ? AND Rol = ? AND Activo = 1 LIMIT 1');
+        $Stmt->execute([$TokenHash, $Username, $UserSession['Rol']]);
     }
 
-    $TotalUsuarios = (int)$Pdo->query('SELECT COUNT(*) FROM Usuarios')->fetchColumn();
-    if ($TotalUsuarios <= 0) {
-        throw new Exception('El respaldo no contiene usuarios. Por seguridad no se permite dejar el sistema sin cuentas de acceso.');
+    if (!$Pdo->query("SELECT 1 FROM Usuarios WHERE Rol = 'admin' AND Activo = 1 LIMIT 1")->fetchColumn()) {
+        throw new RuntimeException('El respaldo debe conservar al menos un administrador activo.');
     }
 
     // Los enlaces de activación/recuperación nunca sobreviven a una restauración.
@@ -110,9 +135,41 @@ function GarantizarSesionDespuesRestaurar($Pdo, $UserSession) {
     // Las columnas ausentes en respaldos compatibles toman sus valores por
     // defecto. Se conserva únicamente el acceso del
     // administrador que está ejecutando la restauración para no bloquearlo.
-    if ($Username !== '' && SgceDbColumnaExiste($Pdo, 'Usuarios', 'DebeCompletarCuenta')) {
+    if (!$ConservarCuentas && $Username !== '' && SgceDbColumnaExiste($Pdo, 'Usuarios', 'DebeCompletarCuenta')) {
         $StmtAdmin = $Pdo->prepare("UPDATE Usuarios SET DebeCompletarCuenta = 0 WHERE Username = ? AND Rol = 'admin' AND Activo = 1 LIMIT 1");
         $StmtAdmin->execute([$Username]);
+    }
+}
+
+function SgceRestValidarRelaciones(PDO $Pdo): void {
+    $Columnas = $Pdo->query('
+        SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+        FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_SCHEMA = DATABASE()
+        ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
+    ')->fetchAll(PDO::FETCH_NUM);
+    $Relaciones = [];
+    foreach ($Columnas as [$Tabla, $Clave, $Columna, $Padre, $ColumnaPadre]) {
+        $Relaciones[$Tabla][$Clave][$Padre][] = [$Columna, $ColumnaPadre];
+    }
+    // Reactivar FOREIGN_KEY_CHECKS no revisa las filas importadas previamente.
+    foreach ($Relaciones as $Tabla => $Claves) {
+        foreach ($Claves as $Destino) {
+            foreach ($Destino as $Padre => $Pares) {
+                $NoNulos = $Iguales = [];
+                foreach ($Pares as [$Columna, $ColumnaPadre]) {
+                    $Hijo = 'H.' . QTablaRest($Columna);
+                    $NoNulos[] = $Hijo . ' IS NOT NULL';
+                    $Iguales[] = 'P.' . QTablaRest($ColumnaPadre) . ' = ' . $Hijo;
+                }
+                $Sql = 'SELECT 1 FROM ' . QTablaRest($Tabla) . ' H WHERE ' . implode(' AND ', $NoNulos)
+                    . ' AND NOT EXISTS (SELECT 1 FROM ' . QTablaRest($Padre) . ' P WHERE '
+                    . implode(' AND ', $Iguales) . ') LIMIT 1';
+                if ($Pdo->query($Sql)->fetchColumn() !== false) {
+                    throw new RuntimeException("El respaldo dejó registros de {$Tabla} sin referencia en {$Padre}.");
+                }
+            }
+        }
     }
 }
 
@@ -131,14 +188,16 @@ function SentenciaSetPermitidaRest($Sql): bool {
         || preg_match('/^SET NAMES UTF8MB4$/', $Normalizada) === 1;
 }
 
+function SgceRestTablaSentenciaDatos(string $Sql): string {
+    return preg_match('/^(?:INSERT|REPLACE)\s+INTO\s+(`?)([A-Za-z0-9_]+)\1(?=\s|\()/i', ltrim($Sql), $Coincidencia)
+        ? $Coincidencia[2]
+        : '';
+}
+
 function SentenciaPermitidaRest($Sql) {
     $Limpia = ltrim($Sql);
     if (preg_match('/^SET\s+/i', $Limpia)) { return SentenciaSetPermitidaRest($Limpia); }
-    if (preg_match('/^(INSERT|REPLACE)\s+INTO\s+`?([A-Za-z0-9_]+)`?/i', $Limpia, $M)) {
-        $TablasPermitidas = ['ConfiguracionSistema','Usuarios','UsuariosSesionesActividad','UsuariosActividadDiaria','MetricasSistema','CiclosEscolares','OfertasEducativas','ConfiguracionesAcademicas','ProgramasEducativos','EtapasAcademicas','Grupos','Alumnos','AlumnoInscripciones','MateriasCatalogo','MateriasGrupo','Asignaciones','AsignacionDocenteHistorial','PeriodosEvaluacion','MigracionesCiclo','Calificaciones','CumplimientoCalificaciones','Asistencias','AsistenciasArchivo','ConductaRegistros','KardexAlumno','KardexDetalle','Avisos','Planeaciones','PlaneacionesVentanas','PlaneacionesVersiones','PlaneacionesProrrogas','BitacoraMovimientos','BitacoraMovimientosArchivo','IntentosSeguridad'];
-        return in_array($M[2], $TablasPermitidas, true);
-    }
-    return false;
+    return in_array(SgceRestTablaSentenciaDatos($Limpia), SgceTablasRespaldoSoloDatos(), true);
 }
 
 function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $AlCompletarSentencia): void {
@@ -146,6 +205,14 @@ function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $Al
     for ($I = 0; $I < $Len; $I++) {
         $Ch = $Chunk[$I];
         $Next = ($I + 1 < $Len) ? $Chunk[$I + 1] : '';
+
+        if ($Estado['ComentarioBloque']) {
+            if ($Ch === '*' && $Next === '/') {
+                $Estado['ComentarioBloque'] = false;
+                $I++;
+            }
+            continue;
+        }
 
         if ($Estado['Comilla'] === null && $Ch === '-' && $Next === '-') {
             while ($I < $Len && $Chunk[$I] !== "\n") { $I++; }
@@ -156,8 +223,8 @@ function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $Al
             continue;
         }
         if ($Estado['Comilla'] === null && $Ch === '/' && $Next === '*') {
-            $I += 2;
-            while ($I + 1 < $Len && !($Chunk[$I] === '*' && $Chunk[$I + 1] === '/')) { $I++; }
+            $Estado['ComentarioBloque'] = true;
+            $Estado['Actual'] .= ' ';
             $I++;
             continue;
         }
@@ -193,6 +260,30 @@ function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $Al
     }
 }
 
+function SgceRestLeerSentencias($Handle, callable $AlCompletarSentencia, ?callable $AlAvanzar = null): void {
+    $MaxBytes = 4 * 1024 * 1024;
+    $Estado = [
+        'Actual' => '',
+        'Comilla' => null,
+        'Escape' => false,
+        'ComentarioBloque' => false,
+        'MaxSentenciaBytes' => $MaxBytes,
+    ];
+    // El exportador pone una sentencia por línea. Leer líneas conserva el alcance de los comentarios.
+    while (($Linea = fgets($Handle, $MaxBytes + 2)) !== false) {
+        if (strlen($Linea) > $MaxBytes + 1 || (!str_ends_with($Linea, "\n") && !feof($Handle))) {
+            throw new RuntimeException('Una línea del respaldo supera el tamaño máximo permitido.');
+        }
+        SgceRestAgregarChunkAParser($Linea, $Estado, $AlCompletarSentencia);
+        if ($AlAvanzar !== null) { $AlAvanzar((int)ftell($Handle)); }
+    }
+    if (!feof($Handle) || $Estado['Comilla'] !== null || $Estado['ComentarioBloque']) {
+        throw new RuntimeException('No se pudo leer el respaldo completo.');
+    }
+    $Resto = trim($Estado['Actual']);
+    if ($Resto !== '') { $AlCompletarSentencia($Resto); }
+}
+
 function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias = 250000): int {
     if (!SgceFirmaArchivoRespaldoValida($RutaArchivo, 'SgcePublicarProgreso')) {
         throw new Exception('El archivo no tiene una firma criptográfica SGCE válida para esta instalación.');
@@ -202,69 +293,51 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
     if (!$Handle) { throw new Exception('No se pudo leer el respaldo SQL.'); }
     SgceRestLeerSqlSinFirma($Handle);
 
-    $Estado = [
-        'Actual' => '',
-        'Comilla' => null,
-        'Escape' => false,
-        'MaxSentenciaBytes' => 4 * 1024 * 1024,
-    ];
     $Contador = 0;
     $Validador = static function (string $Sentencia) use (&$Contador, $MaxSentencias): void {
         $Contador++;
         if ($Contador > $MaxSentencias) { throw new Exception('El respaldo supera el límite seguro de sentencias.'); }
-        if (preg_match('/\b(DROP\s+DATABASE|CREATE\s+DATABASE|DROP\s+TABLE|CREATE\s+TABLE|ALTER\s+TABLE|ALTER\s+DATABASE|GRANT\s+|REVOKE\s+|CREATE\s+USER|DROP\s+USER)\b/i', $Sentencia)) {
-            throw new Exception('El respaldo contiene instrucciones administrativas no permitidas.');
-        }
         if (!SentenciaPermitidaRest($Sentencia)) {
-            throw new Exception('El archivo no parece ser un respaldo de SOLO DATOS generado por este sistema. Sentencia no permitida: ' . substr($Sentencia, 0, 60));
+            throw new Exception('El respaldo contiene una sentencia ajena al formato de solo datos de SGCE.');
         }
     };
 
     $TotalBytes = (int)(fstat($Handle)['size'] ?? 0);
     SgcePublicarProgreso('Validando el contenido SQL', 0, $TotalBytes);
-    while (!feof($Handle)) {
-        $Chunk = fread($Handle, 1024 * 1024);
-        if ($Chunk === false) { fclose($Handle); throw new Exception('No se pudo leer el respaldo SQL.'); }
-        if ($Chunk !== '') {
-            SgceRestAgregarChunkAParser($Chunk, $Estado, $Validador);
-            SgcePublicarProgreso('Validando el contenido SQL', (int)ftell($Handle), $TotalBytes);
-        }
+    try {
+        SgceRestLeerSentencias($Handle, $Validador, static function (int $Leidos) use ($TotalBytes): void {
+            SgcePublicarProgreso('Validando el contenido SQL', $Leidos, $TotalBytes);
+        });
+    } finally {
+        fclose($Handle);
     }
-    fclose($Handle);
-    $Resto = trim($Estado['Actual']);
-    if ($Resto !== '') { $Validador($Resto); }
     return $Contador;
 }
 
-function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias): int {
+function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias, bool $ConservarCuentas): int {
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { throw new Exception('No se pudo abrir el respaldo SQL para importación.'); }
     SgceRestLeerSqlSinFirma($Handle);
 
-    $Estado = [
-        'Actual' => '',
-        'Comilla' => null,
-        'Escape' => false,
-        'MaxSentenciaBytes' => 4 * 1024 * 1024,
-    ];
     $Ejecutadas = 0;
-    SgcePublicarProgreso('Ejecutando sentencias SQL', 0, $TotalSentencias);
-    $Ejecutar = static function (string $Sentencia) use ($Pdo, &$Ejecutadas, $TotalSentencias): void {
+    $Procesadas = 0;
+    SgcePublicarProgreso('Procesando sentencias SQL', 0, $TotalSentencias);
+    $Ejecutar = static function (string $Sentencia) use ($Pdo, &$Ejecutadas, &$Procesadas, $TotalSentencias, $ConservarCuentas): void {
         if (!SentenciaPermitidaRest($Sentencia)) {
-            throw new Exception('El archivo no parece ser un respaldo de SOLO DATOS generado por este sistema. Sentencia no permitida: ' . substr($Sentencia, 0, 60));
+            throw new Exception('El respaldo contiene una sentencia ajena al formato de solo datos de SGCE.');
         }
-        $Pdo->exec($Sentencia);
-        SgcePublicarProgreso('Ejecutando sentencias SQL', ++$Ejecutadas, $TotalSentencias);
+        if (!$ConservarCuentas || SgceRestTablaSentenciaDatos($Sentencia) !== 'Usuarios') {
+            $Pdo->exec($Sentencia);
+            $Ejecutadas++;
+        }
+        SgcePublicarProgreso('Procesando sentencias SQL', ++$Procesadas, $TotalSentencias);
     };
 
-    while (!feof($Handle)) {
-        $Chunk = fread($Handle, 1024 * 1024);
-        if ($Chunk === false) { fclose($Handle); throw new Exception('No se pudo leer el respaldo SQL durante la importación.'); }
-        if ($Chunk !== '') { SgceRestAgregarChunkAParser($Chunk, $Estado, $Ejecutar); }
+    try {
+        SgceRestLeerSentencias($Handle, $Ejecutar);
+    } finally {
+        fclose($Handle);
     }
-    fclose($Handle);
-    $Resto = trim($Estado['Actual']);
-    if ($Resto !== '') { $Ejecutar($Resto); }
     return $Ejecutadas;
 }
 
@@ -272,18 +345,37 @@ function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     RequerirCsrfPost();
 
+    if (isset($_POST['VentanaRestauracion'])) {
+        $Accion = $_POST['VentanaRestauracion'];
+        if (!in_array($Accion, ['abrir', 'cerrar'], true)) {
+            RedirectRestaurar('Acción de mantenimiento no reconocida.', 'danger');
+        }
+        try {
+            \Sgce\Foundation\Restauracion::cambiarVentana($Accion === 'abrir');
+            RedirectRestaurar($Accion === 'abrir' ? 'Ventana de mantenimiento abierta.' : 'SGCE vuelve a aceptar solicitudes.');
+        } catch (RuntimeException $Error) {
+            RedirectRestaurar($Error->getMessage(), 'danger');
+        }
+    }
+
     if (isset($_POST['VaciarEscolar'])) {
         $Confirmar = trim((string)($_POST['Confirmar'] ?? ''));
         if ($Confirmar !== 'BORRAR DATOS ESCOLARES') {
             RedirectRestaurar('Para borrar debes escribir exactamente: BORRAR DATOS ESCOLARES', 'danger');
         }
+        BloquearEnvioDuranteRestauracion($Pdo);
         try {
+            $Pdo->beginTransaction();
+            SgceRestBloquearVersion($Pdo);
             VaciarTablasRest($Pdo, false, true);
             $Pdo->prepare("INSERT INTO Avisos (Titulo, Mensaje, Publico, Activo) VALUES (?, ?, 'TODOS', 1)")
                 ->execute(['SISTEMA REINICIADO', 'LOS DATOS ESCOLARES FUERON BORRADOS. PUEDES CAPTURAR NUEVOS REGISTROS O IMPORTAR UN RESPALDO DE DATOS.']);
+            SgceRestValidarRelaciones($Pdo);
             RegistrarBitacora($Pdo, $UserSession, 'VACIAR_DATOS_ESCOLARES', 'BASE_DE_DATOS', null, 'SE BORRARON DATOS ESCOLARES, CONSERVANDO USUARIOS');
+            $Pdo->commit();
             RedirectRestaurar('Datos escolares borrados correctamente. Los usuarios se conservaron.', 'success');
-        } catch (Exception $E) {
+        } catch (Throwable $E) {
+            if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
             $CodigoError = SgceRegistrarErrorTecnico('RESTAURAR_BD_VACIAR_ESCOLAR', $E);
             RedirectRestaurar('No se pudieron borrar los datos escolares. Código de seguimiento: ' . $CodigoError, 'danger');
         }
@@ -329,31 +421,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             RedirectRestaurar($E->getMessage(), 'danger');
         }
 
+        BloquearEnvioDuranteRestauracion($Pdo);
         try {
             $Pdo->beginTransaction();
+            $VersionInstalada = SgceRestBloquearVersion($Pdo);
 
-            if ($Modo === 'reemplazar_escolar') {
+            $ConservarCuentas = $Modo === 'reemplazar_escolar';
+            if ($ConservarCuentas) {
                 VaciarTablasRest($Pdo, false, false);
             } elseif ($Modo === 'reemplazar_todo') {
                 VaciarTablasRest($Pdo, true, false);
+            } elseif (SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) {
+                $Pdo->exec('DELETE FROM AvisosAcademicosCorreo WHERE CerradoEn IS NULL');
             }
 
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name'], $TotalSentencias);
-            SgcePublicarProgreso('Confirmando la restauración en la base de datos…');
-            GarantizarSesionDespuesRestaurar($Pdo, $UserSession);
+            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name'], $TotalSentencias, $ConservarCuentas);
+            SgcePublicarProgreso('Verificando referencias del respaldo…');
+            $Version = $Pdo->prepare("INSERT INTO ConfiguracionSistema (Clave, Valor) VALUES ('VersionSistema', ?) ON DUPLICATE KEY UPDATE Valor = ?");
+            $Version->execute([$VersionInstalada, $VersionInstalada]);
+            GarantizarSesionDespuesRestaurar($Pdo, $UserSession, $ConservarCuentas);
+            SgceRestValidarRelaciones($Pdo);
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
-
-            if ($Pdo->inTransaction()) {
-                $Pdo->commit();
-            }
+            $Pdo->commit();
 
             SgcePublicarProgreso('Restauración confirmada', 1, 1);
             RegistrarBitacora($Pdo, $UserSession, 'IMPORTAR_RESPALDO_DATOS', 'BASE_DE_DATOS', null, 'MODO: ' . $Modo . ' | SENTENCIAS: ' . $Ejecutadas);
-            RedirectRestaurar('Importación terminada correctamente. Sentencias ejecutadas: ' . $Ejecutadas, 'success');
-        } catch (Exception $E) {
+            $DetalleCuentas = $ConservarCuentas ? ' Las cuentas actuales se conservaron.' : '';
+            RedirectRestaurar('Importación terminada correctamente. Sentencias ejecutadas: ' . $Ejecutadas . '.' . $DetalleCuentas, 'success');
+        } catch (Throwable $E) {
             if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
-            try { $Pdo->exec('SET FOREIGN_KEY_CHECKS=1'); } catch (Exception $Ex) {}
+            try { $Pdo->exec('SET FOREIGN_KEY_CHECKS=1'); } catch (Throwable $Ex) {}
             $CodigoError = SgceRegistrarErrorTecnico('RESTAURAR_BD_IMPORTAR', $E);
             RedirectRestaurar('No se pudo importar el respaldo. Código de seguimiento: ' . $CodigoError, 'danger');
         }
@@ -363,7 +461,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Respaldos e importación', $Pdo, ['assets/css/respaldos-botones-metalicos.css']) ?>
+<?php require_once dirname(__DIR__) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('SGCE | Respaldos e importación', $Pdo, ['assets/css/respaldos-botones-metalicos.css'])) ?>
 </head>
 <body class="SgceRestorePage">
 <div class="SgcePageWrap SgceModuleWrap SgceAdminShell SgceRestoreWrap">
@@ -371,6 +469,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="SgceHeroInfo"><div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">🗄️</span></div><div><h1>Respaldos e importación</h1><p>Respalda, restaura o limpia los datos del sistema desde un solo lugar.</p></div></div>
         <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </section>
+
+    <?php $VentanaRestauracionActiva = \Sgce\Foundation\Restauracion::activo(); ?>
+    <div class="alert alert-<?= $VentanaRestauracionActiva ? 'warning' : 'info' ?> d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <p class="mb-0" role="status"><?= $VentanaRestauracionActiva
+            ? 'Mantenimiento activo. Reabre el sistema al terminar de comprobar la restauración.'
+            : 'La restauración requiere una ventana de mantenimiento para detener nuevas escrituras.' ?></p>
+        <form method="post" class="m-0">
+            <?= CampoCsrf() ?>
+            <button type="submit" name="VentanaRestauracion" value="<?= $VentanaRestauracionActiva ? 'cerrar' : 'abrir' ?>" class="btn btn-outline-primary">
+                <?= $VentanaRestauracionActiva ? 'Reabrir el sistema' : 'Abrir mantenimiento' ?>
+            </button>
+        </form>
+    </div>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HRest($TipoMensaje) ?> border-0 shadow-sm rounded-4 fw-semibold"><?= HRest($Mensaje) ?></div>
@@ -380,7 +491,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="col-lg-6">
             <div class="Card SgceRestoreCard p-4 h-100">
                 <div class="SgceRestoreCardHead"><div class="IconBox"><span class="SgceColorIcon" aria-hidden="true">📤</span></div><div><h4>Exportar respaldos</h4><p>Usa este respaldo para restaurar desde esta misma pantalla. No toca la estructura de la base de datos.</p></div></div>
-                <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><strong>Recomendado:</strong> “Solo datos” es el respaldo correcto para volver a importar desde esta pantalla.</span></div>
+                <div class="SgceRestoreInfo mb-3"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span><strong>Recomendado:</strong> “Solo datos” respalda las tablas de SGCE y se puede volver a importar desde esta pantalla. Las tablas externas se incluyen en el respaldo completo.</span></div>
                 <div class="d-grid gap-3">
                     <a id="BtnExportarSoloDatosVerdeMetalico" data-sgce-descarga href="ExportarDatosBD.php" class="ActionBtn BtnRespaldosExportarVerdeMetalico SgceBtnUtility"><i class="fa-solid fa-file-export" aria-hidden="true"></i> EXPORTAR SOLO DATOS</a>
                     <a data-sgce-descarga href="RespaldoCompleto.php" class="ActionBtn BtnRespaldosImportarAzulMetalico SgceBtnUtility"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> RESPALDO COMPLETO ZIP</a>

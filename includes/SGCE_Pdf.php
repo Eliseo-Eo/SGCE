@@ -220,6 +220,7 @@ class SgcePdfSimple {
         $FontSize = $Options['font_size'] ?? 8;
         $LineHeight = max(9, $FontSize + 2);
         $PaddingVertical = 9;
+        $ProgresoFila = $Options['row_progress'] ?? null;
         $MaxY = $this->Height - 46;
         $HeaderLines = [];
         foreach ($Headers as $I => $Head) {
@@ -284,6 +285,7 @@ class SgcePdfSimple {
             }
             $FilasEnPagina++;
             $Index++;
+            if ($ProgresoFila !== null) { $ProgresoFila($Index); }
         }
         if ($Index === 0) {
             $W = array_sum($Widths);
@@ -394,7 +396,7 @@ function SgcePdfBloquesColumnas(array $Anchos, float $Disponible, array $Columna
     }, $Bloques);
 }
 
-function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Orientacion = 'P', array $Anchos = [], array $ColumnasFijas = [], bool $HojaAdaptable = false): void {
+function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Orientacion = 'P', array $Anchos = [], array $ColumnasFijas = [], bool $HojaAdaptable = false, ?int $Total = null, ?callable $Progreso = null): void {
     $Config = SgceObtenerConfiguracion($Pdo);
     $Color = SgceColorInstitucional($Pdo);
     $Pdf = new SgcePdfSimple($Orientacion, $HojaAdaptable ? array_sum($Anchos) : 0);
@@ -407,10 +409,28 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
     }
     $Bloques = SgcePdfBloquesColumnas($Anchos, $Disponible, $ColumnasFijas);
     $Opciones = ['font_size' => 8, 'fill_width' => true];
-    if (count($Bloques) > 1 && !is_array($Filas)) { $Filas = iterator_to_array($Filas, false); }
-    if (count($Bloques) === 1) {
+    if ($Progreso !== null) { $Progreso('Preparando el diseño del PDF…'); }
+    if (count($Bloques) > 1 && !is_array($Filas)) {
+        if ($Progreso === null) {
+            $Filas = iterator_to_array($Filas, false);
+        } else {
+            $Progreso('Recopilando filas del PDF', 0, $Total);
+            $FilasPreparadas = [];
+            foreach ($Filas as $Fila) {
+                $FilasPreparadas[] = $Fila;
+                $Progreso('Recopilando filas del PDF', count($FilasPreparadas), $Total);
+            }
+            $Filas = $FilasPreparadas;
+        }
+    }
+    $TotalBloques = count($Bloques);
+    if ($Progreso !== null) { $Progreso('Generando páginas del PDF', 0, $Total); }
+    if ($TotalBloques === 1) {
         $Encabezado = static fn() => $Pdf->HeaderBlock($Titulo, $Subtitulo, $Escuela, $Color);
         $Opciones['page_header'] = $Encabezado;
+        if ($Progreso !== null) {
+            $Opciones['row_progress'] = static fn(int $Fila) => $Progreso('Generando páginas del PDF', $Fila, $Total);
+        }
         $Encabezado();
         $Pdf->Table($Columnas, $Filas, $Anchos, $Color, $Opciones);
     } else {
@@ -419,7 +439,12 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
                 $Pdf->AddFooter();
                 $Pdf->AddPage($Orientacion);
             }
-            $Detalle = 'Bloque ' . ($I + 1) . ' de ' . count($Bloques) . ' | ' . $Subtitulo;
+            $Detalle = 'Bloque ' . ($I + 1) . ' de ' . $TotalBloques . ' | ' . $Subtitulo;
+            if ($Progreso !== null) {
+                $Opciones['row_progress'] = static fn(int $Fila) => $Progreso(
+                    'Generando páginas del PDF', $I * $Total + $Fila, $Total * $TotalBloques
+                );
+            }
             $Encabezado = static fn() => $Pdf->HeaderBlock($Titulo, $Detalle, $Escuela, $Color);
             $Encabezado();
             $TitulosBloque = array_map(static fn($J) => $Columnas[$J], $Bloque);
@@ -430,5 +455,6 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
             $Pdf->Table($TitulosBloque, $FilasBloque, $AnchosBloque, $Color, $Opciones + ['fill_width' => true, 'page_header' => $Encabezado]);
         }
     }
+    if ($Progreso !== null) { $Progreso('Preparando la entrega del PDF…'); }
     $Pdf->Output(SgcePdfArchivoSeguro($Archivo) . '.pdf');
 }

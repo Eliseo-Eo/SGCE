@@ -55,34 +55,34 @@ function SgceAsistenciaObtenerAlumnos(PDO $Pdo, int $GrupoId, int $CicloId): arr
         : [];
 }
 
-function SgceAsistenciaExisteFecha(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): bool {
-    return function_exists('SgceAsistenciaRepoExisteFecha')
-        ? SgceAsistenciaRepoExisteFecha($Pdo, $CicloId, $AsignacionId, $Fecha)
-        : false;
-}
-
 function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha, array $Alumnos, array $Estados): void {
+    if (!$Pdo->inTransaction()) { throw new LogicException('La captura debe guardarse dentro de una transacción autorizada.'); }
     $Momento = $Fecha . ' ' . date('H:i:s');
     $Pase = [];
     foreach ($Alumnos as $Alumno) {
         $AlumnoId = (int)$Alumno['Id'];
-        if (!array_key_exists($AlumnoId, $Estados)) {
-            throw new RuntimeException(
-                'El formulario llegó incompleto: falta el estado del alumno ID ' .
-                $AlumnoId . '. Recarga la página e intenta de nuevo.'
-            );
+        $Estado = $Estados[$AlumnoId] ?? null;
+        if (!is_string($Estado) || !in_array($Estado, SgceAsistenciaEstadosPermitidos(), true)) {
+            throw new InvalidArgumentException('El formulario llegó incompleto o contiene un estado de asistencia inválido.');
         }
-        $Pase[$AlumnoId] = SgceAsistenciaEstadoSeguro($Estados[$AlumnoId] ?? 'A');
+        $Pase[$AlumnoId] = $Estado;
     }
-    if ($Pdo->inTransaction()) {
-        $Bloqueo = $Pdo->prepare('SELECT Id FROM Asignaciones WHERE Id = ? AND CicloId = ? AND Activo = 1 FOR UPDATE');
-        $Bloqueo->execute([$AsignacionId, $CicloId]);
-        if (!$Bloqueo->fetchColumn()) { throw new RuntimeException('La asignación dejó de estar disponible.'); }
+    if (count($Pase) !== count($Estados)) {
+        throw new InvalidArgumentException('El pase contiene alumnos ajenos a la captura.');
     }
-    $StmtExistentes = $Pdo->prepare('SELECT AlumnoId FROM Asistencias WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ?');
-    $StmtExistentes->execute([$CicloId, $AsignacionId, $Fecha]);
-    $Registrados = array_fill_keys($StmtExistentes->fetchAll(PDO::FETCH_COLUMN), true);
-    foreach (array_chunk(array_intersect_key($Pase, $Registrados), 250, true) as $Lote) {
+    $Capturas = SgceAsistenciaRepoCapturasDia($Pdo, $CicloId, $AsignacionId, $Fecha);
+    $Actualizar = [];
+    $Insertar = [];
+    foreach ($Pase as $AlumnoId => $Estado) {
+        $Fila = $Capturas[$AlumnoId] ?? null;
+        if ($Fila !== null && $Fila['Estado'] === $Estado) { continue; }
+        if ($Fila !== null && (int)$Fila['Vigente'] === 1) {
+            $Actualizar[$AlumnoId] = $Estado;
+        } else {
+            $Insertar[$AlumnoId] = $Estado;
+        }
+    }
+    foreach (array_chunk($Actualizar, 250, true) as $Lote) {
         $Casos = implode(' ', array_fill(0, count($Lote), 'WHEN ? THEN ?'));
         $Ids = array_keys($Lote);
         $Marcadores = implode(',', array_fill(0, count($Lote), '?'));
@@ -93,7 +93,7 @@ function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, st
             WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ? AND AlumnoId IN ({$Marcadores})");
         $Stmt->execute(array_merge($Parametros, [$Momento, $CicloId, $AsignacionId, $Fecha], $Ids));
     }
-    foreach (array_chunk(array_diff_key($Pase, $Registrados), 250, true) as $Lote) {
+    foreach (array_chunk($Insertar, 250, true) as $Lote) {
         $Valores = implode(',', array_fill(0, count($Lote), '(?,?,?,?,?)'));
         $Parametros = [];
         foreach ($Lote as $AlumnoId => $Estado) {
@@ -102,8 +102,6 @@ function SgceAsistenciaGuardarPase(PDO $Pdo, int $CicloId, int $AsignacionId, st
         $Stmt = $Pdo->prepare("INSERT INTO Asistencias (CicloId, AsignacionId, AlumnoId, Fecha, Estado) VALUES {$Valores}");
         $Stmt->execute($Parametros);
     }
-    $StmtLimpiarDuplicados = $Pdo->prepare("\n        DELETE AsiDuplicada\n        FROM Asistencias AsiDuplicada\n        INNER JOIN Asistencias AsiBase\n            ON AsiBase.CicloId = AsiDuplicada.CicloId\n            AND AsiBase.AsignacionId = AsiDuplicada.AsignacionId\n            AND AsiBase.AlumnoId = AsiDuplicada.AlumnoId\n            AND AsiBase.FechaDia = AsiDuplicada.FechaDia\n            AND AsiBase.Id < AsiDuplicada.Id\n        WHERE AsiDuplicada.CicloId = ?\n        AND AsiDuplicada.AsignacionId = ?\n        AND AsiDuplicada.FechaDia = ?\n    ");
-    $StmtLimpiarDuplicados->execute([$CicloId, $AsignacionId, $Fecha]);
 }
 
 function SgceAsistenciaEstadosRegistrados(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {

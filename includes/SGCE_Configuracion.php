@@ -16,7 +16,7 @@ function SgceConfiguracionDefault() {
         'LemaInstitucional' => '',
         'ColorInstitucional' => '#97051E',
         'SistemaNombre' => 'SGCE',
-        'VersionSistema' => defined('SGCE_VERSION') ? (string)SGCE_VERSION : '1.0.250',
+        'VersionSistema' => \Sgce\Foundation\Version::current(),
         'UrlBaseSistema' => defined('SGCE_BASE_URL') ? SGCE_BASE_URL : '',
         'CalendarioCalificacionesActivo' => '0',
         'CalendarioCalificacionesJson' => '{}',
@@ -64,18 +64,21 @@ function SgceObtenerConfiguracion($Pdo, $ForzarRecarga = false) {
         return $GLOBALS['SGCE_CONFIG_CACHE'];
     }
 
-    $Config = SgceConfiguracionDefault();
     try {
-        $Stmt = $Pdo->query('SELECT Clave, Valor FROM ConfiguracionSistema');
-        foreach ($Stmt->fetchAll(PDO::FETCH_ASSOC) as $Row) {
-            $Clave = (string)($Row['Clave'] ?? '');
-            if ($Clave !== '' && array_key_exists($Clave, $Config)) {
-                $Config[$Clave] = (string)($Row['Valor'] ?? '');
-            }
-        }
-    } catch (Exception $E) {}
-
+        $Valores = $Pdo->query('SELECT Clave, Valor FROM ConfiguracionSistema')->fetchAll(PDO::FETCH_KEY_PAIR);
+    } catch (Exception $E) {
+        $Valores = [];
+    }
+    $Config = SgceConfiguracionConValores($Valores);
     $GLOBALS['SGCE_CONFIG_CACHE'] = $Config;
+    return $Config;
+}
+
+function SgceConfiguracionConValores(array $Valores): array {
+    $Config = SgceConfiguracionDefault();
+    foreach (array_intersect_key($Valores, $Config) as $Clave => $Valor) {
+        $Config[$Clave] = (string)$Valor;
+    }
     return $Config;
 }
 
@@ -110,7 +113,7 @@ function SgceNormalizarUrlBaseSistema($Url): string {
 
 
 
-function SgceTurnosDisponibles(PDO $Pdo = null): array {
+function SgceTurnosDisponibles(?PDO $Pdo = null): array {
     $Texto = '';
     if ($Pdo instanceof PDO) {
         $Config = SgceObtenerConfiguracion($Pdo);
@@ -180,45 +183,92 @@ function SgceMatriculaPrefijo(PDO $Pdo): string {
     return preg_match('/^[A-Z0-9]{2,12}$/', $Prefijo) ? $Prefijo : 'SGCE';
 }
 
-function SgceGenerarMatricula(PDO $Pdo, int $CicloId = 0): string {
+function SgceMatriculaAbrirSecuencia(PDO $Pdo, int $CicloId): ?array {
+    if (!SgceMatriculaAutomaticaActiva($Pdo)) { return null; }
+    if (!$Pdo->inTransaction()) { throw new LogicException('La matrícula requiere una transacción.'); }
+
     $Anio = date('Y');
     if ($CicloId > 0) {
-        try {
-            $Stmt = $Pdo->prepare('SELECT FechaInicio FROM CiclosEscolares WHERE Id = ? LIMIT 1');
-            $Stmt->execute([$CicloId]);
-            $Fecha = (string)$Stmt->fetchColumn();
-            if (preg_match('/^(\d{4})-/', $Fecha, $M)) { $Anio = $M[1]; }
-        } catch (Throwable $E) {}
-    }
-    $Prefijo = SgceMatriculaPrefijo($Pdo);
-    $Base = $Prefijo . '-' . $Anio . '-';
-    $Stmt = $Pdo->prepare('SELECT Matricula FROM Alumnos WHERE Matricula LIKE ? ORDER BY Matricula DESC LIMIT 1');
-    $Stmt->execute([$Base . '%']);
-    $Ultima = (string)$Stmt->fetchColumn();
-    $Consecutivo = 1;
-    if (preg_match('/-(\d{6})$/', $Ultima, $M)) { $Consecutivo = ((int)$M[1]) + 1; }
-    return $Base . str_pad((string)$Consecutivo, 6, '0', STR_PAD_LEFT);
-}
-
-function SgceAsignarMatriculaSiAplica(PDO $Pdo, int $AlumnoId, int $CicloId = 0): ?string {
-    if ($AlumnoId <= 0 || !SgceMatriculaAutomaticaActiva($Pdo)) { return null; }
-    $Stmt = $Pdo->prepare('SELECT Matricula FROM Alumnos WHERE Id = ? LIMIT 1');
-    $Stmt->execute([$AlumnoId]);
-    $Actual = trim((string)$Stmt->fetchColumn());
-    if ($Actual !== '') { return $Actual; }
-    for ($Intento=0; $Intento<5; $Intento++) {
-        $Matricula = SgceGenerarMatricula($Pdo, $CicloId);
-        try {
-            $Anio = (int)date('Y');
-            if (preg_match('/-(\d{4})-/', $Matricula, $M)) { $Anio = (int)$M[1]; }
-            $Upd = $Pdo->prepare("UPDATE Alumnos SET Matricula = ?, AnioIngreso = COALESCE(AnioIngreso, ?) WHERE Id = ? AND (Matricula IS NULL OR Matricula = '')");
-            $Upd->execute([$Matricula, $Anio, $AlumnoId]);
-            if ($Upd->rowCount() > 0) { return $Matricula; }
-        } catch (PDOException $E) {
-            if ($E->getCode() !== '23000') { throw $E; }
+        $Stmt = $Pdo->prepare('SELECT FechaInicio FROM CiclosEscolares WHERE Id = ?');
+        $Stmt->execute([$CicloId]);
+        if (preg_match('/^(\d{4})-/', (string)$Stmt->fetchColumn(), $Partes)) {
+            $Anio = $Partes[1];
         }
     }
-    return null;
+    $Base = SgceMatriculaPrefijo($Pdo) . '-' . $Anio . '-';
+    $Clave = 'MatriculaSecuencia:' . $Base;
+    // La misma fila serializa altas e importaciones del prefijo y año hasta el commit.
+    $Pdo->prepare("INSERT INTO ConfiguracionSistema (Clave, Valor) VALUES (?, '0')
+        ON DUPLICATE KEY UPDATE Valor = Valor")->execute([$Clave]);
+    $Stmt = $Pdo->prepare('SELECT Valor FROM ConfiguracionSistema WHERE Clave = ? FOR UPDATE');
+    $Stmt->execute([$Clave]);
+    $Guardado = max(0, (int)$Stmt->fetchColumn());
+    return [
+        'Base' => $Base, 'Anio' => (int)$Anio, 'Clave' => $Clave,
+        'Consecutivo' => $Guardado ?: SgceMatriculaMaximoRegistrado($Pdo, $Base),
+        'Guardado' => $Guardado,
+    ];
+}
+
+function SgceMatriculaMaximoRegistrado(PDO $Pdo, string $Base): int {
+    $InicioNumero = strlen($Base) + 1;
+    $Stmt = $Pdo->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING(Matricula, ?) AS UNSIGNED)), 0)
+        FROM Alumnos WHERE Matricula LIKE ? AND SUBSTRING(Matricula, ?) REGEXP '^[0-9]{6,18}$'");
+    $Stmt->execute([$InicioNumero, $Base . '%', $InicioNumero]);
+    return (int)$Stmt->fetchColumn();
+}
+
+function SgceMatriculaActualizar(
+    PDO $Pdo,
+    PDOStatement $Actualizar,
+    PDOStatement $Leer,
+    int $AlumnoId,
+    array &$Secuencia
+): string {
+    for ($Intento = 0; $Intento < 5; $Intento++) {
+        if ($Secuencia['Consecutivo'] >= min(PHP_INT_MAX, 999999999999999999)) {
+            throw new RuntimeException('Se agotó el consecutivo de matrícula para este prefijo y año.');
+        }
+        $Siguiente = $Secuencia['Consecutivo'] + 1;
+        $Matricula = $Secuencia['Base'] . str_pad((string)$Siguiente, 6, '0', STR_PAD_LEFT);
+        try {
+            $Actualizar->execute([$Matricula, $Secuencia['Anio'], $AlumnoId]);
+            if ($Actualizar->rowCount() === 1) {
+                $Secuencia['Consecutivo'] = $Siguiente;
+                return $Matricula;
+            }
+            $Leer->execute([$AlumnoId]);
+            $Actual = trim((string)$Leer->fetchColumn());
+            $Leer->closeCursor();
+            if ($Actual !== '') { return $Actual; }
+            throw new RuntimeException('No se pudo guardar la matrícula del alumno.');
+        } catch (PDOException $Error) {
+            if ((int)($Error->errorInfo[1] ?? 0) !== 1062) { throw $Error; }
+            $Secuencia['Consecutivo'] = max($Siguiente, SgceMatriculaMaximoRegistrado($Pdo, $Secuencia['Base']));
+        }
+    }
+    throw new RuntimeException('No se pudo reservar una matrícula única para el alumno.');
+}
+
+function SgceMatriculaGuardarSecuencia(PDO $Pdo, array $Secuencia): void {
+    if ($Secuencia['Consecutivo'] === $Secuencia['Guardado']) { return; }
+    $Pdo->prepare('UPDATE ConfiguracionSistema SET Valor = ? WHERE Clave = ?')
+        ->execute([(string)$Secuencia['Consecutivo'], $Secuencia['Clave']]);
+}
+
+function SgceAsignarMatriculaSiAplica(PDO $Pdo, int $AlumnoId, ?array $Secuencia): ?string {
+    if ($Secuencia === null) { return null; }
+    $Leer = $Pdo->prepare('SELECT Matricula FROM Alumnos WHERE Id = ? FOR UPDATE');
+    $Leer->execute([$AlumnoId]);
+    $Actual = trim((string)$Leer->fetchColumn());
+    $Leer->closeCursor();
+    if ($Actual !== '') { return $Actual; }
+
+    $Actualizar = $Pdo->prepare("UPDATE Alumnos SET Matricula = ?, AnioIngreso = COALESCE(AnioIngreso, ?)
+        WHERE Id = ? AND (Matricula IS NULL OR Matricula = '')");
+    $Matricula = SgceMatriculaActualizar($Pdo, $Actualizar, $Leer, $AlumnoId, $Secuencia);
+    SgceMatriculaGuardarSecuencia($Pdo, $Secuencia);
+    return $Matricula;
 }
 
 function SgceNivelEducativoOpciones(): array {

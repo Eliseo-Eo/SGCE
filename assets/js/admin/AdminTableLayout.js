@@ -6,8 +6,7 @@
         TableGrupos:{Height:452},
         TableAlumnos:{Height:452},
         TableAsig:{Height:452},
-        TableBitacora:{Height:452},
-        TableExpedientes:{Height:452}
+        TableBitacora:{Height:452}
     };
     var Props=['min-height','max-height','overflow-x','overflow-y','border-radius'];
     var ResizeTimer=null;

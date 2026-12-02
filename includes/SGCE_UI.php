@@ -127,13 +127,13 @@ function SgceCursorHistorialVentana(?array $Cursor, int $Pagina, int $Total, int
     return [$Cursor, $PorPagina];
 }
 
-function SgceCursorHistorialEnlaces(array $Filas, string $Nombre, string $Contexto, int $Pagina, int $Ultima, bool $Asistencia = false): array {
+function SgceCursorHistorialEnlaces(array $Filas, string $Nombre, string $Contexto, int $Pagina, int $Ultima, bool $Asistencia = false, string $CampoFecha = 'FechaIncidente'): array {
     if (!$Filas) { return []; }
     $Enlaces = [];
     foreach ([$Pagina - 1 => 'a', $Pagina + 1 => 's'] as $Destino => $Sentido) {
         if ($Destino <= 1 || $Destino > $Ultima) { continue; }
         $Fila = $Sentido === 'a' ? $Filas[0] : $Filas[count($Filas) - 1];
-        $Partes = [$Contexto, $Destino, $Sentido, $Fila[$Asistencia ? 'FechaDia' : 'FechaIncidente'], $Fila['Id']];
+        $Partes = [$Contexto, $Destino, $Sentido, $Fila[$Asistencia ? 'FechaDia' : $CampoFecha], $Fila['Id']];
         if ($Asistencia) { $Partes[] = $Fila['AsignacionId']; }
         $Enlaces[$Destino] = [$Nombre => implode('|', $Partes)];
     }

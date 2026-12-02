@@ -100,12 +100,31 @@ function SgcePublicoHoneypotActivado(): bool {
 }
 
 function SgcePublicoRateDisponible(PDO $Pdo, string $Contexto, string $RateKey): bool {
-    return RateLimitDisponible($Pdo, $Contexto, $RateKey) && RateLimitDisponible($Pdo, $Contexto . '_ip', '');
+    try {
+        $ContextoIp = $Contexto . '_ip';
+        if (!RateLimitDisponible($Pdo, $ContextoIp, '', true)
+            || !RateLimitDisponible($Pdo, $Contexto, $RateKey, true)) {
+            return false;
+        }
+        RateLimitComprobarEscritura($Pdo, $ContextoIp);
+        return true;
+    } catch (Throwable $E) {
+        SgcePublicoRateNoDisponible($Contexto, $E);
+    }
 }
 
 function SgcePublicoRegistrarFallo(PDO $Pdo, string $Contexto, string $RateKey, int $MaxIntentosExactos = 8, int $MaxIntentosIp = 24, int $VentanaMinutos = 15): void {
-    RateLimitRegistrarFallo($Pdo, $Contexto, $RateKey, $MaxIntentosExactos, $VentanaMinutos);
-    RateLimitRegistrarFallo($Pdo, $Contexto . '_ip', '', $MaxIntentosIp, $VentanaMinutos);
+    try {
+        RateLimitRegistrarFallo($Pdo, $Contexto . '_ip', '', $MaxIntentosIp, $VentanaMinutos, true);
+        RateLimitRegistrarFallo($Pdo, $Contexto, $RateKey, $MaxIntentosExactos, $VentanaMinutos, true);
+    } catch (Throwable $E) {
+        SgcePublicoRateNoDisponible($Contexto, $E);
+    }
+}
+
+function SgcePublicoRateNoDisponible(string $Contexto, Throwable $Error): never {
+    SgceRegistrarErrorTecnico('CONTROL_INTENTOS_CONSULTA_PUBLICA', $Error, ['Contexto' => $Contexto]);
+    SgceSalirConError('La consulta no está disponible por el momento. Intenta más tarde.', 503);
 }
 
 function SgcePublicoLimpiarFalloExacto(PDO $Pdo, string $Contexto, string $RateKey): void {

@@ -61,19 +61,34 @@ function SgceMigracionJson(array $Datos): string {
     return $Json !== false ? $Json : '{}';
 }
 
+function SgceMigracionNombreLock(PDO $Pdo): string {
+    $Base = $Pdo->query('SELECT DATABASE()')->fetchColumn();
+    if (!is_string($Base) || $Base === '') {
+        throw new RuntimeException('No se pudo identificar la base de datos para bloquear la migración.');
+    }
+    return 'sgce:migracion:ciclo:' . substr(hash('sha256', strtolower($Base)), 0, 40);
+}
+
 function SgceMigracionObtenerLock(PDO $Pdo, int $Timeout = 30): bool {
     try {
-        $Stmt = $Pdo->prepare("SELECT GET_LOCK('SGCE_MIGRACION_CICLO', ?)");
-        $Stmt->execute([max(1, min(120, $Timeout))]);
-        return (int)$Stmt->fetchColumn() === 1;
+        $Stmt = $Pdo->prepare('SELECT GET_LOCK(?, ?)');
+        $Stmt->execute([SgceMigracionNombreLock($Pdo), max(1, min(120, $Timeout))]);
+        $Resultado = $Stmt->fetchColumn();
+        if ((string)$Resultado === '1') { return true; }
+        if ((string)$Resultado === '0') { return false; }
+        throw new RuntimeException('El motor no devolvió un estado de bloqueo válido.');
     } catch (Throwable $E) {
-        // Si el motor no soporta GET_LOCK en un entorno de prueba, no bloquea la ejecución.
-        return true;
+        throw new RuntimeException('No se pudo reservar el bloqueo de la migración escolar.', 0, $E);
     }
 }
 
 function SgceMigracionLiberarLock(PDO $Pdo): void {
-    try { $Pdo->query("SELECT RELEASE_LOCK('SGCE_MIGRACION_CICLO')"); } catch (Throwable $E) {}
+    try {
+        $Stmt = $Pdo->prepare('SELECT RELEASE_LOCK(?)');
+        $Stmt->execute([SgceMigracionNombreLock($Pdo)]);
+    } catch (Throwable $E) {
+        if (function_exists('SgceRegistrarErrorTecnico')) { SgceRegistrarErrorTecnico('LIBERAR_MIGRACION', $E); }
+    }
 }
 
 function SgceMigracionPeriodosPorCicloOferta(PDO $Pdo, int $CicloId, int $OfertaId): array {
@@ -310,7 +325,7 @@ function SgceMigracionActualizarRegistro(PDO $Pdo, int $RegistroId, string $Esta
     $AsignacionesOmitidas = array_key_exists('AsignacionesOmitidas', $Resumen)
         ? (int)$Resumen['AsignacionesOmitidas']
         : ((int)($Resumen['AsignacionesOmitidasDocente'] ?? 0) + (int)($Resumen['AsignacionesOmitidasMateria'] ?? 0) + (int)($Resumen['AsignacionesOmitidasDuplicado'] ?? 0));
-    $Stmt = $Pdo->prepare("UPDATE MigracionesCiclo SET Estado = ?, FechaFin = CURRENT_TIMESTAMP, HuellaCompletada = CASE WHEN ? = 'COMPLETADA' THEN CONCAT(TipoMigracion, ':', CicloOrigenId, ':', CicloDestinoId, ':', GrupoOrigenId) ELSE NULL END, GruposProcesados = ?, GruposCreados = ?, AlumnosPromovidos = ?, AlumnosEgresados = ?, AlumnosOmitidos = ?, Conflictos = ?, KardexCongelados = ?, AsignacionesCopiadas = ?, AsignacionesOmitidas = ?, ResumenJson = ?, Mensaje = ? WHERE Id = ?");
+    $Stmt = $Pdo->prepare("UPDATE MigracionesCiclo SET Estado = ?, FechaFin = CURRENT_TIMESTAMP, HuellaCompletada = CASE WHEN ? = 'COMPLETADA' THEN CONCAT(TipoMigracion, ':', CicloOrigenId, ':', CicloDestinoId, ':', GrupoOrigenId) ELSE NULL END, GruposProcesados = ?, GruposCreados = ?, AlumnosPromovidos = ?, AlumnosEgresados = ?, AlumnosOmitidos = ?, Conflictos = ?, KardexCongelados = ?, AsignacionesCopiadas = ?, AsignacionesOmitidas = ?, ResumenJson = ?, Mensaje = ? WHERE Id = ? AND Estado = 'EN_PROCESO'");
     $Stmt->execute([
         $Estado,
         $Estado,
@@ -327,6 +342,9 @@ function SgceMigracionActualizarRegistro(PDO $Pdo, int $RegistroId, string $Esta
         $Mensaje,
         $RegistroId,
     ]);
+    if ($Estado === 'COMPLETADA' && $Stmt->rowCount() !== 1) {
+        throw new RuntimeException('No se pudo confirmar el estado final de la migración.');
+    }
 }
 
 function SgceMigracionMateriaGrupoDestinoEquivalente(PDO $Pdo, int $GrupoDestinoId, int $CicloDestinoId, int $MateriaId, string $MateriaNombre): int {
@@ -641,28 +659,48 @@ function SgceMigrarCicloCompleto(PDO $Pdo, int $CicloOrigenId, int $CicloDestino
     return $Resumen;
 }
 
+function SgceMigracionBloquearCiclos(PDO $Pdo, int $OrigenId, int $DestinoId): void {
+    $Stmt = $Pdo->prepare('SELECT Id, Activo FROM CiclosEscolares WHERE Id IN (?, ?) ORDER BY Id FOR UPDATE');
+    $Stmt->execute([$OrigenId, $DestinoId]);
+    $Ciclos = $Stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    if ((string)($Ciclos[$OrigenId] ?? '') !== '0' || (string)($Ciclos[$DestinoId] ?? '') !== '1') {
+        throw new RuntimeException('El estado de los ciclos cambió durante la preparación de la migración.');
+    }
+}
+
+function SgceMigracionRegistrarFallo(PDO $Pdo, int $RegistroId, Throwable $Error): void {
+    if ($RegistroId <= 0) { return; }
+    try {
+        SgceMigracionActualizarRegistro($Pdo, $RegistroId, 'ERROR', ['Conflictos' => 1], $Error->getMessage());
+    } catch (Throwable $FalloRegistro) {
+        if (function_exists('SgceRegistrarErrorTecnico')) { SgceRegistrarErrorTecnico('REGISTRAR_FALLO_MIGRACION', $FalloRegistro); }
+    }
+}
+
 function SgceMigracionEjecutarGrupoBlindado(PDO $Pdo, array $UserSession, int $GrupoOrigenId, int $CicloDestinoId, bool $CopiarAsignaciones, string $Confirmacion): array {
-    $Grupo = SgceGrupoObtenerPorId($Pdo, $GrupoOrigenId);
-    $CicloOrigenId = (int)($Grupo['CicloId'] ?? 0);
-    $Diagnostico = SgceMigracionDiagnosticar($Pdo, $CicloOrigenId, $CicloDestinoId, $GrupoOrigenId, $CopiarAsignaciones);
-    SgceMigracionValidarDiagnostico($Diagnostico);
-    SgceMigracionValidarConfirmacion($Confirmacion, $Diagnostico);
     if (!SgceMigracionObtenerLock($Pdo, 30)) { throw new RuntimeException('Ya hay una migración en proceso. Intenta nuevamente en unos minutos.'); }
     $RegistroId = 0;
     try {
+        $Grupo = SgceGrupoObtenerPorId($Pdo, $GrupoOrigenId);
+        if (!$Grupo) { throw new RuntimeException('No se encontró el grupo origen.'); }
+        $CicloOrigenId = (int)$Grupo['CicloId'];
+        $Diagnostico = SgceMigracionDiagnosticar($Pdo, $CicloOrigenId, $CicloDestinoId, $GrupoOrigenId, $CopiarAsignaciones);
+        SgceMigracionValidarDiagnostico($Diagnostico);
+        SgceMigracionValidarConfirmacion($Confirmacion, $Diagnostico);
         $Respaldo = SgceMigracionCrearRespaldoPrevio($Pdo, 'GRUPO');
         $RegistroId = SgceMigracionRegistrarInicio($Pdo, $UserSession, $Diagnostico, $Confirmacion, $Respaldo);
         $Pdo->beginTransaction();
+        SgceMigracionBloquearCiclos($Pdo, $CicloOrigenId, $CicloDestinoId);
         $R = SgceMigrarGrupoSiguienteCicloInterno($Pdo, $GrupoOrigenId, $CicloDestinoId, $CopiarAsignaciones, false);
-        $Pdo->commit();
         $R['GruposProcesados'] = 1;
         $R['GruposCreados'] = !empty($R['GrupoCreado']) ? 1 : 0;
         $R['AsignacionesOmitidas'] = (int)($R['AsignacionesOmitidasDocente'] ?? 0) + (int)($R['AsignacionesOmitidasMateria'] ?? 0);
         SgceMigracionActualizarRegistro($Pdo, $RegistroId, 'COMPLETADA', $R, 'Migración de grupo completada correctamente.');
+        $Pdo->commit();
         return $R + ['RegistroMigracionId' => $RegistroId, 'RespaldoRuta' => $Respaldo];
     } catch (Throwable $E) {
         if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
-        if ($RegistroId > 0) { SgceMigracionActualizarRegistro($Pdo, $RegistroId, 'ERROR', ['Conflictos' => 1], $E->getMessage()); }
+        SgceMigracionRegistrarFallo($Pdo, $RegistroId, $E);
         throw $E;
     } finally {
         SgceMigracionLiberarLock($Pdo);
@@ -670,22 +708,23 @@ function SgceMigracionEjecutarGrupoBlindado(PDO $Pdo, array $UserSession, int $G
 }
 
 function SgceMigracionEjecutarCicloBlindado(PDO $Pdo, array $UserSession, int $CicloOrigenId, int $CicloDestinoId, bool $CopiarAsignaciones, string $Confirmacion): array {
-    $Diagnostico = SgceMigracionDiagnosticar($Pdo, $CicloOrigenId, $CicloDestinoId, 0, $CopiarAsignaciones);
-    SgceMigracionValidarDiagnostico($Diagnostico);
-    SgceMigracionValidarConfirmacion($Confirmacion, $Diagnostico);
     if (!SgceMigracionObtenerLock($Pdo, 30)) { throw new RuntimeException('Ya hay una migración en proceso. Intenta nuevamente en unos minutos.'); }
     $RegistroId = 0;
     try {
+        $Diagnostico = SgceMigracionDiagnosticar($Pdo, $CicloOrigenId, $CicloDestinoId, 0, $CopiarAsignaciones);
+        SgceMigracionValidarDiagnostico($Diagnostico);
+        SgceMigracionValidarConfirmacion($Confirmacion, $Diagnostico);
         $Respaldo = SgceMigracionCrearRespaldoPrevio($Pdo, 'CICLO');
         $RegistroId = SgceMigracionRegistrarInicio($Pdo, $UserSession, $Diagnostico, $Confirmacion, $Respaldo);
         $Pdo->beginTransaction();
+        SgceMigracionBloquearCiclos($Pdo, $CicloOrigenId, $CicloDestinoId);
         $R = SgceMigrarCicloCompleto($Pdo, $CicloOrigenId, $CicloDestinoId, $CopiarAsignaciones);
-        $Pdo->commit();
         SgceMigracionActualizarRegistro($Pdo, $RegistroId, 'COMPLETADA', $R, 'Migración de ciclo completada correctamente.');
+        $Pdo->commit();
         return $R + ['RegistroMigracionId' => $RegistroId, 'RespaldoRuta' => $Respaldo];
     } catch (Throwable $E) {
         if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
-        if ($RegistroId > 0) { SgceMigracionActualizarRegistro($Pdo, $RegistroId, 'ERROR', ['Conflictos' => 1], $E->getMessage()); }
+        SgceMigracionRegistrarFallo($Pdo, $RegistroId, $E);
         throw $E;
     } finally {
         SgceMigracionLiberarLock($Pdo);

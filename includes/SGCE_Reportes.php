@@ -1,6 +1,7 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 require_once __DIR__ . '/SGCE_Pdf.php';
+require_once __DIR__ . '/SGCE_Progreso.php';
 
 function SgceReporteFormato($Valor): string {
     $V = strtolower(trim((string)$Valor));
@@ -131,11 +132,12 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
         RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', $EntidadBitacora, null, $Detalle);
     }
 
+    $Progreso = SgceRutaEstadoOperacion() !== null ? 'SgcePublicarProgreso' : null;
     if ($Formato === 'Excel') {
         require_once __DIR__ . '/SGCE_Xlsx.php';
         $CfgReporte = SgceObtenerConfiguracion($Pdo);
         $ColorReporte = (string)($CfgReporte['ColorInstitucional'] ?? '#97051E');
-        SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte);
+        SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte, $Total, $Progreso);
     }
     if ($Formato === 'Imprimir') {
         SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, $Orientacion, $ColumnasFijas, $Total);
@@ -147,7 +149,7 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
     $Anchos = [];
     foreach ($Columnas as $C) { $Anchos[] = (float)($C['pdf_width'] ?? 0); }
     if (array_sum($Anchos) <= 0) { $Anchos = []; }
-    SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Headers, $Rows, $Archivo, $Orientacion, $Anchos, $ColumnasFijas);
+    SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Headers, $Rows, $Archivo, $Orientacion, $Anchos, $ColumnasFijas, Total: $Total, Progreso: $Progreso);
 }
 
 function SgceReportePosicional(PDO $Pdo, array $Usuario, string $Formato, string $Titulo, string $Subtitulo,

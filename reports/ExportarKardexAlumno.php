@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { http_response_code(403); exit('Acceso denegado.'); }
 if (!SgcePuedeAdministrarReportes($UserSession)) { http_response_code(403); exit('No tienes permiso.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $AlumnoId = (int)($_GET['AlumnoId'] ?? 0);
 $CicloId = (int)($_GET['CicloId'] ?? 0);

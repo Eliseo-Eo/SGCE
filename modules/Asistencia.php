@@ -4,6 +4,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 require_once dirname(__DIR__) . '/config/Conexion.php';
 require_once dirname(__DIR__) . '/services/ConductaService.php';
 require_once dirname(__DIR__) . '/services/AsistenciaService.php';
+require_once dirname(__DIR__) . '/includes/SGCE_CapturaExcel.php';
 
 if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
@@ -50,39 +51,114 @@ if (!empty($InfoClase['FechaInicio']) && !empty($InfoClase['FechaFin']) && ($Fec
 
 if (SgceTieneRol($UserSession, ['maestro']) && (int)$UserSession['Id'] !== (int)$InfoClase['MaestroId']) { SgceSalirConError('Acceso denegado.', 403); }
 
-$Alumnos = SgceAsistenciaObtenerAlumnos($Pdo, (int)$InfoClase['GrupoId'], $CicloClaseId);
-$YaSeRegistro = SgceAsistenciaExisteFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
+$GrupoExcel = (int)$InfoClase['GrupoId'];
+$ContextoExcel = [(int)$UserSession['Id'], $AsignacionId, $CicloClaseId, $GrupoExcel, (int)$InfoClase['MaestroId'], $FechaConsulta];
+$ErrorPase = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
     RequerirCsrfPost();
-    $UrlError = 'Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'Error' => 1]);
-    if (!isset($_POST['estado']) || !is_array($_POST['estado'])) { header('Location: ' . $UrlError); exit; }
     $ConductaPost = $_POST['conducta'] ?? [];
-    if (!is_array($ConductaPost)) { $ConductaPost = []; }
-    if (SgceConductaPaseListaMotivoFaltante($Alumnos, $ConductaPost)) {
-        header('Location: Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'ErrorConducta' => 1]));
-        exit;
-    }
     try {
+        if (!is_array($_POST['estado'] ?? null) || !is_array($ConductaPost) || ($_POST['FinCaptura'] ?? '') !== '1') {
+            throw new InvalidArgumentException('La captura llegó incompleta. Recarga la página antes de volver a guardar.');
+        }
+        $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
         $Pdo->beginTransaction();
+        SgceCapturaBloquearAsignacion($Pdo, $InfoClase, $FechaConsulta);
+        $Alumnos = SgceAsistenciaObtenerAlumnos($Pdo, $GrupoExcel, $CicloClaseId);
+        $EstadosRegistrados = SgceAsistenciaEstadosRegistrados($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
+        $ConductaPaseLista = SgceConductaPaseListaPorFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
+        $Padron = SgceCapturaExcelPadron($Alumnos, $EstadosRegistrados, false);
+        SgceCapturaExigirHuellaWeb($_POST['HuellaCaptura'] ?? null, $ContextoExcel, $Padron, $ConductaPaseLista);
+        if (SgceConductaPaseListaMotivoFaltante($Alumnos, $ConductaPost)) {
+            throw new InvalidArgumentException('Para registrar conducta debes capturar el motivo corto del reporte.');
+        }
+        $YaSeRegistro = $EstadosRegistrados !== [];
         SgceAsistenciaGuardarPase($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta, $Alumnos, $_POST['estado']);
-        SgceConductaGuardarDesdePaseLista($Pdo, $CicloClaseId, $InfoClase, $FechaConsulta, $Alumnos, $ConductaPost, $UserSession);
+        if ($ConductaPost) {
+            SgceConductaGuardarDesdePaseLista($Pdo, $CicloClaseId, $InfoClase, $FechaConsulta, $Alumnos, $ConductaPost, $UserSession);
+        }
         $Pdo->commit();
         RegistrarBitacora($Pdo, $UserSession, $YaSeRegistro ? 'EDITAR_ASISTENCIA' : 'REGISTRAR_ASISTENCIA', 'Asistencias', $AsignacionId, ($YaSeRegistro ? 'PASE DE LISTA ACTUALIZADO: ' : 'PASE DE LISTA REGISTRADO: ') . $FechaConsulta);
         header('Location: Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'Success' => 1, 'Tipo' => $YaSeRegistro ? 'actualizada' : 'registrada']));
         exit;
     } catch (Throwable $E) {
         if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
-        header('Location: ' . $UrlError);
-        exit;
+        if ($E instanceof RuntimeException && !($E instanceof PDOException) || $E instanceof InvalidArgumentException) {
+            $ErrorPase = $E->getMessage();
+        } else {
+            SgceRegistrarErrorTecnico('GUARDAR_ASISTENCIA', $E);
+            $ErrorPase = 'No se pudo guardar el pase de lista. Revisa los datos e intenta de nuevo.';
+        }
+        http_response_code(409);
     }
 }
 
+$Alumnos = SgceAsistenciaObtenerAlumnos($Pdo, $GrupoExcel, $CicloClaseId);
 $ConductaPaseLista = SgceConductaPaseListaPorFecha($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
 $EstadosRegistrados = SgceAsistenciaEstadosRegistrados($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
-$ResumenAsistencia = SgceAsistenciaResumenAlumnos($Alumnos, $EstadosRegistrados);
+$YaSeRegistro = $EstadosRegistrados !== [];
+$HuellaCaptura = SgceCapturaHuellaWeb($ContextoExcel, SgceCapturaExcelPadron($Alumnos, $EstadosRegistrados, false), $ConductaPaseLista);
+$EstadosBorrador = [];
+$ReportesBorrador = [];
+if ($ErrorPase !== '') {
+    $IdsModificados = $_POST['CambiosAsistencia'] ?? '';
+    $IdsModificados = is_string($IdsModificados) ? json_decode($IdsModificados, true, 4) : null;
+    $IdsModificados = is_array($IdsModificados) ? array_filter($IdsModificados, 'is_int') : [];
+    $IdsModificados = array_fill_keys($IdsModificados, true);
+    foreach ($Alumnos as $Alumno) {
+        $AlumnoId = (int)$Alumno['Id'];
+        $Estado = $_POST['estado'][$AlumnoId] ?? null;
+        if (isset($IdsModificados[$AlumnoId]) && in_array($Estado, SgceAsistenciaEstadosPermitidos(), true)) {
+            $EstadosBorrador[$AlumnoId] = $Estado;
+        }
+        $Reporte = $ConductaPost[$AlumnoId] ?? null;
+        if (!is_array($Reporte) || !in_array($Reporte['registrar'] ?? null, ['0', '1'], true)) { continue; }
+
+        $Reporte = array_filter($Reporte, 'is_string');
+        $Actual = $ConductaPaseLista[$AlumnoId] ?? null;
+        $HuellaAnterior = $Reporte['huella'] ?? '';
+        $EsEditable = in_array($Actual['Estado'] ?? 'PENDIENTE', ['PENDIENTE', 'CANCELADO'], true);
+        $HuellaCoincide = is_string($HuellaAnterior) && hash_equals(hash('sha256', serialize($Actual)), $HuellaAnterior);
+        $ReportesBorrador[$AlumnoId] = [
+            'Aplicable' => $EsEditable && $HuellaCoincide,
+            'Registrar' => $Reporte['registrar'],
+            'Tipo' => SgceConductaTipoSeguroDefault($Reporte['tipo'] ?? ''),
+            'Severidad' => SgceConductaSeveridadSeguroDefault($Reporte['severidad'] ?? ''),
+            'Categoria' => SgceConductaLimpiarTexto($Reporte['categoria'] ?? '', 80),
+            'MotivoCorto' => SgceConductaLimpiarTexto($Reporte['motivo'] ?? '', 180),
+            'Detalle' => SgceConductaLimpiarTexto($Reporte['detalle'] ?? '', 1200),
+            'AccionTomada' => SgceConductaLimpiarTexto($Reporte['accion'] ?? '', 800),
+            'VisiblePadre' => ($Reporte['visible_padre'] ?? '') === '1',
+        ];
+    }
+}
+
+$EsCalificarExcel = false;
+$PermitidaExcel = true;
+$UrlExcel = 'Asistencia.php?' . http_build_query(['id'=>$AsignacionId, 'Fecha'=>$FechaConsulta]);
+$CapturaExcel = SgceCapturaExcelProcesar($Pdo, $UserSession, $InfoClase, $FechaConsulta,
+    implode(' · ', [$InfoClase['Grado'], $InfoClase['Grupo'], $InfoClase['Turno'], $InfoClase['MateriaNombre'], $FechaConsulta]),
+    $UrlExcel, $PermitidaExcel,
+    static fn() => SgceCapturaExcelPadron(SgceAsistenciaObtenerAlumnos($Pdo, $GrupoExcel, $CicloClaseId),
+        SgceAsistenciaEstadosRegistrados($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta), false),
+    static function (array $Cambios) use ($Pdo, $GrupoExcel, $CicloClaseId, $AsignacionId, $FechaConsulta): void {
+        $Filas = array_filter(SgceAsistenciaObtenerAlumnos($Pdo, $GrupoExcel, $CicloClaseId),
+            static fn(array $Alumno): bool => isset($Cambios[(int)$Alumno['Id']]));
+        SgceAsistenciaGuardarPase($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta, $Filas, $Cambios);
+    });
+
+$ResumenAsistencia = SgceAsistenciaResumenAlumnos($Alumnos, $EstadosBorrador + $EstadosRegistrados);
 $Mensaje = '';
-if (isset($_GET['Success'])) { $Mensaje = SgceComponenteAlerta(SgceAsistenciaMensajeResultado(strtolower(trim((string)($_GET['Tipo'] ?? '')))), 'success', 'fa-circle-check'); }
+if ($ErrorPase === '' && isset($_GET['Success'])) { $Mensaje = SgceComponenteAlerta(SgceAsistenciaMensajeResultado(strtolower(trim((string)($_GET['Tipo'] ?? '')))), 'success', 'fa-circle-check'); }
 if (isset($_GET['ErrorConducta'])) { $Mensaje = SgceComponenteAlerta('Para registrar conducta debes capturar el motivo corto del reporte. Si no hubo incidencia, deja desmarcada la casilla.', 'danger', 'fa-circle-xmark'); }
-if (isset($_GET['Error'])) { $Mensaje = SgceComponenteAlerta('Error al guardar la asistencia. Recarga la página e intenta nuevamente.', 'danger', 'fa-circle-xmark'); }
+if ($ErrorPase !== '') {
+    $Mensaje = SgceComponenteAlerta($ErrorPase, 'danger', 'fa-circle-xmark');
+    if ($EstadosBorrador || $ReportesBorrador) {
+        $Mensaje .= SgceComponenteAlerta('Se recuperaron los cambios para revisión. Compara con los datos guardados antes de volver a enviar el pase.', 'info', 'fa-circle-info');
+    }
+} elseif (isset($_GET['Error'])) {
+    $Mensaje = SgceComponenteAlerta((string)($_SESSION['MensajeAsistencia'] ?? 'Error al guardar la asistencia. Recarga la página e intenta nuevamente.'), 'danger', 'fa-circle-xmark');
+    unset($_SESSION['MensajeAsistencia']);
+}
 
 require dirname(__DIR__) . '/views/asistencia/PaseLista.php';

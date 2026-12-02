@@ -37,7 +37,28 @@ function SgceActividadIniciarSesion(PDO $Pdo, int $UsuarioId, string $TokenHash,
     if ($Clave === '') { return; }
     $TransaccionPropia = !$Pdo->inTransaction();
     try {
-        if ($TransaccionPropia) { $Pdo->beginTransaction(); }
+        if ($TransaccionPropia) {
+            // Evita bloquear el hueco donde se inserta el primer acceso de otros usuarios.
+            $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+            $Pdo->beginTransaction();
+        }
+
+        // Serializa el registro de un mismo usuario y descarta un acceso ya sustituido.
+        $Sesion = $Pdo->prepare('SELECT SessionToken FROM Usuarios WHERE Id=? AND Activo=1 AND SessionTokenExpira>=NOW() FOR UPDATE');
+        $Sesion->execute([$UsuarioId]);
+        $TokenVigente = $Sesion->fetchColumn();
+        if (!is_string($TokenVigente) || !hash_equals($TokenVigente, $TokenHash)) {
+            if ($TransaccionPropia) { $Pdo->rollBack(); }
+            return;
+        }
+
+        $Registrada = $Pdo->prepare('SELECT 1 FROM UsuariosSesionesActividad WHERE ClaveSesion=? AND UsuarioId=?');
+        $Registrada->execute([$Clave, $UsuarioId]);
+        if ($Registrada->fetchColumn()) {
+            if ($TransaccionPropia) { $Pdo->commit(); }
+            return;
+        }
+
         $Cerrar = $Pdo->prepare("UPDATE UsuariosSesionesActividad SET Estado='REEMPLAZADA', Fin=COALESCE(Fin,NOW()) WHERE UsuarioId=? AND Estado='ACTIVA'");
         $Cerrar->execute([$UsuarioId]);
         $Stmt = $Pdo->prepare("INSERT INTO UsuariosSesionesActividad (UsuarioId,ClaveSesion,Inicio,UltimaActividad,Estado,UltimaRuta,IpHash,UserAgentHash) VALUES (?,?,NOW(),NOW(),'ACTIVA',?,?,?) ON DUPLICATE KEY UPDATE UsuarioId=VALUES(UsuarioId), Inicio=NOW(), UltimaActividad=NOW(), Fin=NULL, Estado='ACTIVA', UltimaRuta=VALUES(UltimaRuta), IpHash=VALUES(IpHash), UserAgentHash=VALUES(UserAgentHash)");
@@ -56,7 +77,7 @@ function SgceActividadIniciarSesion(PDO $Pdo, int $UsuarioId, string $TokenHash,
 }
 
 function SgceActividadTocar(PDO $Pdo, int $UsuarioId, string $TokenHash, ?string $Ruta = null): void {
-    if ($UsuarioId <= 0 || !SgceActividadEsquemaDisponible($Pdo)) { return; }
+    if (defined('SGCE_PRUEBA_SOLO_LECTURA') || $UsuarioId <= 0 || !SgceActividadEsquemaDisponible($Pdo)) { return; }
     $Clave = SgceActividadClaveSesion($TokenHash);
     if ($Clave === '') { return; }
     try {

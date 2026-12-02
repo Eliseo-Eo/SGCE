@@ -204,8 +204,8 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <?php echo CampoCsrf(); ?>
                     <?php echo SgcePublicoCampoHoneypot(); ?>
                     <div class="mb-3">
-                        <label>Nombre completo del alumno</label>
-                        <input type="text" name="NombreAlumno" class="form-control SoloLetrasMayus" placeholder="NOMBRE COMPLETO" value="<?= HCP($NombreAlumno) ?>" required>
+                        <label for="SgceConsultaAsistenciaNombreAlumno">Nombre completo del alumno</label>
+                        <input type="text" id="SgceConsultaAsistenciaNombreAlumno" name="NombreAlumno" class="form-control SoloLetrasMayus" placeholder="NOMBRE COMPLETO" value="<?= HCP($NombreAlumno) ?>" required>
                     </div>
 
                     <?php if($UsaProgramasPublico): ?>
@@ -251,12 +251,12 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
 
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
-                            <label>Desde</label>
-                            <input type="date" name="FechaInicio" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaInicio) ?>" required>
+                            <label for="SgceConsultaAsistenciaFechaInicio">Desde</label>
+                            <input type="date" id="SgceConsultaAsistenciaFechaInicio" name="FechaInicio" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaInicio) ?>" required>
                         </div>
                         <div class="col-md-6">
-                            <label>Hasta</label>
-                            <input type="date" name="FechaFin" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaFin) ?>" required>
+                            <label for="SgceConsultaAsistenciaFechaFin">Hasta</label>
+                            <input type="date" id="SgceConsultaAsistenciaFechaFin" name="FechaFin" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaFin) ?>" required>
                         </div>
                     </div>
 

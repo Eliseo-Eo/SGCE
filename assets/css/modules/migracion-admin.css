@@ -177,6 +177,10 @@ html body.SgceMigrationPage .SgceMigrationOption h3 {
     color: var(--migracion-tinta) !important;
 }
 
+html body.SgceMigrationPage .SgceMigrationOption > .SgceMigrationOptionDescription {
+    color: #475569 !important;
+}
+
 html body.SgceMigrationPage .SgceMigrationMetrics small {
     display: flex;
     align-items: center;

@@ -82,7 +82,35 @@ function SgceAvisoAcademicoIntentar(callable $Operacion): void {
     catch (Throwable $Error) { SgceRegistrarErrorTecnico('AVISO_ACADEMICO', $Error); }
 }
 
+function SgceAvisosAcademicosLlaveRestauracion(PDO $Pdo): string {
+    return 'sgce:avisos:restore:' . substr(hash('sha256', (string)$Pdo->query('SELECT DATABASE()')->fetchColumn()), 0, 40);
+}
+
+function SgceAvisosAcademicosTomarBloqueo(PDO $Pdo, string $Llave, int $Espera = 0): bool {
+    $Stmt = $Pdo->prepare('SELECT GET_LOCK(?, ?)');
+    $Stmt->execute([$Llave, $Espera]);
+    return (string)$Stmt->fetchColumn() === '1';
+}
+
+function SgceAvisosAcademicosSoltarBloqueo(PDO $Pdo, string $Llave): void {
+    $Stmt = $Pdo->prepare('SELECT RELEASE_LOCK(?)');
+    $Stmt->execute([$Llave]);
+}
+
 function SgceAvisosAcademicosProcesar(PDO $Pdo, ?string $Evento = null): array {
+    $Llave = SgceAvisosAcademicosLlaveRestauracion($Pdo);
+    if (!SgceAvisosAcademicosTomarBloqueo($Pdo, $Llave)) {
+        return ['Enviados' => 0, 'Fallidos' => 0, 'Omitidos' => 0];
+    }
+
+    try {
+        return SgceAvisosAcademicosProcesarCola($Pdo, $Evento);
+    } finally {
+        SgceAvisosAcademicosSoltarBloqueo($Pdo, $Llave);
+    }
+}
+
+function SgceAvisosAcademicosProcesarCola(PDO $Pdo, ?string $Evento): array {
     $Resumen = ['Enviados' => 0, 'Fallidos' => 0, 'Omitidos' => 0];
     $Destinos = array_keys(array_filter(SgceAvisosAcademicosPreferencias(SgceObtenerConfiguracion($Pdo, true))));
     if (!$Destinos || !SgceDbTablaExiste($Pdo, 'AvisosAcademicosCorreo')) { return $Resumen; }

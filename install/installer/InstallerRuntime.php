@@ -8,11 +8,7 @@ function InstalarScriptTag(string $Ruta): string {
 
 function InstalarFooterAssets(): string {
     return implode("\n", [
-        InstalarScriptTag('assets/vendor/bootstrap/5.3.3/js/bootstrap.bundle.min.js'),
         InstalarScriptTag('assets/js/shared/theme.js'),
-        InstalarScriptTag('assets/js/shared/notifications.js'),
-        InstalarScriptTag('assets/js/shared/bootstrap-modals.js'),
-        InstalarScriptTag('assets/js/shared/confirm-modal.js'),
         InstalarScriptTag('assets/js/Instalar.js'),
     ]);
 }
@@ -90,36 +86,23 @@ function InstalarVerificarEscritura($RutaArchivo) {
     return true;
 }
 
-function InstalarEscribirArchivoSeguro($RutaArchivo, $Contenido) {
-    InstalarVerificarEscritura($RutaArchivo);
-    $Dir = dirname($RutaArchivo);
-    $Tmp = $Dir . '/.' . basename($RutaArchivo) . '.tmp.' . bin2hex(random_bytes(4));
-    $Bytes = file_put_contents($Tmp, $Contenido, LOCK_EX);
-    if ($Bytes === false) {
-        $Error = error_get_last();
-        throw new Exception('No se pudo escribir archivo temporal de configuración. Ruta: ' . $Tmp . ' | Usuario PHP: ' . InstalarUsuarioPhp() . ' | Detalle: ' . (($Error['message'] ?? 'sin detalle')));
-    }
-    @chmod($Tmp, 0640);
-    if (!rename($Tmp, $RutaArchivo)) {
-        $Error = error_get_last();
-        @unlink($Tmp);
-        throw new Exception('No se pudo guardar config/database.local.php. Ruta destino: ' . $RutaArchivo . ' | Permisos config: ' . InstalarFormatoPermisos($Dir) . ' | Usuario PHP: ' . InstalarUsuarioPhp() . ' | Detalle: ' . (($Error['message'] ?? 'sin detalle')));
-    }
-    @chmod($RutaArchivo, 0640);
-    return true;
+function InstalarRutaRespaldo($Valor): string {
+    $Ruta = trim((string)$Valor);
+    return $Ruta !== '' ? $Ruta : InstalarRutaRaizAplicacion() . '/storage/backups';
 }
 
-function InstalarEliminarDirectorio($Dir, &$Detalles) {
-    if (!is_dir($Dir)) { return true; }
-    $Ok = true;
-    foreach (scandir($Dir) ?: [] as $Item) {
-        if ($Item === '.' || $Item === '..') { continue; }
-        $Path = $Dir . DIRECTORY_SEPARATOR . $Item;
-        if (is_dir($Path)) { $Ok = InstalarEliminarDirectorio($Path, $Detalles) && $Ok; }
-        elseif (!@unlink($Path)) { $Detalles[] = 'No se pudo eliminar: ' . $Path; $Ok = false; }
+function InstalarEscribirArchivoSeguro($RutaArchivo, $Contenido): void {
+    InstalarVerificarEscritura($RutaArchivo);
+    $Temporal = tempnam(dirname($RutaArchivo), '.sgce-');
+    if ($Temporal === false) { throw new RuntimeException('No se pudo crear el archivo temporal de configuración.'); }
+    try {
+        if (!chmod($Temporal, 0600) || file_put_contents($Temporal, $Contenido, LOCK_EX) !== strlen($Contenido)
+            || !link($Temporal, $RutaArchivo)) {
+            throw new RuntimeException('No se pudo guardar de forma segura ' . basename($RutaArchivo) . '.');
+        }
+    } finally {
+        if (is_file($Temporal)) { @unlink($Temporal); }
     }
-    if (!@rmdir($Dir)) { $Detalles[] = 'No se pudo eliminar carpeta: ' . $Dir; $Ok = false; }
-    return $Ok;
 }
 
 function InstalarGuardarConfiguracion($PdoDb, $Datos) {
@@ -145,16 +128,20 @@ function InstalarAsegurarCarpetaProtegida($Dir) {
     if ($Dir === '') { return false; }
     if (!is_dir($Dir)) { @mkdir($Dir, 0755, true); }
     if (!is_dir($Dir)) { return false; }
-    @file_put_contents(rtrim($Dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.htaccess', InstalarContenidoHtaccessDenegacion(), LOCK_EX);
+    $Htaccess = rtrim($Dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.htaccess';
+    if (!is_file($Htaccess) && @file_put_contents($Htaccess, InstalarContenidoHtaccessDenegacion(), LOCK_EX) === false) {
+        return false;
+    }
     $Index = rtrim($Dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'index.html';
-    if (!is_file($Index)) { @file_put_contents($Index, "<!doctype html><meta charset=\"utf-8\"><title>SGCE</title>\n", LOCK_EX); }
-    return true;
+    return is_file($Index) || @file_put_contents($Index, "<!doctype html><meta charset=\"utf-8\"><title>SGCE</title>\n", LOCK_EX) !== false;
 }
 
 function InstalarAsegurarProteccionesIniciales($BackupDir) {
     $RootDir = InstalarRutaRaizAplicacion();
     foreach ([$RootDir . '/storage', $RootDir . '/storage/logs', $RootDir . '/storage/planeaciones', $RootDir . '/storage/tmp_uploads', $RootDir . '/storage/tmp_uploads/import_reports', $RootDir . '/storage/tmp_uploads/import_assignments', $BackupDir, $RootDir . '/config', $RootDir . '/includes', $RootDir . '/modules', $RootDir . '/reports', $RootDir . '/repositories', $RootDir . '/services', $RootDir . '/views', $RootDir . '/app', $RootDir . '/src', $RootDir . '/install', $RootDir . '/tools', $RootDir . '/public', $RootDir . '/cron'] as $Dir) {
-        InstalarAsegurarCarpetaProtegida($Dir);
+        if (!InstalarAsegurarCarpetaProtegida($Dir)) {
+            throw new RuntimeException('No se pudo completar la protección de ' . basename($Dir) . '.');
+        }
     }
 }
 
@@ -243,14 +230,13 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
     }
 
     $MailDisponible = function_exists('mail');
-    $SendmailPath = trim((string)ini_get('sendmail_path'));
     InstalarAddCheck(
         $Checks,
         'php_mail',
         'Correo saliente PHP / MTA local',
         $MailDisponible ? 'ok' : 'error',
         $MailDisponible
-            ? 'mail() disponible' . ($SendmailPath !== '' ? ' | sendmail_path=' . $SendmailPath : '') . '. En HestiaCP/Exim, SGCE entrega aquí el mensaje y Exim aplica el relay IONOS configurado en el servidor.'
+            ? 'mail() está disponible. Comprueba el envío desde Configuración una vez que termine la instalación.'
             : 'PHP mail() no está disponible. SGCE necesita un MTA local funcional para verificación, recuperación y recordatorios académicos.'
     );
 
@@ -258,8 +244,8 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
     $PostMax = trim((string)ini_get('post_max_size'));
     $MemoryLimit = trim((string)ini_get('memory_limit'));
     $MaxExecution = trim((string)ini_get('max_execution_time'));
-    $UploadOk = InstalarIniBytes($UploadMax) >= (80 * 1024 * 1024);
-    $PostOk = InstalarIniBytes($PostMax) >= (82 * 1024 * 1024);
+    $UploadOk = InstalarIniBytes($UploadMax) >= (512 * 1024 * 1024);
+    $PostOk = InstalarIniBytes($PostMax) >= (520 * 1024 * 1024);
     $MemoryBytes = InstalarIniBytes($MemoryLimit);
     $MemoryOk = $MemoryLimit === '-1' || $MemoryBytes >= (192 * 1024 * 1024);
     $ExecutionSegundos = (int)$MaxExecution;
@@ -271,7 +257,7 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
         'Límites de subida y ejecución PHP',
         $LimitesOk ? 'ok' : 'error',
         'upload_max_filesize=' . $UploadMax . ' | post_max_size=' . $PostMax . ' | memory_limit=' . $MemoryLimit . ' | max_execution_time=' . $MaxExecution .
-        '. Para producción SGCE necesita al menos 80 MB de subida, post mayor a 80 MB, memoria >=192 MB y 180 s de ejecución (o 0=sin límite). El paquete incluye .user.ini con 96M/100M/256M/300s.'
+        '. Para producción SGCE necesita al menos 512 MiB de subida y 520 MiB de POST para restaurar un respaldo completo, con memoria >=192 MiB y 180 s de ejecución (o 0=sin límite). Verifica los límites efectivos de PHP y del proxy.'
     );
     $Zona = date_default_timezone_get() ?: '';
     InstalarAddCheck($Checks, 'timezone', 'Zona horaria PHP', $Zona === 'America/Mexico_City' ? 'ok' : 'warning', 'Zona horaria detectada: ' . ($Zona !== '' ? $Zona : 'sin definir') . '. SGCE se configura para America/Mexico_City.');
@@ -293,30 +279,34 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
     }
     $RutaSesionReal = InstalarSessionSavePathReal();
     $SesionOk = is_dir($RutaSesionReal) && is_writable($RutaSesionReal);
-    InstalarAddCheck($Checks, 'session_path', 'Sesiones PHP', $SesionOk ? 'ok' : 'warning', 'Ruta de sesión detectada: ' . $RutaSesionReal . '. Debe ser escribible para conservar sesión del instalador. SGCE también usa un token temporal de respaldo para evitar falsos bloqueos.');
-    $RutaCsrfTemporal = InstalarRutaRaizAplicacion() . '/storage/locks';
-    if (!is_dir($RutaCsrfTemporal)) { @mkdir($RutaCsrfTemporal, 0775, true); }
-    InstalarAddCheck($Checks, 'installer_csrf_store', 'Token temporal de instalador', is_dir($RutaCsrfTemporal) && is_writable($RutaCsrfTemporal) ? 'ok' : 'warning', 'Ruta de respaldo CSRF: ' . $RutaCsrfTemporal . '. Se usa si PHP pierde la sesión durante el POST.');
+    InstalarAddCheck($Checks, 'session_path', 'Sesiones PHP', $SesionOk ? 'ok' : 'error', 'La carpeta de sesiones debe ser escribible por PHP.');
+    $RutaBloqueo = InstalarRutaRaizAplicacion() . '/storage/locks';
+    InstalarAddCheck($Checks, 'installer_lock_dir', 'Carpeta de bloqueos', is_dir($RutaBloqueo) && is_writable($RutaBloqueo) ? 'ok' : 'error', 'La carpeta storage/locks debe existir y ser escribible por PHP.');
 
     $Rutas = [
         'config' => InstalarRutaRaizAplicacion() . '/config',
         'storage' => InstalarRutaRaizAplicacion() . '/storage',
-        'backups' => trim((string)($Valores['BackupDir'] ?? (InstalarRutaRaizAplicacion() . '/storage/backups'))),
+        'backups' => InstalarRutaRespaldo($Valores['BackupDir'] ?? ''),
         'logs' => InstalarRutaRaizAplicacion() . '/storage/logs',
         'planeaciones' => InstalarRutaRaizAplicacion() . '/storage/planeaciones',
         'tmp_uploads' => InstalarRutaRaizAplicacion() . '/storage/tmp_uploads',
     ];
     foreach ($Rutas as $Clave => $Ruta) {
-        if (!is_dir($Ruta)) { @mkdir($Ruta, 0775, true); }
-        $Ok = is_dir($Ruta) && is_writable($Ruta);
-        InstalarAddCheck($Checks, 'dir_' . $Clave, 'Carpeta ' . $Clave, $Ok ? 'ok' : 'error', $Ruta . ' | ' . InstalarFormatoPermisos($Ruta));
+        $Existente = $Ruta;
+        if ($Clave !== 'config' && $Clave !== 'storage') {
+            while (!file_exists($Existente) && !is_link($Existente) && dirname($Existente) !== $Existente) {
+                $Existente = dirname($Existente);
+            }
+        }
+        $Ok = str_starts_with($Ruta, '/') && is_dir($Existente) && is_writable($Existente);
+        InstalarAddCheck($Checks, 'dir_' . $Clave, 'Carpeta ' . $Clave, $Ok ? 'ok' : 'error', $Ok ? 'Puede usarse durante la instalación.' : 'Requiere permisos de escritura para PHP.');
     }
 
     $ConfigLocal = InstalarRutaRaizAplicacion() . '/config/database.local.php';
     $ConfigDir = dirname($ConfigLocal);
-    InstalarAddCheck($Checks, 'config_local_write', 'Escritura de configuración', is_dir($ConfigDir) && is_writable($ConfigDir) ? 'ok' : 'error', 'Destino: ' . $ConfigLocal . ' | Carpeta: ' . InstalarFormatoPermisos($ConfigDir));
+    InstalarAddCheck($Checks, 'config_local_write', 'Escritura de configuración', is_dir($ConfigDir) && is_writable($ConfigDir) ? 'ok' : 'error', 'La configuración privada requiere escritura en la carpeta config.');
     $LockDir = InstalarRutaRaizAplicacion() . '/storage';
-    InstalarAddCheck($Checks, 'install_lock_write', 'Bloqueo de instalador', is_dir($LockDir) && is_writable($LockDir) ? 'ok' : 'error', 'Se escribirá storage/install.lock al finalizar. Carpeta: ' . InstalarFormatoPermisos($LockDir));
+    InstalarAddCheck($Checks, 'install_lock_write', 'Bloqueo de instalador', is_dir($LockDir) && is_writable($LockDir) ? 'ok' : 'error', 'Se escribirá la marca de instalación en storage al finalizar.');
 
     $TmpUpload = trim((string)ini_get('upload_tmp_dir'));
     $TmpSistema = function_exists('sys_get_temp_dir') ? trim((string)sys_get_temp_dir()) : '';
@@ -327,23 +317,19 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
         'php_upload_tmp',
         'Temporal de subidas PHP',
         $TmpOk ? 'ok' : 'error',
-        'Temporal detectado: ' . ($TmpDetectado !== '' ? $TmpDetectado : 'sin definir') .
-        ' | Existe: ' . ($TmpDetectado !== '' && is_dir($TmpDetectado) ? 'sí' : 'no') .
-        ' | Escribible: ' . ($TmpDetectado !== '' && is_writable($TmpDetectado) ? 'sí' : 'no') .
-        ' | upload_tmp_dir: ' . ($TmpUpload !== '' ? $TmpUpload : 'usa temporal del sistema') .
-        ' | Si falla, crea/corrige /tmp con permisos 1777 o configura upload_tmp_dir en PHP.'
+        $TmpOk ? 'PHP puede escribir en el directorio temporal de subidas.' : 'Verifica el directorio temporal de subidas desde el panel del alojamiento.'
     );
 
     $SqlInstalacion = InstalarRutaInstalador() . '/SGCE.sql';
-    InstalarAddCheck($Checks, 'sql', 'Archivo SQL de instalación', is_file($SqlInstalacion) ? 'ok' : 'error', is_file($SqlInstalacion) ? 'Disponible: ' . $SqlInstalacion : 'No se encontró install/SGCE.sql.');
+    InstalarAddCheck($Checks, 'sql', 'Archivo SQL de instalación', is_file($SqlInstalacion) ? 'ok' : 'error', is_file($SqlInstalacion) ? 'Esquema incluido en el paquete.' : 'No se encontró el esquema incluido en el paquete.');
     if ($ProbarMysql) {
-        $Host = trim((string)($Valores['Host'] ?? ''));
+        $ConfigMysql = InstalarConfigConexionMysql($Valores);
         $Usuario = trim((string)($Valores['UsuarioMysql'] ?? ''));
         $Password = (string)($Valores['PasswordMysql'] ?? '');
-        if ($Host !== '' && $Usuario !== '') {
+        if (($ConfigMysql['host'] !== '' || $ConfigMysql['unix_socket'] !== '') && $Usuario !== '') {
             try {
-                $BaseDatos = trim((string)($Valores['BaseDatos'] ?? ''));
-                $PdoServidor = InstalarCrearConexionMysql(InstalarDsnServidorMysql($Host), $Usuario, $Password);
+                $BaseDatos = $ConfigMysql['database'];
+                $PdoServidor = InstalarCrearConexionMysql(InstalarDsnServidorMysql($ConfigMysql), $Usuario, $Password);
                 InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'ok', 'Usuario y contraseña validados contra el servidor MySQL.');
                 $MotorInfo = InstalarMotorBaseDatosInfo($PdoServidor);
                 InstalarAddCheck(
@@ -359,7 +345,7 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
                     } elseif (InstalarBaseDatosExiste($PdoServidor, $BaseDatos)) {
                         InstalarAddCheck($Checks, 'mysql_db_exists', 'Base de datos', 'ok', 'La base existe. Se usará para instalar SGCE.');
                         try {
-                            $PdoCheck = InstalarCrearConexionMysql(InstalarDsnBaseMysql($Host, $BaseDatos), $Usuario, $Password);
+                            $PdoCheck = InstalarCrearConexionMysql(SgceMysqlDsn($ConfigMysql), $Usuario, $Password);
                             $TablasCheck = $PdoCheck->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
                             InstalarAddCheck($Checks, 'mysql_empty', 'Base de datos vacía', empty($TablasCheck) ? 'ok' : 'error', empty($TablasCheck) ? 'Lista para instalar.' : 'La base seleccionada ya contiene tablas. Usa una base exclusiva y vacía.');
                         } catch (Throwable $EPermiso) {
@@ -372,10 +358,10 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
                 }
             } catch (Throwable $E) {
                 InstalarRegistrarError($E, 'VERIFICACION_MYSQL');
-                InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'error', 'No fue posible conectar al servidor MySQL. Revisa host, usuario y contraseña.');
+                InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'error', 'No fue posible conectar al servidor MySQL. Revisa host, puerto o socket, usuario y contraseña.');
             }
         } else {
-            InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'warning', 'Captura host y usuario MySQL para probar la conexión.');
+            InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'warning', 'Captura el host o socket y el usuario MySQL para probar la conexión.');
         }
     }
     return $Checks;

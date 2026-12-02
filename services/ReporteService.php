@@ -15,6 +15,7 @@ function SgceReporteAlumnosRiesgo(PDO $Pdo, int $CicloId, string $FechaInicio, s
     if ($CicloId <= 0 || !SgceRepoValidarRangoReporte($FechaInicio, $FechaFin, 370)) { return []; }
     $Oferta = function_exists('SgceOfertaActiva') ? SgceOfertaActiva($Pdo) : null;
     $OfertaId = (int)($Oferta['Id'] ?? 0);
+    // El índice cubre el rango del ciclo y evita consultar la fila por cada asistencia.
     $Sql = "
         SELECT
             Al.Id, Al.NombreCompleto, G.Grado, G.Grupo, G.Turno,
@@ -29,9 +30,9 @@ function SgceReporteAlumnosRiesgo(PDO $Pdo, int $CicloId, string $FechaInicio, s
         INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.Activo = 1
         LEFT JOIN (
             SELECT Asi.AlumnoId, SUM(Asi.Estado = 'F') AS Faltas, SUM(Asi.Estado = 'R') AS Retardos
-            FROM Asistencias Asi
-            INNER JOIN Asignaciones A2 ON A2.Id = Asi.AsignacionId AND A2.Activo = 1 AND A2.CicloId = Asi.CicloId
-            WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
+            FROM Asistencias Asi FORCE INDEX (idx_asistencias_rango_reporte)
+            INNER JOIN Asignaciones A2 FORCE INDEX (PRIMARY) ON A2.Id = Asi.AsignacionId AND A2.Activo = 1 AND A2.CicloId = Asi.CicloId
+            WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ? AND Asi.Estado IN ('F', 'R')
             GROUP BY Asi.AlumnoId
         ) AsisAgg ON AsisAgg.AlumnoId = Al.Id
         LEFT JOIN (
@@ -63,5 +64,5 @@ function SgceReporteAlumnosRiesgo(PDO $Pdo, int $CicloId, string $FechaInicio, s
 
 function SgceReporteBitacoraContar(PDO $Pdo, array $Filtros = []): int { return SgceRepoBitacoraContar($Pdo, $Filtros); }
 
-function SgceReporteBitacoraPaginada(PDO $Pdo, array $Filtros, int $Limit, int $Offset): array { return SgceRepoBitacoraListar($Pdo, $Filtros, $Limit, $Offset); }
+function SgceReporteBitacoraPaginada(PDO $Pdo, array $Filtros, int $Limit, int $Offset, ?array $Cursor = null): array { return SgceRepoBitacoraListar($Pdo, $Filtros, $Limit, $Offset, $Cursor); }
 

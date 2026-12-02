@@ -1,12 +1,14 @@
 <?php if (!defined('SGCE_APP')) { exit; } ?>
-<div class="card MainCard">
-    <div class="card-header bg-white border-0 p-4">
+<div class="card MainCard SgcePaseCard">
+    <div class="card-header bg-white border-0 px-3 py-2">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div>
                 <h4 class="fw-bold mb-1">Lista de alumnos</h4>
                 <div class="text-muted">Selecciona asistencia y registra conducta solo cuando exista una incidencia.</div>
             </div>
-            <div class="badge bg-dark rounded-pill px-4 py-3"><?= (int)count($Alumnos) ?> Alumnos</div>
+            <?php if ($PermitidaExcel && $Alumnos): ?>
+                <a class="SgcePaseExcelAcceso" href="#SgcePaseExcel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Capturar con Excel</a>
+            <?php endif; ?>
         </div>
     </div>
     <div class="card-body p-0">
@@ -14,12 +16,37 @@
             <?= CampoCsrf() ?>
             <input type="hidden" name="asignacion_id" value="<?= (int)$AsignacionId ?>">
             <input type="hidden" name="Fecha" value="<?= HGlobal($FechaConsulta) ?>">
-            <div class="SgceAsistenciaResumen" aria-label="Resumen de estados en la lista">
-                <span class="SgceAsistenciaResumenTitulo">Resumen de la lista</span>
-                <span class="SgceResumenA"><strong id="ResumenListaAsistencia"><?= (int)$ResumenAsistencia['A'] ?></strong> asistencias</span>
-                <span class="SgceResumenF"><strong id="ResumenListaFalta"><?= (int)$ResumenAsistencia['F'] ?></strong> faltas</span>
-                <span class="SgceResumenR"><strong id="ResumenListaRetardo"><?= (int)$ResumenAsistencia['R'] ?></strong> retardos</span>
-                <span class="SgceResumenJ"><strong id="ResumenListaJustificante"><?= (int)$ResumenAsistencia['J'] ?></strong> justificantes</span>
+            <input type="hidden" name="guardar" value="1">
+            <input type="hidden" name="CambiosAsistencia" value="[]" id="SgcePaseCambios">
+            <input type="hidden" name="HuellaCaptura" value="<?= HGlobal($HuellaCaptura) ?>">
+            <div class="SgcePaseBarra">
+                <?php if ($Alumnos): ?>
+                    <div class="SgcePaseFiltros" hidden>
+                        <div>
+                            <label for="SgcePaseBuscar">Buscar alumno</label>
+                            <input type="search" class="form-control" id="SgcePaseBuscar" placeholder="Buscar por nombre" autocomplete="off">
+                        </div>
+                        <div>
+                            <label for="SgcePaseFiltro">Mostrar</label>
+                            <select class="form-select" id="SgcePaseFiltro" data-sgce-select="neutral"
+                                    data-sgce-searchless="1" data-sgce-search-panel-width="232">
+                                <option value="">Todo el grupo</option>
+                                <option value="F">Faltas</option>
+                                <option value="R">Retardos</option>
+                                <option value="J">Justificantes</option>
+                                <option value="conducta">Reportes de conducta</option>
+                            </select>
+                        </div>
+                        <span id="SgcePaseVisibles" role="status"></span>
+                    </div>
+                <?php endif; ?>
+                <div class="SgceAsistenciaResumen" aria-label="Resumen de estados en la lista">
+                    <span class="SgceAsistenciaResumenTitulo" id="SgcePaseResumenTitulo"><?= $YaSeRegistro ? 'Selección de la lista' : 'Pase sin guardar' ?></span>
+                    <span class="SgceResumenA"><strong id="ResumenListaAsistencia"><?= (int)$ResumenAsistencia['A'] ?></strong> asistencias</span>
+                    <span class="SgceResumenF"><strong id="ResumenListaFalta"><?= (int)$ResumenAsistencia['F'] ?></strong> faltas</span>
+                    <span class="SgceResumenR"><strong id="ResumenListaRetardo"><?= (int)$ResumenAsistencia['R'] ?></strong> retardos</span>
+                    <span class="SgceResumenJ"><strong id="ResumenListaJustificante"><?= (int)$ResumenAsistencia['J'] ?></strong> justificantes</span>
+                </div>
             </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0 SgceTable SgceAttendanceMobileTable SgceConductaTable">
@@ -36,16 +63,26 @@
                     <?php else: foreach($Alumnos as $a): ?>
                         <?php
                             $AlumnoIdFila = (int)$a['Id'];
-                            $EstadoActual = $EstadosRegistrados[$AlumnoIdFila] ?? 'A';
+                            $EstadoGuardado = $EstadosRegistrados[$AlumnoIdFila] ?? '';
+                            $EstadoBase = $EstadoGuardado ?: 'A';
+                            $EstadoActual = $EstadosBorrador[$AlumnoIdFila] ?? $EstadoBase;
+                            $NombresEstado = ['A' => 'Asistencia', 'F' => 'Falta', 'R' => 'Retardo', 'J' => 'Justificante'];
                             $ConductaActual = $ConductaPaseLista[$AlumnoIdFila] ?? null;
                             $TieneConducta = is_array($ConductaActual) && (($ConductaActual['Estado'] ?? '') !== 'CANCELADO');
+                            if (!$TieneConducta) { $ConductaActual = null; }
                             $ConductaBloqueada = $TieneConducta && (($ConductaActual['Estado'] ?? 'PENDIENTE') !== 'PENDIENTE');
                             $TipoActual = $ConductaActual['Tipo'] ?? 'REPORTE';
                             $SeveridadActual = $ConductaActual['Severidad'] ?? 'LEVE';
                             $RegistrarActual = ($TieneConducta && !$ConductaBloqueada) ? '1' : '0';
                             $TextoBotonConducta = $TieneConducta ? ($ConductaBloqueada ? 'Ver reporte' : 'Editar reporte') : 'Registrar reporte';
-                            $TextoEstadoConducta = $TieneConducta ? ('Conducta: ' . SgceConductaTextoEstado((string)$ConductaActual['Estado'])) : 'Conducta normal por defecto.';
+                            $TextoEstadoConducta = $TieneConducta ? ('Reporte guardado · ' . SgceConductaTextoEstado((string)$ConductaActual['Estado'])) : 'Conducta normal por defecto.';
                             $ClaseEstadoConducta = $TieneConducta ? 'text-success fw-bold' : 'text-muted';
+                            $BorradorReporte = $ReportesBorrador[$AlumnoIdFila] ?? null;
+                            $Recuperado = !empty($BorradorReporte['Aplicable']);
+                            $DatosReporte = $Recuperado ? $BorradorReporte : $ConductaActual;
+                            if ($Recuperado) { $RegistrarActual = $BorradorReporte['Registrar']; }
+                            $AtributoDeshabilitado = $Recuperado ? '' : ' disabled';
+
                         ?>
                         <tr class="SgceConductaAlumnoRow" data-alumno-id="<?= $AlumnoIdFila ?>">
                             <td class="ps-4">
@@ -59,26 +96,31 @@
                             </td>
                             <td>
                                 <label class="visually-hidden" for="EstadoAsistencia<?= $AlumnoIdFila ?>">Asistencia de <?= HGlobal($a['NombreCompleto']) ?></label>
-                                <select id="EstadoAsistencia<?= $AlumnoIdFila ?>" name="estado[<?= $AlumnoIdFila ?>]" class="form-select EstadoSelect" data-sgce-select="neutral" data-sgce-search-panel-width="220">
+                                <select id="EstadoAsistencia<?= $AlumnoIdFila ?>" name="estado[<?= $AlumnoIdFila ?>]" data-estado-base="<?= HGlobal($EstadoBase) ?>" class="form-select EstadoSelect" data-sgce-select="neutral" data-sgce-searchless="1" data-sgce-search-panel-width="188">
                                     <option value="A" <?= $EstadoActual==='A'?'selected':'' ?>>✅ Asistencia</option>
                                     <option value="F" <?= $EstadoActual==='F'?'selected':'' ?>>❌ Falta</option>
                                     <option value="R" <?= $EstadoActual==='R'?'selected':'' ?>>⏰ Retardo</option>
                                     <option value="J" <?= $EstadoActual==='J'?'selected':'' ?>>📄 Justificante</option>
                                 </select>
+                                <?php if (isset($EstadosBorrador[$AlumnoIdFila]) && $EstadoActual !== $EstadoGuardado): ?>
+                                    <small class="d-block text-muted">Guardado: <?= HGlobal($NombresEstado[$EstadoGuardado] ?? 'Sin captura') ?></small>
+                                <?php endif; ?>
                             </td>
                             <td class="SgceConductaCell">
-                                <input type="hidden" class="ConductaRegistrar" name="conducta[<?= $AlumnoIdFila ?>][registrar]" value="<?= HGlobal($RegistrarActual) ?>">
-                                <input type="hidden" class="ConductaTipo" name="conducta[<?= $AlumnoIdFila ?>][tipo]" value="<?= HGlobal($TipoActual) ?>">
-                                <input type="hidden" class="ConductaSeveridad" name="conducta[<?= $AlumnoIdFila ?>][severidad]" value="<?= HGlobal($SeveridadActual) ?>">
-                                <input type="hidden" class="ConductaCategoria" name="conducta[<?= $AlumnoIdFila ?>][categoria]" value="<?= HGlobal($ConductaActual['Categoria'] ?? '') ?>">
-                                <input type="hidden" class="ConductaMotivo" name="conducta[<?= $AlumnoIdFila ?>][motivo]" value="<?= HGlobal($ConductaActual['MotivoCorto'] ?? '') ?>">
-                                <input type="hidden" class="ConductaDetalle" name="conducta[<?= $AlumnoIdFila ?>][detalle]" value="<?= HGlobal($ConductaActual['Detalle'] ?? '') ?>">
-                                <input type="hidden" class="ConductaAccion" name="conducta[<?= $AlumnoIdFila ?>][accion]" value="<?= HGlobal($ConductaActual['AccionTomada'] ?? '') ?>">
-                                <input type="hidden" class="ConductaVisiblePadre" name="conducta[<?= $AlumnoIdFila ?>][visible_padre]" value="<?= !empty($ConductaActual['VisiblePadre']) ? '1' : '0' ?>">
+                                <input type="hidden" class="ConductaHuella"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][huella]" value="<?= hash('sha256', serialize($ConductaPaseLista[$AlumnoIdFila] ?? null)) ?>">
+                                <input type="hidden" class="ConductaRegistrar"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][registrar]" value="<?= HGlobal($RegistrarActual) ?>">
+                                <input type="hidden" class="ConductaTipo"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][tipo]" value="<?= HGlobal($DatosReporte['Tipo'] ?? $TipoActual) ?>">
+                                <input type="hidden" class="ConductaSeveridad"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][severidad]" value="<?= HGlobal($DatosReporte['Severidad'] ?? $SeveridadActual) ?>">
+                                <input type="hidden" class="ConductaCategoria"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][categoria]" value="<?= HGlobal($DatosReporte['Categoria'] ?? '') ?>">
+                                <input type="hidden" class="ConductaMotivo"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][motivo]" value="<?= HGlobal($DatosReporte['MotivoCorto'] ?? '') ?>">
+                                <input type="hidden" class="ConductaDetalle"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][detalle]" value="<?= HGlobal($DatosReporte['Detalle'] ?? '') ?>">
+                                <input type="hidden" class="ConductaAccion"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][accion]" value="<?= HGlobal($DatosReporte['AccionTomada'] ?? '') ?>">
+                                <input type="hidden" class="ConductaVisiblePadre"<?= $AtributoDeshabilitado ?> name="conducta[<?= $AlumnoIdFila ?>][visible_padre]" value="<?= !empty($DatosReporte['VisiblePadre']) ? '1' : '0' ?>">
                                 <button type="button"
                                         class="btn SgceConductaModalBtn <?= $TieneConducta ? 'is-registered' : '' ?>"
                                         data-alumno-id="<?= $AlumnoIdFila ?>"
                                         data-alumno-nombre="<?= HGlobal($a['NombreCompleto']) ?>"
+                                        data-conducta-guardada="<?= $TieneConducta ? '1' : '0' ?>"
                                         data-conducta-bloqueada="<?= $ConductaBloqueada ? '1' : '0' ?>"
                                         data-conducta-estado="<?= HGlobal($ConductaActual['Estado'] ?? 'PENDIENTE') ?>"
                                         data-conducta-visible-padre="<?= !empty($ConductaActual['VisiblePadre']) ? '1' : '0' ?>"
@@ -86,12 +128,30 @@
                                     <span class="SgceConductaBtnIcon" aria-hidden="true"><?= $TieneConducta ? '✅' : '📝' ?></span>
                                     <span class="SgceConductaBtnText"><?= HGlobal($TextoBotonConducta) ?></span>
                                 </button>
+                                <?php if ($BorradorReporte && !$Recuperado): ?>
+                                    <details class="small mt-1">
+                                        <summary>El reporte cambió. Ver borrador sin aplicar</summary>
+                                        <?php if ($BorradorReporte['Registrar'] === '0'): ?>
+                                            <p class="mb-0">Se había solicitado quitar el reporte.</p>
+                                        <?php else: ?>
+                                            <p class="mb-0"><?= HGlobal(SgceConductaTextoTipo($BorradorReporte['Tipo'])) ?> · <?= HGlobal(SgceConductaTextoSeveridad($BorradorReporte['Severidad'])) ?><?= $BorradorReporte['VisiblePadre'] ? ' · Compartir tras la revisión' : ' · Solo personal escolar' ?></p>
+                                            <?php foreach (['Categoria' => 'Categoría', 'MotivoCorto' => 'Motivo', 'Detalle' => 'Detalle', 'AccionTomada' => 'Acción tomada'] as $Campo => $Etiqueta): ?>
+                                                <?php if ($BorradorReporte[$Campo] !== ''): ?>
+                                                    <p class="mb-0"><strong><?= $Etiqueta ?></strong> <?= HGlobal($BorradorReporte[$Campo]) ?></p>
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </details>
+                                <?php endif; ?>
                                 <?php if($ConductaBloqueada): ?>
                                     <div class="small text-muted mt-1">Revisado por administración.</div>
                                 <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; endif; ?>
+                    <?php if ($Alumnos): ?>
+                        <tr id="SgcePaseSinCoincidencias" hidden><td colspan="3">No hay alumnos que coincidan con el filtro.</td></tr>
+                    <?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -111,15 +171,15 @@
                         <div class="modal-body SgceModalBody">
                             <div class="SgceConductaModalNotice small SgceModalBanner" id="ModalConductaAviso">
                                 <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                                <span>La conducta normal no se captura. Usa este formulario solo cuando exista una incidencia o reconocimiento.</span>
+                                <span>Agrega el reporte al pase. Quedará guardado cuando confirmes el pase de lista.</span>
                             </div>
                             <label class="SgceConductaPadreBox mb-3" for="ModalConductaVisiblePadre">
                                 <input type="checkbox" id="ModalConductaVisiblePadre" value="1">
                                 <span class="SgceConductaPadreIcon" aria-hidden="true"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i></span>
                                 <span class="SgceConductaPadreText">
-                                    <strong>Visible para padres al validarse</strong>
-                                    <small>El padre/tutor lo verá solo cuando administración lo valide o cierre el seguimiento.</small>
-                                    <span class="SgceConductaPadreEstado" id="ModalConductaVisiblePadreEstado">No visible para padres</span>
+                                    <strong>Compartir con familias tras la revisión</strong>
+                                    <small>El reporte se muestra a las familias cuando administración lo valida o cambia su estado a seguimiento o cerrado.</small>
+                                    <span class="SgceConductaPadreEstado" id="ModalConductaVisiblePadreEstado">Solo personal escolar</span>
                                 </span>
                             </label>
                             <div class="row g-3">
@@ -159,9 +219,9 @@
                             </div>
                         </div>
                         <div class="modal-footer SgceModalFooter">
-                            <button type="button" class="btn SgceConductaRemoveBtn SgceModalButton SgceModalButton--danger" id="ModalConductaQuitar"><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Quitar reporte</span></button>
+                            <button type="button" class="btn SgceConductaRemoveBtn SgceModalButton SgceModalButton--danger" id="ModalConductaQuitar" hidden><i class="fa-solid fa-trash" aria-hidden="true"></i><span>Quitar reporte</span></button>
                             <button type="button" class="btn SgceConductaCancelBtn SgceModalButton SgceModalButton--cancel" id="ModalConductaCancelar" data-bs-dismiss="modal"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Cancelar</span></button>
-                            <button type="button" class="btn SgceConductaSaveBtn SgceModalButton SgceModalButton--save" id="ModalConductaGuardar"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Guardar en lista</span></button>
+                            <button type="button" class="btn SgceConductaSaveBtn SgceModalButton SgceModalButton--save" id="ModalConductaGuardar"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Agregar al pase</span></button>
                         </div>
                     </div>
                 </div>
@@ -169,11 +229,15 @@
 
             <?php if (!empty($Alumnos)): ?>
                 <div class="SgceStickyActions border-top">
-                    <button type="submit" name="guardar" id="BtnGuardarAsistenciaVerdeMetalico" class="btn BtnGuardar BtnAsistenciaVerdeMetalico">
+                    <p class="small text-muted mb-0" role="status" data-sgce-captura-estado></p>
+                    <button type="submit" id="BtnGuardarAsistenciaVerdeMetalico" class="btn BtnGuardar BtnAsistenciaVerdeMetalico">
                         <span class="me-2" aria-hidden="true">💾</span><?= $YaSeRegistro ? 'Actualizar pase de lista' : 'Guardar pase de lista' ?>
                     </button>
                 </div>
+            <?php else: ?>
+                <span hidden data-sgce-captura-estado></span>
             <?php endif; ?>
+            <input type="hidden" name="FinCaptura" value="1">
         </form>
     </div>
 </div>

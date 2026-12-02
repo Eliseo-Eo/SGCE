@@ -56,7 +56,7 @@ function InstalarSepararSql($Sql) {
 
 function InstalarValidarPassword($Password) {
     $Password = (string)$Password;
-    if (strlen($Password) < 8) { return 'La contraseña del administrador debe tener mínimo 8 caracteres.'; }
+    if (InstalarLongitud($Password) < 8 || strlen($Password) > 72) { return 'La contraseña del administrador debe tener al menos 8 caracteres y ocupar como máximo 72 bytes.'; }
     if (!preg_match('/[A-ZÁÉÍÓÚÜÑ]/u', $Password)) { return 'La contraseña debe incluir al menos una mayúscula.'; }
     if (!preg_match('/[a-záéíóúüñ]/u', $Password)) { return 'La contraseña debe incluir al menos una minúscula.'; }
     if (!preg_match('/\d/', $Password)) { return 'La contraseña debe incluir al menos un número.'; }
@@ -96,10 +96,14 @@ function InstalarResumenSentenciaSql($Sentencia) {
     return mb_substr($Limpia, 0, 180, 'UTF-8');
 }
 
-function InstalarEjecutarSqlInstalacion(PDO $Pdo, array $Sentencias) {
+function InstalarEjecutarSqlInstalacion(PDO $Pdo, array $Sentencias, array &$TablasCreadas): void {
     foreach ($Sentencias as $Indice => $Sentencia) {
         try {
+            if (!preg_match('/^CREATE\s+TABLE\s+`?([A-Za-z0-9_]+)`?\s*(?:\(|LIKE\s)/i', $Sentencia, $Tabla)) {
+                throw new RuntimeException('El archivo de esquema admite únicamente las definiciones de sus tablas.');
+            }
             $Pdo->exec($Sentencia);
+            $TablasCreadas[] = $Tabla[1];
         } catch (Throwable $E) {
             $Resumen = InstalarResumenSentenciaSql($Sentencia);
             throw new InstalarErrorSql('Falló la sentencia #' . ((int)$Indice + 1) . ' [' . $Resumen . ']. Detalle MySQL: ' . $E->getMessage(), 0, $E);

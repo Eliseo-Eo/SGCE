@@ -37,30 +37,36 @@ function SgceAsistenciaRepoObtenerAsignacionContexto(PDO $Pdo, int $AsignacionId
 
 function SgceAsistenciaRepoObtenerAlumnos(PDO $Pdo, int $GrupoId, int $CicloId): array {
     $Stmt = $Pdo->prepare("
-        SELECT A.Id, A.NombreCompleto
+        SELECT A.Id, A.Matricula, A.NombreCompleto
         FROM AlumnoInscripciones AI
         INNER JOIN Alumnos A ON A.Id = AI.AlumnoId
         WHERE AI.GrupoId = ? AND AI.CicloId = ? AND AI.Estado = 'INSCRITO' AND A.Activo = 1
-        ORDER BY A.NombreCompleto ASC
+        ORDER BY A.NombreCompleto ASC, A.Id ASC
     ");
     $Stmt->execute([$GrupoId, $CicloId]);
     return $Stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function SgceAsistenciaRepoExisteFecha(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): bool {
-    $Stmt = $Pdo->prepare('SELECT 1 FROM Asistencias WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ? LIMIT 1');
-    $Stmt->execute([$CicloId, $AsignacionId, $Fecha]);
-    return $Stmt->fetchColumn() !== false;
+function SgceAsistenciaRepoCapturasDia(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {
+    $Stmt = $Pdo->prepare("SELECT AlumnoId, Estado, 1 AS Vigente FROM Asistencias
+        WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ?
+        UNION ALL
+        SELECT Hist.AlumnoId, Hist.Estado, 0 AS Vigente FROM AsistenciasArchivo Hist
+        WHERE Hist.CicloId = ? AND Hist.AsignacionId = ? AND Hist.FechaDia = ?
+          AND NOT EXISTS (SELECT 1 FROM Asistencias Viva
+              WHERE Viva.CicloId = Hist.CicloId AND Viva.AsignacionId = Hist.AsignacionId
+                AND Viva.AlumnoId = Hist.AlumnoId AND Viva.FechaDia = Hist.FechaDia)");
+    $Stmt->execute([$CicloId, $AsignacionId, $Fecha, $CicloId, $AsignacionId, $Fecha]);
+    $Capturas = [];
+    while ($Fila = $Stmt->fetch(PDO::FETCH_ASSOC)) {
+        $Capturas[(int)$Fila['AlumnoId']] = $Fila;
+    }
+    return $Capturas;
 }
 
 function SgceAsistenciaRepoEstadosRegistrados(PDO $Pdo, int $CicloId, int $AsignacionId, string $Fecha): array {
-    $Estados = [];
-    $Stmt = $Pdo->prepare('SELECT AlumnoId, Estado FROM Asistencias WHERE CicloId = ? AND AsignacionId = ? AND FechaDia = ? ORDER BY Id ASC');
-    $Stmt->execute([$CicloId, $AsignacionId, $Fecha]);
-    foreach ($Stmt->fetchAll(PDO::FETCH_ASSOC) as $RowEstado) {
-        $Estados[(int)$RowEstado['AlumnoId']] = SgceAsistenciaEstadoSeguro($RowEstado['Estado'] ?? 'A');
-    }
-    return $Estados;
+    return array_map(static fn(array $Fila): string => SgceAsistenciaEstadoSeguro($Fila['Estado']),
+        SgceAsistenciaRepoCapturasDia($Pdo, $CicloId, $AsignacionId, $Fecha));
 }
 
 function SgceAsistenciaRepoPaginaHistorial(

@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/services/SGCE_ServiceLoader.php';
 $Usuario = VerificarSesionCookie($Pdo);
 if (!$Usuario) { header('Location: index.php'); exit; }
 SgceExigirPermiso($Usuario, 'reportes', 'No tienes permiso para consultar reportes.');
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 $CicloId = (int)($_GET['CicloId'] ?? 0);
 $MaestroId = (int)($_GET['MaestroId'] ?? 0);
 $Desde = trim((string)($_GET['FechaInicio'] ?? ''));

@@ -5,7 +5,70 @@ document.addEventListener("DOMContentLoaded", function() {
         setTimeout(function () { Alerta.remove(); }, 3000);
     });
 
+    const FormPaseLista = document.getElementById('FormPaseLista');
     const Selects = document.querySelectorAll('.EstadoSelect');
+    const EstadosIniciales = Array.from(Selects, Select => Select.dataset.estadoBase ?? Select.value);
+    const Filas = Array.from(FormPaseLista?.querySelectorAll('.SgceConductaAlumnoRow') || []);
+    const Busqueda = document.getElementById('SgcePaseBuscar');
+    const Filtro = document.getElementById('SgcePaseFiltro');
+    const Visibles = document.getElementById('SgcePaseVisibles');
+    const SinCoincidencias = document.getElementById('SgcePaseSinCoincidencias');
+    const AccionPrincipal = document.getElementById('BtnGuardarAsistenciaVerdeMetalico');
+    const ResumenTitulo = document.getElementById('SgcePaseResumenTitulo');
+    const TextoResumenInicial = ResumenTitulo?.textContent;
+    const NormalizarNombre = Texto => Texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+    function FiltrarLista() {
+        if (!Busqueda || !Filtro) return;
+        const Nombre = NormalizarNombre(Busqueda.value);
+        let TotalVisible = 0;
+        Filas.forEach(function (Fila) {
+            const CoincideNombre = NormalizarNombre(Fila.querySelector('.AlumnoNombre').textContent).includes(Nombre);
+            const CoincideFiltro = Filtro.value === 'conducta'
+                ? FilaTieneReporte(Fila) || FilaBloqueada(Fila)
+                : Filtro.value === '' || Fila.querySelector('.EstadoSelect').value === Filtro.value;
+            Fila.hidden = !CoincideNombre || !CoincideFiltro;
+            if (!Fila.hidden) TotalVisible++;
+        });
+        if (Visibles) Visibles.textContent = TotalVisible + ' de ' + Filas.length + ' alumnos';
+        if (SinCoincidencias) SinCoincidencias.hidden = TotalVisible !== 0;
+    }
+
+    function ActualizarResumenPase() {
+        if (ResumenTitulo) ResumenTitulo.textContent = HayCambios() ? 'Cambios del pase sin guardar' : TextoResumenInicial;
+    }
+
+    function HayCambios() {
+        return Array.from(Selects).some((Select, I) => Select.value !== EstadosIniciales[I])
+            || !!FormPaseLista?.querySelector('input.ConductaRegistrar:not(:disabled)');
+    }
+
+    if (Busqueda && Filtro) {
+        Busqueda.closest('.SgcePaseFiltros').hidden = false;
+        Busqueda.addEventListener('input', FiltrarLista);
+        Busqueda.addEventListener('keydown', function (Evento) {
+            if (Evento.key === 'Enter') Evento.preventDefault();
+        });
+        Filtro.addEventListener('change', FiltrarLista);
+        FiltrarLista();
+    }
+
+    const Excel = document.getElementById('SgcePaseExcel');
+    document.querySelector('.SgcePaseExcelAcceso')?.addEventListener('click', function () {
+        if (Excel) {
+            Excel.open = true;
+            Excel.querySelector('summary')?.focus({preventScroll: true});
+        }
+    });
+    if (Excel?.hasAttribute('data-sgce-excel-resultado')) Excel.scrollIntoView({block: 'start'});
+
+
+    function MarcarConductaModificada(Fila) {
+        Fila.querySelectorAll('input[name^="conducta["]').forEach(Campo => {
+            Campo.disabled = false;
+        });
+        FormPaseLista?.dispatchEvent(new Event('sgce:captura-modificada'));
+    }
 
     function AplicarColor(Select){
         Select.classList.remove(
@@ -56,6 +119,8 @@ document.addEventListener("DOMContentLoaded", function() {
         Select.addEventListener('change', function(){
             AplicarColor(this);
             ActualizarContadores();
+            FiltrarLista();
+            ActualizarResumenPase();
         });
     });
 
@@ -121,6 +186,8 @@ document.addEventListener("DOMContentLoaded", function() {
         const Estado = Fila.querySelector('.SgceConductaFilaEstado');
         const TieneReporte = FilaTieneReporte(Fila);
         const Bloqueada = FilaBloqueada(Fila);
+        const Pendiente = !CampoConducta(Fila, 'ConductaRegistrar')?.disabled;
+        const Guardado = Boton?.dataset.conductaGuardada === '1';
         const EstadoOriginal = Boton ? (Boton.dataset.conductaEstado || 'PENDIENTE') : 'PENDIENTE';
 
         if (Boton) {
@@ -136,15 +203,17 @@ document.addEventListener("DOMContentLoaded", function() {
         }
         if (Estado) {
             Estado.classList.remove('text-muted', 'text-success', 'fw-bold');
-            if (Bloqueada) {
+            Estado.classList.toggle('SgcePaseReportePendiente', Pendiente && (TieneReporte || Guardado));
+            if (Pendiente && TieneReporte) {
+                Estado.textContent = 'Reporte pendiente de guardar';
+            } else if (Pendiente && Guardado) {
+                Estado.textContent = 'Se quitará al guardar el pase';
+            } else if (Bloqueada || TieneReporte) {
                 Estado.classList.add('text-success', 'fw-bold');
-                Estado.textContent = 'Conducta: ' + TextoEstadoConducta(EstadoOriginal);
-            } else if (TieneReporte) {
-                Estado.classList.add('text-success', 'fw-bold');
-                Estado.textContent = ValorCampo(Fila, 'ConductaVisiblePadre') === '1' ? 'Conducta: Reporte registrado · Visible al validar' : 'Conducta: Reporte registrado';
+                Estado.textContent = 'Reporte guardado · ' + TextoEstadoConducta(EstadoOriginal);
             } else {
                 Estado.classList.add('text-muted');
-                Estado.textContent = 'Conducta normal por defecto.';
+                Estado.textContent = 'Sin reporte de conducta.';
             }
         }
     }
@@ -185,9 +254,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (Caja) {
             Caja.classList.toggle('is-visible', Visible);
             Caja.classList.toggle('is-hidden', !Visible);
-            Caja.setAttribute('aria-label', Visible ? 'Visible para padres al validarse' : 'No visible para padres');
         }
-        if (Estado) { Estado.textContent = Visible ? 'VISIBLE PARA PADRES' : 'NO VISIBLE PARA PADRES'; }
+        if (Estado) { Estado.textContent = Visible ? 'Compartir tras la revisión' : 'Solo personal escolar'; }
         if (Icono) {
             Icono.classList.toggle('fa-eye', Visible);
             Icono.classList.toggle('fa-eye-slash', !Visible);
@@ -208,7 +276,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const AvisoTexto = ModalCampos.Aviso.querySelector('span') || ModalCampos.Aviso;
             AvisoTexto.textContent = SoloLectura
                 ? 'Este reporte ya fue revisado por administración. Se muestra en modo lectura y no modifica el pase de lista.'
-                : 'La conducta normal no se captura. Usa este formulario solo cuando exista una incidencia o reconocimiento.';
+                : 'Agrega el reporte al pase. Quedará guardado cuando confirmes el pase de lista.';
         }
     }
 
@@ -227,7 +295,7 @@ document.addEventListener("DOMContentLoaded", function() {
         }
         if (ModalCampos.Guardar) {
             const TextoGuardar = ModalCampos.Guardar.querySelector('span') || ModalCampos.Guardar;
-            TextoGuardar.textContent = TieneReporteFila ? 'Actualizar en lista' : 'Guardar en lista';
+            TextoGuardar.textContent = TieneReporteFila ? 'Actualizar en el pase' : 'Agregar al pase';
         }
         if (ModalCampos.Alumno) { ModalCampos.Alumno.textContent = Boton.dataset.alumnoNombre || 'Alumno seleccionado'; }
         if (ModalCampos.Contexto) { ModalCampos.Contexto.textContent = Boton.dataset.claseContexto || ''; }
@@ -249,7 +317,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function GuardarModalConducta(){
-        if (!FilaConductaActual) { return; }
+        if (!FilaConductaActual || FilaBloqueada(FilaConductaActual)) { return; }
         const Motivo = ModalCampos.Motivo ? SgceConductaMayusculas(ModalCampos.Motivo.value) : '';
         if (Motivo === '') {
             if (ModalCampos.Motivo) {
@@ -267,12 +335,17 @@ document.addEventListener("DOMContentLoaded", function() {
         AsignarValor(FilaConductaActual, 'ConductaDetalle', ModalCampos.Detalle ? SgceConductaMayusculas(ModalCampos.Detalle.value) : '');
         AsignarValor(FilaConductaActual, 'ConductaAccion', ModalCampos.Accion ? SgceConductaMayusculas(ModalCampos.Accion.value) : '');
         AsignarValor(FilaConductaActual, 'ConductaVisiblePadre', ModalCampos.VisiblePadre && ModalCampos.VisiblePadre.checked ? '1' : '0');
+        MarcarConductaModificada(FilaConductaActual);
         ActualizarFilaConducta(FilaConductaActual);
+        ActualizarResumenPase();
         if (Modal) { Modal.hide(); }
+        FiltrarLista();
     }
 
     function QuitarModalConducta(){
-        if (!FilaConductaActual || FilaBloqueada(FilaConductaActual)) { return; }
+        if (!FilaConductaActual || FilaBloqueada(FilaConductaActual) || !FilaTieneReporte(FilaConductaActual)) return;
+        const Guardado = FilaConductaActual.querySelector('.SgceConductaModalBtn')?.dataset.conductaGuardada === '1';
+        if (Guardado && !window.confirm('¿Quitar el reporte guardado? El cambio se aplicará al guardar el pase de lista.')) return;
         AsignarValor(FilaConductaActual, 'ConductaRegistrar', '0');
         AsignarValor(FilaConductaActual, 'ConductaTipo', 'REPORTE');
         AsignarValor(FilaConductaActual, 'ConductaSeveridad', 'LEVE');
@@ -283,9 +356,24 @@ document.addEventListener("DOMContentLoaded", function() {
         AsignarValor(FilaConductaActual, 'ConductaVisiblePadre', '0');
         if (ModalCampos.VisiblePadre) { ModalCampos.VisiblePadre.checked = false; }
         ActualizarEstadoVisiblePadresModal();
+        if (Guardado) {
+            MarcarConductaModificada(FilaConductaActual);
+        } else {
+            FilaConductaActual.querySelectorAll('input[name^="conducta["]').forEach(Campo => { Campo.disabled = true; });
+            FormPaseLista?.dispatchEvent(new Event('sgce:captura-modificada'));
+        }
         ActualizarFilaConducta(FilaConductaActual);
+        ActualizarResumenPase();
         if (Modal) { Modal.hide(); }
+        FiltrarLista();
     }
+
+    ModalEl?.addEventListener('hidden.bs.modal', function () {
+        const Boton = FilaConductaActual?.querySelector('.SgceConductaModalBtn');
+        if (FilaConductaActual?.hidden) Filtro?.focus();
+        else Boton?.focus();
+        FilaConductaActual = null;
+    });
 
     document.querySelectorAll('.SgceConductaModalBtn, .ConductaModalBtn').forEach(function(Boton){
         Boton.addEventListener('click', function(){ AbrirModalConducta(Boton); });
@@ -313,9 +401,14 @@ document.addEventListener("DOMContentLoaded", function() {
         Control.value = SgceConductaMayusculasLibre(Control.value);
     });
 
-    const FormPaseLista = document.getElementById('FormPaseLista');
     if (FormPaseLista) {
         FormPaseLista.addEventListener('submit', function(Evento){
+            const Cambios = document.getElementById('SgcePaseCambios');
+            if (Cambios) {
+                Cambios.value = JSON.stringify(Array.from(Selects)
+                    .filter((Select, I) => Select.value !== EstadosIniciales[I])
+                    .map(Select => Number(Select.closest('.SgceConductaAlumnoRow').dataset.alumnoId)));
+            }
             const FilaIncompleta = Array.from(document.querySelectorAll('.SgceConductaAlumnoRow')).find(function(Fila){
                 return FilaTieneReporte(Fila) && ValorCampo(Fila, 'ConductaMotivo').trim() === '';
             });
@@ -326,6 +419,11 @@ document.addEventListener("DOMContentLoaded", function() {
                 if (ModalCampos.Motivo) { ModalCampos.Motivo.classList.add('is-invalid'); }
             }
         });
+    }
+
+    if (FormPaseLista) {
+        if (AccionPrincipal) window.SgcePrepararCapturaWeb(FormPaseLista, HayCambios);
+        ActualizarResumenPase();
     }
 
     document.querySelectorAll('input:not([type="password"]):not([type="file"]):not([type="hidden"]), textarea').forEach(function(Control){

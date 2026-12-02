@@ -134,7 +134,7 @@ $QueryExportar = http_build_query(array_filter([
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Conducta y disciplina | SGCE', $Pdo, ['assets/css/conducta-disciplina.css', 'assets/css/admin-paginacion-busqueda.css']) ?>
+<?php require_once dirname(__DIR__) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('Conducta y disciplina | SGCE', $Pdo, ['assets/css/conducta-disciplina.css', 'assets/css/admin-paginacion-busqueda.css'])) ?>
 </head>
 <body>
 <div class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4 ConductaAdminPage">

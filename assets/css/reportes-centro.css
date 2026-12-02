@@ -12,6 +12,10 @@ html body.SgceReportsPage {
   --sgce-control-foco: var(--reporte-control-foco);
 }
 
+html body.SgceReportsPage .SgceReportCycleForm {
+  --sgce-control-borde-ancho: 2px;
+}
+
 html body.SgceReportsPage :is(.SgceAcademicReportsGrid, .SgceReportCards) {
   gap: 14px !important;
   grid-auto-rows: auto !important;
@@ -173,7 +177,7 @@ html body.SgceReportsPage :is(.SgceReportCycleForm, .SgceAcademicReportFilters, 
   box-shadow: none !important;
   color: var(--reporte-control-texto) !important;
   padding-inline-start: 12px !important;
-  font-size: .8125rem !important;
+  font-size: var(--reporte-control-tamano-texto, .8125rem) !important;
 
   &:hover:not(:disabled) {
     border-color: #9fb2c9 !important;
@@ -197,6 +201,16 @@ html body.SgceReportsPage .SgceSearchableSelectButton .SgceSearchableSelectText 
 
 html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectInput:not([hidden]) {
   min-height: var(--reporte-control-alto) !important;
+}
+
+@media (max-width: 767.98px), (hover: none) {
+  .SgceReportsPage .SgceReportForm input[type="date"] {
+    --reporte-control-tamano-texto: 16px;
+  }
+
+  html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectInput:not([hidden]) {
+    font-size: 16px !important;
+  }
 }
 
 html body.SgceReportsPage .SgceReportOutput {
@@ -302,6 +316,9 @@ html body.SgceReportsPage .SgceSearchableSelectPanel[data-sgce-select-palette="f
   html body.SgceReportsPage .SgceAcademicReportCard:is(:hover, :focus-within) {
     padding-inline: 10px !important;
   }
+
+  html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 2.6em !important; }
+  html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 2.8em !important; }
 
   html body.SgceReportsPage .SgceAcademicReportCard .SgceSearchableSelectButton .SgceSearchableSelectText {
     font-size: .75rem !important;

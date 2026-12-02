@@ -17,10 +17,10 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                 }
 
                 $DashboardKpis = [
-                    ['Promedio general', $PromedioGeneral, '⭐', 'KpiGold', 'Ciclo activo'],
                     ['Maestros activos', $TotalMaestrosActivos, '👨‍🏫', 'KpiGreen', 'Docentes disponibles'],
                     ['Grupos activos', $TotalGruposActivos, '👥', 'KpiCyan', 'Etapa académica y turno'],
                     ['Alumnos activos', $TotalAlumnosActivos, '📚', 'KpiBlue', 'Inscritos vigentes'],
+                    ['Promedio general', $PromedioGeneral, '⭐', 'KpiGold', 'Ciclo activo'],
                     ['Asistencias hoy', $AsistenciasHoy, '✅', 'KpiAttendance', 'Registros del día'],
                     ['Faltas hoy', $FaltasHoy, '❌', 'KpiSoftRed', 'Incidencias actuales'],
                     ['Reportes hoy', $ConductaHoy, '🧭', 'KpiAttendance', 'Conducta y disciplina']

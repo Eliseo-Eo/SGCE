@@ -13,6 +13,7 @@ if (!in_array($Entidad, $Permitidas, true)) { http_response_code(400); exit('Rep
 if ($Entidad === 'usuarios') { SgceExigirPermiso($UserSession, 'usuarios', 'Solo el administrador puede exportar usuarios.'); }
 elseif ($Entidad === 'bitacora') { SgceExigirPermiso($UserSession, 'bitacora', 'Solo el administrador puede exportar la bitácora.'); }
 else { SgceExigirPermiso($UserSession, 'reportes', 'No tienes permiso para exportar reportes administrativos.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $Ciclo = SgceCicloActivo($Pdo);
 $CicloNombre = (string)($Ciclo['Nombre'] ?? '');
@@ -20,10 +21,13 @@ $Filas=[];$Columnas=[];$Titulo='';$Extra='';$Archivo='Reporte_SGCE';$Orientacion
 
 switch ($Entidad) {
     case 'alumnos':
-        $Data=SgceRepoReporteAlumnos($Pdo,$_GET);
-        foreach($Data as $R){$Filas[]=['Matricula'=>(string)($R['Matricula']??''),'Alumno'=>(string)$R['NombreCompleto'],'Etapa'=>(string)($R['EtapaNombre']?:$R['Grado']),'Grupo'=>(string)$R['Grupo'],'Turno'=>(string)$R['Turno']];}
+        RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', 'ALUMNOS', null, strtoupper($Formato) . ' · Padrón de alumnos');
+        $Pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $Pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+        $TotalAlumnos = SgceRepoAlumnoContar($Pdo, SgceRepoAlumnoFiltros($_GET));
+        $Filas = SgceRepoReporteAlumnos($Pdo, $_GET);
         $Columnas=[['key'=>'Matricula','label'=>'Matrícula','pdf_width'=>95,'excel_width'=>18],['key'=>'Alumno','label'=>'Alumno','pdf_width'=>300,'excel_width'=>42],['key'=>'Etapa','label'=>'Etapa','pdf_width'=>110,'excel_width'=>18],['key'=>'Grupo','label'=>'Grupo','pdf_width'=>80,'excel_width'=>12],['key'=>'Turno','label'=>'Turno','pdf_width'=>135,'excel_width'=>18]];
-        $Titulo='PADRÓN DE ALUMNOS';$Archivo='SGCE_Alumnos';$Hoja='Alumnos';$Extra=count($Filas).' alumno(s)';
+        $Titulo='PADRÓN DE ALUMNOS';$Archivo='SGCE_Alumnos';$Hoja='Alumnos';$Extra=$TotalAlumnos.' alumno(s)';
         break;
     case 'docentes':
         $Data=SgceRepoReporteDocentes($Pdo,$_GET);
@@ -83,4 +87,4 @@ switch ($Entidad) {
 
 $CicloSubId=max(0,(int)($_GET['CicloIdFiltro']??0));
 $Sub=SgceReporteSubtituloCiclo($Pdo,$Extra,$CicloSubId);
-SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,$Sub,$Columnas,$Filas,$Archivo,$Orientacion,$Hoja,strtoupper($Entidad), Total: $TotalBitacora ?? null);
+SgceReporteResponder($Pdo,$UserSession,$Formato,$Titulo,$Sub,$Columnas,$Filas,$Archivo,$Orientacion,$Hoja,strtoupper($Entidad), Total: $TotalAlumnos ?? $TotalBitacora ?? null);

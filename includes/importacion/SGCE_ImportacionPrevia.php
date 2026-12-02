@@ -1,7 +1,7 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-function SgceImportacionPrimeraFilaDatos(array $Filas, callable $EsEncabezado): array {
+function SgceImportacionPrimeraFilaDatos(iterable $Filas, callable $EsEncabezado): array {
     foreach ($Filas as $NumeroFila => $Data) {
         $Data = array_map(static fn($Valor) => trim((string)$Valor), (array)$Data);
         if (EsFilaVacia($Data)) { continue; }
@@ -38,7 +38,7 @@ function SgceValidarImportacionMateriasPrevia(array $Filas, bool $UsaProgramas =
     return '';
 }
 
-function SgceValidarImportacionAlumnosPrevia(array $Filas, bool $TieneGrupoDestino, bool $UsaProgramas = false): string {
+function SgceValidarImportacionAlumnosPrevia(iterable $Filas, bool $TieneGrupoDestino, bool $UsaProgramas = false): string {
     [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoAlumno');
     if (!$Data) { return 'El archivo de alumnos no contiene registros para importar. Usa el formato requerido: NOMBRE COMPLETO, AÑO, GRUPO, TURNO.'; }
     if ($TieneGrupoDestino) {

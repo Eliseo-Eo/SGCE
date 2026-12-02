@@ -4,7 +4,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutAdminCss($Pdo) ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutAdminCss($Pdo)) ?>
 </head>
 <body>
 

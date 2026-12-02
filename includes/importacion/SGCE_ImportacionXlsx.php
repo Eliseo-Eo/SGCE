@@ -231,13 +231,14 @@ function SgceResolverHojaExcelImportacion($Hojas, $Preferidas = []) {
     throw new RuntimeException('El Excel tiene varias pestañas, pero no se encontró la pestaña esperada: ' . $NombresEsperados . '. Pestañas disponibles: ' . $NombresDisponibles . '.');
 }
 
-function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
+function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Progreso = null, bool $RechazarFormulas = false) {
     if (!class_exists('ZipArchive')) {
         throw new RuntimeException('El servidor requiere la extensión PHP zip para leer archivos Excel .xlsx. También puedes usar CSV.');
     }
 
     $Zip = SgceAbrirXlsxImportacionSeguro((string)$RutaArchivo);
 
+    if ($Progreso !== null) { $Progreso('Abriendo el libro de Excel…'); }
     $SharedStrings = SharedStringsExcel($Zip);
     $HojasExcel = SgceHojasExcel($Zip);
     $NombreHoja = SgceResolverHojaExcelImportacion($HojasExcel, $NombresHojaPreferidos);
@@ -253,6 +254,9 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
     }
 
     $XmlHoja = SgceXmlExcelSeguro($XmlHoja);
+    if ($RechazarFormulas && preg_match('/<(?:[A-Za-z0-9_]+:)?f\b/i', $XmlHoja)) {
+        throw new RuntimeException('La plantilla de captura admite valores escritos, sin fórmulas.');
+    }
     if (stripos($XmlHoja, '<worksheet') === false && !preg_match('/<[^>]*:worksheet\b/i', $XmlHoja)) {
         throw new RuntimeException('La hoja de Excel no tiene formato válido. Hoja detectada: ' . $NombreHoja . '.');
     }
@@ -261,9 +265,15 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
     $MaxColumnasImportacion = 80;
     $Filas = [];
     $Posicion = 0;
+    $TamanoHoja = strlen($XmlHoja);
+    $FilasLeidas = 0;
+    if ($Progreso !== null) { $Progreso('Leyendo la hoja de Excel', 0, $TamanoHoja); }
     while (preg_match('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*?(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
         $XmlHoja, $FilaXml, PREG_OFFSET_CAPTURE, $Posicion) === 1) {
         $Posicion = $FilaXml[0][1] + strlen($FilaXml[0][0]);
+        if ($Progreso !== null && ++$FilasLeidas % 128 === 0) {
+            $Progreso('Leyendo la hoja de Excel', $Posicion, $TamanoHoja);
+        }
         $ContenidoFila = $FilaXml[1][0] ?? '';
         if ($ContenidoFila === '') { continue; }
         $Fila = [];
@@ -318,6 +328,7 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = []) {
         }
     }
 
+    if ($Progreso !== null) { $Progreso('Hoja de Excel leída', 1, 1); }
     return $Filas;
 }
 

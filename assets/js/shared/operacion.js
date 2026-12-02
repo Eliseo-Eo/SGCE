@@ -1,11 +1,19 @@
 (function () {
     'use strict';
 
+    const TIEMPO_SOLICITUD = 10 * 60 * 1000;
+    const TIEMPO_CONSULTA = 4000;
+    const RESULTADO_INCIERTO = 'El servidor pudo haber guardado cambios. Recarga la página y revisa el listado o el historial antes de volver a enviar.';
     let EnCurso = false;
+    let EscrituraSinConfirmar = false;
 
     function UrlLocal(Direccion) {
-        const Url = new URL(Direccion, document.baseURI);
-        return Url.origin === location.origin ? Url : null;
+        try {
+            const Url = new URL(Direccion, document.baseURI);
+            return Url.origin === location.origin ? Url : null;
+        } catch (Error) {
+            return null;
+        }
     }
 
     function SeguirServidor(Solicitud, Estado) {
@@ -18,16 +26,18 @@
         let Peticion;
 
         async function Consultar() {
-            Peticion = new AbortController();
+            const Control = new AbortController();
+            Peticion = Control;
+            const Limite = setTimeout(() => Control.abort(), TIEMPO_CONSULTA);
             try {
                 const Respuesta = await fetch(new URL('api/admin/progreso-operacion.php', document.baseURI), {
                     cache: 'no-store',
                     headers: {'X-SGCE-Progreso': Token},
-                    signal: Peticion.signal
+                    signal: Control.signal
                 });
                 if (Respuesta.status === 200) {
                     const Datos = await Respuesta.json();
-                    if (Activo && typeof Datos.etapa === 'string') {
+                    if (Activo && !Control.signal.aborted && typeof Datos.etapa === 'string') {
                         Estado.actualizar(Datos.etapa, Number.isInteger(Datos.porcentaje)
                             ? {lengthComputable: true, loaded: Datos.porcentaje, total: 100} : null);
                     }
@@ -35,6 +45,8 @@
             } catch (Error) {
                 // Los errores del canal de estado no detienen el trabajo principal.
             } finally {
+                clearTimeout(Limite);
+                Peticion = null;
                 if (Activo) Temporizador = setTimeout(Consultar, 650);
             }
         }
@@ -68,14 +80,16 @@
             nodo: Estado,
             actualizar(Texto, Evento) {
                 if (Mensaje.textContent !== Texto) Mensaje.textContent = Texto;
-                const Medible = Evento && Evento.lengthComputable && Evento.total > 0;
+                const Medible = Evento?.lengthComputable && Number.isFinite(Evento.loaded)
+                    && Number.isFinite(Evento.total) && Evento.total > 0;
                 Barra.hidden = !Medible;
-                Porcentaje.textContent = '';
                 if (Medible) {
-                    const Valor = Math.min(100, Math.floor(Evento.loaded * 100 / Evento.total));
+                    const Valor = Math.max(0, Math.min(100, Math.floor(Evento.loaded * 100 / Evento.total)));
                     Barra.value = Valor;
                     Barra.setAttribute('aria-label', Texto);
                     Porcentaje.textContent = Valor + '%';
+                } else {
+                    Porcentaje.textContent = '';
                 }
             },
             terminar(Texto, Error) {
@@ -85,30 +99,62 @@
         };
     }
 
-    function CrearDialogo(Estado) {
+    function BotonSalida(Texto) {
+        const Boton = document.createElement('button');
+        Boton.type = 'button';
+        Boton.className = 'SgceOperacionCerrar';
+        const Icono = document.createElement('i');
+        Icono.className = 'fa-solid fa-xmark';
+        Icono.setAttribute('aria-hidden', 'true');
+        const Etiqueta = document.createElement('span');
+        Etiqueta.textContent = Texto;
+        Boton.append(Icono, Etiqueta);
+        return {Boton, Etiqueta};
+    }
+
+    function PresentarEstado(Estado, Modal, TextoSalida, Cancelar) {
+        const {Boton, Etiqueta} = BotonSalida(TextoSalida);
+        if (Modal) {
+            const Cuerpo = Modal.querySelector('.SgceConfirmBody');
+            if (!Cuerpo) return null;
+            Cuerpo.querySelector('.SgceOperacionEstado')?.remove();
+            Cuerpo.appendChild(Estado.nodo);
+            Estado.nodo.appendChild(Boton);
+            if (Cancelar) Boton.addEventListener('click', Cancelar, {once: true});
+            const Salidas = Array.from(Modal.querySelectorAll('[data-bs-dismiss="modal"]'));
+            const Deshabilitados = Salidas.map(Salida => Salida.disabled);
+            Salidas.forEach(Salida => { Salida.disabled = true; });
+            Modal.dataset.sgceOperacionActiva = '1';
+            Modal.focus({preventScroll: true});
+            return function () {
+                Boton.remove();
+                delete Modal.dataset.sgceOperacionActiva;
+                Salidas.forEach((Salida, I) => { Salida.disabled = Deshabilitados[I]; });
+                Modal.querySelector('.SgceConfirmCancel')?.focus();
+            };
+        }
+
         const Dialogo = document.createElement('dialog');
         Dialogo.className = 'SgceOperacionDialogo';
         Dialogo.setAttribute('aria-label', Estado.nodo.querySelector('strong').textContent);
         if (typeof Dialogo.showModal !== 'function') return null;
-        const Cerrar = document.createElement('button');
-        Cerrar.type = 'button';
-        Cerrar.className = 'SgceOperacionCerrar';
-        const IconoCerrar = document.createElement('i');
-        IconoCerrar.className = 'fa-solid fa-xmark';
-        IconoCerrar.setAttribute('aria-hidden', 'true');
-        Cerrar.append(IconoCerrar, 'Cerrar');
-        Cerrar.hidden = true;
-        Cerrar.addEventListener('click', () => Dialogo.close());
+        Boton.addEventListener('click', () => {
+            if (Cancelar) Cancelar();
+            else Dialogo.close();
+        });
         Dialogo.addEventListener('cancel', Evento => {
-            if (Cerrar.hidden) Evento.preventDefault();
+            if (!Cancelar) return;
+            Evento.preventDefault();
+            Cancelar();
         });
         Dialogo.addEventListener('close', () => Dialogo.remove(), {once: true});
-        Dialogo.append(Estado.nodo, Cerrar);
+        Dialogo.append(Estado.nodo, Boton);
         document.body.appendChild(Dialogo);
         Dialogo.showModal();
         return function () {
-            Cerrar.hidden = false;
-            Cerrar.focus();
+            Cancelar = null;
+            Etiqueta.textContent = 'Cerrar';
+            Boton.focus();
         };
     }
 
@@ -120,38 +166,59 @@
             || (!EsAnalisis && Formulario.dataset.sgceConfirm !== 'import')) return false;
         if (EnCurso) return true;
 
-        const Datos = new FormData(Formulario);
-        if (Boton && Boton.form === Formulario && Boton.name) Datos.append(Boton.name, Boton.value);
         const Estado = CrearEstado(EsAnalisis ? 'Analizando archivo'
             : (Url.pathname.endsWith('/RestaurarBD.php') ? 'Importando respaldo' : 'Importando datos'));
-        const Procesando = EsAnalisis ? 'Revisando el contenido del archivo…' : 'Procesando la importación en el servidor…';
-        let Liberar;
-        if (Modal) {
-            const Cuerpo = Modal.querySelector('.SgceConfirmBody');
-            Cuerpo.appendChild(Estado.nodo);
-            const Salidas = Modal.querySelectorAll('[data-bs-dismiss="modal"]');
-            Salidas.forEach(BotonCerrar => { BotonCerrar.disabled = true; });
-            Modal.dataset.sgceOperacionActiva = '1';
-            Modal.focus({preventScroll: true});
-            Liberar = function () {
-                delete Modal.dataset.sgceOperacionActiva;
-                Salidas.forEach(BotonCerrar => { BotonCerrar.disabled = false; });
-                Modal.querySelector('.SgceConfirmCancel').focus();
-            };
-        } else {
-            Liberar = CrearDialogo(Estado);
-            if (!Liberar) return false;
+        if (EscrituraSinConfirmar && !EsAnalisis) {
+            const Cerrar = PresentarEstado(Estado, Modal, 'Cerrar', null);
+            Estado.terminar(RESULTADO_INCIERTO, true);
+            Cerrar?.();
+            return true;
         }
 
+        const Datos = new FormData(Formulario);
+        if (Boton && Boton.form === Formulario && Boton.name) Datos.append(Boton.name, Boton.value);
+        const Procesando = EsAnalisis ? 'Revisando el contenido del archivo…' : 'Procesando la importación en el servidor…';
         const TieneArchivo = Array.from(Datos.values()).some(Valor => Valor instanceof File && Valor.size > 0);
         Estado.actualizar(TieneArchivo ? 'Subiendo archivo…' : Procesando);
+
         const Solicitud = new XMLHttpRequest();
         Solicitud.open('POST', Url);
+        Solicitud.timeout = TIEMPO_SOLICITUD;
         Solicitud.setRequestHeader('X-SGCE-Operacion', '1');
         Solicitud.setRequestHeader('Accept', 'application/json');
         Solicitud.responseType = 'json';
         const Servidor = SeguirServidor(Solicitud, Estado);
+        const Liberar = PresentarEstado(Estado, Modal, 'Dejar de esperar', () => Solicitud.abort());
+        if (!Liberar) return false;
         Solicitud.addEventListener('loadend', Servidor.detener);
+
+        function Terminar(Texto, Error) {
+            EnCurso = false;
+            Servidor.detener();
+            Estado.terminar(Texto, Error);
+            Liberar();
+        }
+
+        function SinConfirmar(Texto) {
+            if (!EsAnalisis) EscrituraSinConfirmar = true;
+            Terminar(EsAnalisis ? Texto : Texto + ' ' + RESULTADO_INCIERTO, true);
+        }
+
+        Solicitud.onerror = () => SinConfirmar('Se interrumpió la conexión.');
+        Solicitud.ontimeout = () => SinConfirmar('El servidor excedió el tiempo de espera.');
+        Solicitud.onabort = () => SinConfirmar('Se dejó de esperar la respuesta.');
+        Solicitud.onload = function () {
+            const Respuesta = Solicitud.response;
+            const Destino = Respuesta && typeof Respuesta.redirect === 'string' && UrlLocal(Respuesta.redirect);
+            if (Solicitud.status === 200 && Destino) {
+                Terminar('Mostrando el resultado…', false);
+                location.assign(Destino.href);
+            } else if (Solicitud.status === 413) {
+                Terminar('El archivo supera el límite de tamaño del servidor.', true);
+            } else {
+                SinConfirmar('No se pudo confirmar el resultado.');
+            }
+        };
         if (TieneArchivo) {
             Solicitud.upload.onprogress = Evento => Estado.actualizar('Subiendo archivo…', Evento);
             Solicitud.upload.onload = () => {
@@ -161,58 +228,46 @@
         } else {
             Servidor.iniciar();
         }
-        function ErrorImportacion() {
-            EnCurso = false;
-            Estado.terminar(Solicitud.status === 413
-                ? 'El archivo supera el límite de tamaño del servidor.'
-                : 'No se pudo confirmar el resultado. Revisa el listado antes de repetir la operación.', true);
-            Liberar();
-        }
-        Solicitud.onerror = ErrorImportacion;
-        Solicitud.onload = function () {
-            const Respuesta = Solicitud.response;
-            const Destino = Respuesta && typeof Respuesta.redirect === 'string' && UrlLocal(Respuesta.redirect);
-            if (Solicitud.status === 200 && Destino) {
-                EnCurso = false;
-                Estado.terminar('Mostrando el resultado…');
-                Liberar();
-                location.assign(Destino.href);
-            } else {
-                ErrorImportacion();
-            }
-        };
         EnCurso = true;
-        Solicitud.send(Datos);
+        try {
+            Solicitud.send(Datos);
+        } catch (Error) {
+            SinConfirmar('No se pudo iniciar la importación.');
+        }
         return true;
     }
 
     function Descargar(Url) {
         if (EnCurso) return true;
         const Estado = CrearEstado('Exportando archivo');
-        const Liberar = CrearDialogo(Estado);
-        if (!Liberar) return false;
         Estado.actualizar('Preparando el archivo en el servidor…');
         const Solicitud = new XMLHttpRequest();
         Solicitud.open('GET', Url);
+        Solicitud.timeout = TIEMPO_SOLICITUD;
         Solicitud.responseType = 'blob';
-        const EsRespaldo = /\/(?:ExportarDatosBD|RespaldoCompleto)\.php$/i.test(Url.pathname);
-        const Servidor = EsRespaldo ? SeguirServidor(Solicitud, Estado) : null;
-        if (Servidor) Solicitud.addEventListener('loadend', Servidor.detener);
+        const Servidor = SeguirServidor(Solicitud, Estado);
+        const Liberar = PresentarEstado(Estado, null, 'Cancelar descarga', () => Solicitud.abort());
+        if (!Liberar) return false;
+        Solicitud.addEventListener('loadend', Servidor.detener);
         Solicitud.onprogress = Evento => {
-            Servidor?.detener();
+            if (Evento.loaded <= 0) return;
+            Servidor.detener();
             Estado.actualizar('Descargando archivo…', Evento);
         };
         function Terminar(Texto, Error) {
             EnCurso = false;
+            Servidor.detener();
             Estado.terminar(Texto, Error);
             Liberar();
         }
         Solicitud.onerror = () => Terminar('Se interrumpió la descarga. Intenta nuevamente.', true);
+        Solicitud.ontimeout = () => Terminar('La descarga excedió el tiempo de espera. Reduce el rango o inténtalo de nuevo.', true);
+        Solicitud.onabort = () => Terminar('Descarga cancelada.', true);
         Solicitud.onload = function () {
             const Disposicion = Solicitud.getResponseHeader('Content-Disposition') || '';
             const Archivo = Disposicion.match(/(?:^|;)\s*filename="([^"]+)"/i);
             if (Solicitud.status === 413) {
-                Terminar('El archivo supera el límite de esta exportación. Reduce el rango o, para reportes, elige Excel si está disponible.', true);
+                Terminar('El archivo supera el límite de esta exportación. Reduce el rango o aplica más filtros.', true);
                 return;
             }
             if (Solicitud.status !== 200 || !/^attachment\b/i.test(Disposicion) || !Solicitud.response) {
@@ -231,8 +286,12 @@
             Terminar('Archivo entregado al navegador.');
         };
         EnCurso = true;
-        Servidor?.iniciar();
-        Solicitud.send();
+        Servidor.iniciar();
+        try {
+            Solicitud.send();
+        } catch (Error) {
+            Terminar('No se pudo iniciar la descarga. Intenta nuevamente.', true);
+        }
         return true;
     }
 

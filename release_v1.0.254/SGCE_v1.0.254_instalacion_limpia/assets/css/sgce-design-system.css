@@ -1,0 +1,1719 @@
+/* SGCE Design System
+ * Capa canónica de componentes, profundidad y semántica visual.
+ * Sistema visual canónico de SGCE.
+ */
+
+/* ========================================================================
+   0) TOKENS CANÓNICOS DE PRODUCCIÓN
+   Una única fuente de verdad para color semántico y profundidad.
+   ======================================================================== */
+:root{
+  --sgce-color-brand:#97051E;
+  --sgce-color-brand-dark:#6F0316;
+  --sgce-color-save:#07845F;
+  --sgce-color-save-dark:#056B4D;
+  --sgce-color-edit:#2563EB;
+  --sgce-color-utility:#0F6173;
+  --sgce-color-utility-dark:#0B4653;
+  --sgce-color-danger:#B42338;
+  --sgce-color-warning:#B7791F;
+  --sgce-color-cancel:#526173;
+  --sgce-border:#DCE4EC;
+  --sgce-border-soft:#E8EDF2;
+  --sgce-surface:#FFFFFF;
+  --sgce-surface-muted:#F8FAFC;
+  --sgce-text:#263247;
+  --sgce-text-muted:#66758A;
+  --sgce-shadow-control:0 1px 2px rgba(15,23,42,.035);
+  --sgce-shadow-button:0 4px 10px rgba(15,23,42,.10);
+  --sgce-shadow-button-hover:0 7px 14px rgba(15,23,42,.13);
+  --sgce-shadow-card:0 8px 20px rgba(15,23,42,.055);
+  --sgce-shadow-card-hover:0 11px 24px rgba(15,23,42,.075);
+  --sgce-shadow-modal:0 24px 58px rgba(15,23,42,.22);
+  --sgce-radius-control:13px;
+  --sgce-radius-card:20px;
+  --sgce-control-height:44px;
+}
+
+/* ================================================================
+   1) PANEL ADMIN · MI CUENTA
+   ================================================================ */
+.SgceHeroAccountBtn{
+  position:relative!important;
+  isolation:isolate!important;
+  min-height:44px!important;
+  height:44px!important;
+  padding:0 12px 0 8px!important;
+  gap:9px!important;
+  border-radius:15px!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(250,246,247,.96))!important;
+  color:var(--SgceGuindaOscuro)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,1),0 8px 18px rgba(48,15,21,.13)!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  letter-spacing:.01em!important;
+  text-transform:none!important;
+  text-shadow:none!important;
+  overflow:hidden!important;
+  transition:transform .18s ease,box-shadow .22s ease,background-color .22s ease,border-color .22s ease!important;
+}
+.SgceHeroAccountBtn::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.75) 40%,transparent 62%);
+  transform:translateX(-125%);
+  transition:transform .48s ease;
+}
+.SgceHeroAccountBtn:hover,
+.SgceHeroAccountBtn:focus-visible{
+  color:var(--SgceGuindaOscuro)!important;
+  transform:translateY(-2px)!important;
+  border-color:rgba(255,255,255,.95)!important;
+  background:linear-gradient(145deg,#FFFFFF,#FFF7F9)!important;
+  box-shadow:inset 0 1px 0 #fff,0 13px 25px rgba(48,15,21,.18)!important;
+}
+.SgceHeroAccountBtn:hover::before,
+.SgceHeroAccountBtn:focus-visible::before{transform:translateX(125%)}
+.SgceHeroAccountBtn:focus-visible{outline:3px solid rgba(255,255,255,.42)!important;outline-offset:2px!important}
+.SgceHeroAccountIcon{
+  width:28px;
+  height:28px;
+  min-width:28px;
+  border-radius:10px;
+  display:inline-grid;
+  place-items:center;
+  color:var(--SgceGuinda)!important;
+  background:linear-gradient(145deg,#FFF0F3,#FFFFFF);
+  border:1px solid rgba(var(--SgceGuindaRGB),.11);
+  box-shadow:inset 0 1px 0 #fff;
+  font-size:12px;
+}
+.SgceHeroAccountChevron{font-size:9px!important;opacity:.48;transition:transform .18s ease,opacity .18s ease}
+.SgceHeroAccountBtn:hover .SgceHeroAccountChevron{transform:translateX(2px);opacity:.78}
+
+/* ================================================================
+   2) REPORTES · SUITE ACADÉMICA 6-UP
+   ================================================================ */
+.SgceReportsPage .SgceAcademicReportsGrid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:1fr!important;
+  gap:12px!important;
+  align-items:stretch!important;
+}
+.SgceReportsPage .SgceAcademicReportCard{
+  min-width:0!important;
+  height:100%!important;
+  padding:14px!important;
+  border-radius:17px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FCFDFE 100%)!important;
+  border:1px solid rgba(var(--SgceGuindaRGB),.52)!important;
+  box-shadow:0 8px 20px rgba(15,23,42,.055)!important;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+.SgceReportsPage .SgceAcademicReportCard:hover,
+.SgceReportsPage .SgceAcademicReportCard:focus-within{
+  transform:translateY(-2px)!important;
+  border-color:rgba(var(--SgceGuindaRGB),.78)!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFF8FA 100%)!important;
+  box-shadow:0 13px 26px rgba(15,23,42,.075),0 0 0 2px rgba(var(--SgceGuindaRGB),.045)!important;
+}
+.SgceReportsPage .SgceAcademicReportCard h6{
+  min-height:38px!important;
+  margin:0 0 5px!important;
+  display:flex!important;
+  align-items:flex-start!important;
+  font-size:12.5px!important;
+  line-height:1.22!important;
+  font-weight:800!important;
+  color:#172033!important;
+}
+.SgceReportsPage .SgceAcademicReportCard p{
+  min-height:48px!important;
+  margin:0 0 10px!important;
+  font-size:10.5px!important;
+  line-height:1.42!important;
+  color:#66758A!important;
+}
+.SgceReportsPage .SgceAcademicReportFilters{
+  width:100%!important;
+  margin-top:auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  gap:7px!important;
+}
+.SgceReportsPage .SgceAcademicReportFilters .form-select{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:40px!important;
+  min-height:40px!important;
+  border-radius:12px!important;
+  padding-top:0!important;
+  padding-bottom:0!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  border:1px solid #DCE4EE!important;
+  box-shadow:none!important;
+}
+.SgceReportsPage .SgceAcademicReportFilters .SgceReportBtn{
+  width:100%!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  border-radius:999px!important;
+  font-size:11px!important;
+}
+@media(min-width:1450px){
+  .SgceReportsPage .SgceReportsWrap{max-width:1500px!important}
+  .SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important}
+}
+@media(min-width:900px) and (max-width:1199px){
+  .SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:899px){
+  .SgceReportsPage .SgceAcademicReportsGrid{grid-template-columns:1fr!important}
+  .SgceReportsPage .SgceAcademicReportCard h6,
+  .SgceReportsPage .SgceAcademicReportCard p{min-height:0!important}
+}
+
+/* ================================================================
+   3) USUARIOS · TOOLBAR Y EXPORTACIÓN
+   ================================================================ */
+.SgceUsersPage .SgceUsersTableHeader{overflow:visible!important}
+.SgceUsersPage .SgceUsersFilterBar{
+  display:grid!important;
+  grid-template-columns:minmax(250px,1fr) 180px 155px max-content!important;
+  gap:9px!important;
+  align-items:center!important;
+  overflow:visible!important;
+}
+.SgceUsersPage .SgceUsersFilterBar>input.form-control,
+.SgceUsersPage .SgceUsersFilterBar>select.form-select{
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:44px!important;
+  min-height:44px!important;
+  margin:0!important;
+  border-radius:13px!important;
+  border:1px solid #DCE4EE!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.025)!important;
+}
+.SgceUsersPage .SgceToolbarActions{
+  width:max-content!important;
+  min-width:0!important;
+  margin:0!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.SgceUsersPage .SgceToolbarActions .BtnFilter{
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:0!important;
+  border-radius:13px!important;
+  box-shadow:0 8px 16px rgba(var(--SgceGuindaRGB),.14)!important;
+  transition:transform .16s ease,box-shadow .16s ease!important;
+}
+.SgceUsersPage .SgceToolbarActions .BtnFilter:hover{transform:translateY(-1px);box-shadow:0 11px 20px rgba(var(--SgceGuindaRGB),.20)!important}
+.SgceUsersPage .SgceReportExportMenu{margin:0!important}
+.SgceUsersPage .SgceReportExportTrigger{
+  height:44px!important;
+  min-height:44px!important;
+  min-width:124px!important;
+  padding:0 14px!important;
+  border-radius:13px!important;
+  border:1px solid rgba(var(--SgceGuindaRGB),.16)!important;
+  background:linear-gradient(145deg,#FFFFFF,#FFF8FA)!important;
+  color:var(--SgceGuindaOscuro)!important;
+  box-shadow:0 6px 14px rgba(15,23,42,.07),inset 0 1px 0 #fff!important;
+  text-shadow:none!important;
+  font-size:12px!important;
+  font-weight:700!important;
+}
+.SgceUsersPage .SgceReportExportTrigger:hover,
+.SgceUsersPage .SgceReportExportTrigger:focus-visible{
+  color:#FFFFFF!important;
+  background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;
+  border-color:transparent!important;
+  box-shadow:0 10px 20px rgba(var(--SgceGuindaRGB),.20)!important;
+}
+@media(max-width:1199px){
+  .SgceUsersPage .SgceUsersFilterBar{grid-template-columns:minmax(220px,1fr) minmax(135px,180px) minmax(130px,160px);}
+  .SgceUsersPage .SgceUsersFilterBar>.SgceToolbarActions{grid-column:1/-1;justify-self:end!important}
+}
+@media(max-width:720px){
+  .SgceUsersPage .SgceUsersFilterBar{display:flex!important;flex-direction:column!important;align-items:stretch!important;height:auto!important;min-height:0!important}
+  .SgceUsersPage .SgceUsersFilterBar>input.form-control,
+  .SgceUsersPage .SgceUsersFilterBar>select.form-select{
+    width:100%!important;max-width:none!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important
+  }
+  .SgceUsersPage .SgceUsersFilterBar>.SgceToolbarActions{
+    width:100%!important;display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;flex:0 0 46px!important;height:46px!important
+  }
+  .SgceUsersPage .SgceToolbarActions .SgceReportExportMenu,
+  .SgceUsersPage .SgceToolbarActions .SgceReportExportTrigger{width:100%!important}
+}
+
+/* ================================================================
+   4) CONDUCTA · CONTROLES Y ACCIONES HOMOLOGADAS
+   ================================================================ */
+.ConductaAdminPage .ConductaFormCard,
+.ConductaAdminPage .ConductaFilterCard,
+.ConductaAdminPage .ConductaTableCard{
+  border-radius:20px!important;
+  border:1px solid rgba(226,232,240,.92)!important;
+  box-shadow:0 12px 28px rgba(15,23,42,.065)!important;
+}
+.ConductaAdminPage .ConductaManualForm .form-control:not(textarea),
+.ConductaAdminPage .ConductaManualForm .form-select,
+.ConductaAdminPage .ConductaFilterForm .form-control:not(textarea),
+.ConductaAdminPage .ConductaFilterForm .form-select,
+.ConductaAdminPage .ConductaRevisionForm .form-control:not(textarea),
+.ConductaAdminPage .ConductaRevisionForm .form-select{
+  height:44px!important;
+  min-height:44px!important;
+  border-radius:13px!important;
+  border:1px solid #DCE4EE!important;
+  box-shadow:none!important;
+}
+.ConductaFilterActions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:8px!important;
+  flex-wrap:wrap!important;
+}
+.ConductaActionBtn{
+  min-height:42px!important;
+  height:42px!important;
+  border-radius:999px!important;
+  padding:0 16px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  border:1px solid transparent!important;
+  font-size:11px!important;
+  line-height:1!important;
+  font-weight:800!important;
+  text-decoration:none!important;
+  transition:transform .16s ease,box-shadow .18s ease,background-color .18s ease,color .18s ease,border-color .18s ease!important;
+}
+.ConductaActionBtn:hover{transform:translateY(-1px)}
+.ConductaActionPrimary{
+  color:#fff!important;
+  background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;
+  box-shadow:0 9px 18px rgba(var(--SgceGuindaRGB),.16)!important;
+}
+.ConductaActionSecondary{
+  color:#475569!important;
+  background:#fff!important;
+  border-color:#D9E1EA!important;
+  box-shadow:0 4px 10px rgba(15,23,42,.045)!important;
+}
+.ConductaActionSecondary:hover{color:var(--SgceGuindaOscuro)!important;border-color:rgba(var(--SgceGuindaRGB),.22)!important;background:#FFF9FA!important}
+.ConductaActionPdf{
+  color:#A61B2E!important;
+  background:#FFF!important;
+  border-color:#F0CCD2!important;
+  box-shadow:0 4px 10px rgba(15,23,42,.045)!important;
+}
+.ConductaActionPdf:hover{color:#fff!important;background:linear-gradient(135deg,#8F1024,#B42338)!important;border-color:transparent!important}
+.ConductaAdminPage .ConductaReviewBtn,
+.ConductaAdminPage .ConductaRevisionCancel,
+.ConductaAdminPage .ConductaRevisionSave,
+.ConductaAdminPage .ConductaPrimarySave{
+  min-height:42px!important;
+  height:42px!important;
+  border-radius:999px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+}
+@media(max-width:767px){
+  .ConductaFilterActions{justify-content:stretch!important}
+  .ConductaActionBtn{flex:1 1 100%!important}
+}
+
+/* ================================================================
+   5) PLANEACIONES · CALENDARIO PROGRESIVO INDIVIDUAL
+   ================================================================ */
+.PlaneacionesAdminPage .PlaneacionesCalendarioCard{overflow:visible!important}
+.PlaneacionesAdminPage .PlaneacionesCalendarIntro{
+  margin:12px 0 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarIntroText{
+  margin:0;
+  color:#64748B;
+  font-size:11px;
+  line-height:1.45;
+  font-weight:600;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarSummary{display:flex;gap:6px;flex-wrap:wrap}
+.PlaneacionesAdminPage .PlaneacionesCalendarSummary span{
+  min-height:28px;
+  padding:5px 9px;
+  border-radius:999px;
+  border:1px solid #E3E9F0;
+  background:#F8FAFC;
+  color:#526173;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarioGrid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarioItem{
+  min-width:0!important;
+  min-height:148px!important;
+  padding:13px!important;
+  border:1px solid rgba(var(--SgceGuindaRGB),.34)!important;
+  border-radius:16px!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FCFDFE 100%)!important;
+  box-shadow:0 6px 16px rgba(15,23,42,.045)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+  overflow:hidden!important;
+  transition:transform .16s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarioItem:hover,
+.PlaneacionesAdminPage .PlaneacionesCalendarioItem:focus-within{
+  transform:translateY(-2px)!important;
+  border-color:rgba(var(--SgceGuindaRGB),.58)!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFF8FA 100%)!important;
+  box-shadow:0 11px 22px rgba(15,23,42,.07),0 0 0 2px rgba(var(--SgceGuindaRGB),.035)!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarioItemHead{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:8px!important}
+.PlaneacionesAdminPage .PlaneacionesCalendarioItemHead strong{font-size:11px!important;line-height:1.2!important;color:#162033!important}
+.PlaneacionesAdminPage .PlaneacionVentanaBadge{font-size:8px!important;padding:4px 7px!important;line-height:1!important;white-space:nowrap!important}
+.PlaneacionesAdminPage .PlaneacionesCalendarPeriod{
+  min-height:38px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarPeriod strong{font-size:11px;color:#263247;line-height:1.3}
+.PlaneacionesAdminPage .PlaneacionesCalendarPeriod small{font-size:9px;color:#718096;font-weight:600;line-height:1.35}
+
+/* Acción secundaria de calendario: equilibrio visual 1.0.233.
+   Conserva profundidad real en reposo y un cambio cromático visible al hover,
+   sin volver al relleno guinda sólido ni al halo excesivo de versiones previas. */
+.PlaneacionesAdminPage .PlaneacionesCalendarConfigure{
+  margin-top:auto!important;
+  width:100%!important;
+  min-height:40px!important;
+  height:40px!important;
+  border-radius:11px!important;
+  border:1px solid #D7E0E8!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FCFDFE 100%)!important;
+  color:var(--SgceGuindaOscuro)!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  box-shadow:0 4px 10px rgba(15,23,42,.075),0 2px 5px rgba(var(--SgceGuindaRGB),.045)!important;
+  text-shadow:none!important;
+  transition:transform .16s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarConfigure:hover{
+  transform:translateY(-1px)!important;
+  background:linear-gradient(135deg,#FFF8F9 0%,#FCECEF 100%)!important;
+  color:var(--SgceGuindaOscuro)!important;
+  border-color:rgba(var(--SgceGuindaRGB),.28)!important;
+  box-shadow:0 7px 14px rgba(15,23,42,.09),0 3px 8px rgba(var(--SgceGuindaRGB),.10)!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarConfigure:focus-visible{
+  transform:translateY(-1px)!important;
+  background:linear-gradient(135deg,#FFF9FA 0%,#FDF1F3 100%)!important;
+  color:var(--SgceGuindaOscuro)!important;
+  border-color:rgba(var(--SgceGuindaRGB),.32)!important;
+  outline:0!important;
+  box-shadow:0 0 0 3px rgba(var(--SgceGuindaRGB),.08),0 6px 12px rgba(15,23,42,.08)!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarConfigure:active{
+  transform:translateY(0)!important;
+  background:#F9E9EC!important;
+  border-color:rgba(var(--SgceGuindaRGB),.24)!important;
+  box-shadow:0 2px 5px rgba(15,23,42,.065)!important;
+}
+.PlaneacionesAdminPage .PlaneacionesCalendarReadOnly{margin-top:auto;font-size:9px;color:#8793A3;font-weight:700}
+
+/* Modal de una sola entrega */
+.PlaneacionesCalendarModal .modal-content{
+  border:0!important;
+  border-radius:22px!important;
+  overflow:hidden!important;
+  box-shadow:0 26px 70px rgba(15,23,42,.22)!important;
+}
+.PlaneacionesCalendarModalHeader{
+  padding:18px 20px!important;
+  border:0!important;
+  background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;
+  color:#fff!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+}
+.PlaneacionesCalendarModalIcon{
+  width:42px;height:42px;min-width:42px;border-radius:14px;
+  display:grid;place-items:center;
+  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);
+  font-size:17px;
+}
+.PlaneacionesCalendarModalTitle{min-width:0;flex:1}
+.PlaneacionesCalendarModalTitle span{display:block;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;opacity:.78}
+.PlaneacionesCalendarModalTitle h5{margin:2px 0 0;font-size:17px;font-weight:800;color:#fff}
+.PlaneacionesCalendarModalHeader .btn-close{filter:invert(1) grayscale(1);opacity:.78}
+.PlaneacionesCalendarModal .modal-body{padding:20px!important}
+.PlaneacionesCalendarModalState{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;margin-bottom:15px;border-radius:13px;
+  background:#F8FAFC;border:1px solid #E5EBF2;
+}
+.PlaneacionesCalendarModalState small{font-size:9px;color:#6B7788;font-weight:600}
+.PlaneacionesCalendarDateGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.PlaneacionesCalendarDateGrid .form-control{height:46px!important;min-height:46px!important;border-radius:13px!important;border:1px solid #DCE4EE!important;font-weight:700!important}
+.PlaneacionesCalendarHelp{margin:13px 0 0;color:#64748B;font-size:9.5px;line-height:1.5;font-weight:600;display:flex;gap:7px;align-items:flex-start}
+.PlaneacionesCalendarModalFooter{padding:14px 20px 18px!important;border-top:1px solid #EEF2F6!important;display:flex!important;align-items:center!important;gap:8px!important}
+.PlaneacionesCalendarDelete{
+  margin-right:auto!important;
+  min-height:40px!important;
+  border:1px solid #F0CDD2!important;
+  border-radius:999px!important;
+  background:#FFF!important;
+  color:#A61B2E!important;
+  padding:0 14px!important;
+  font-size:10px!important;
+  font-weight:800!important;
+}
+.PlaneacionesCalendarCancel,
+.PlaneacionesCalendarSave{
+  min-height:40px!important;
+  border-radius:999px!important;
+  padding:0 15px!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:7px!important;
+}
+.PlaneacionesCalendarCancel{border:1px solid #DDE4EC!important;background:#FFF!important;color:#526173!important}
+.PlaneacionesCalendarSave{border:0!important;background:linear-gradient(135deg,var(--SgceGuindaOscuro),var(--SgceGuinda))!important;color:#fff!important;box-shadow:0 9px 18px rgba(var(--SgceGuindaRGB),.18)!important}
+@media(min-width:1500px){.PlaneacionesAdminPage .PlaneacionesCalendarioGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(min-width:900px) and (max-width:1199px){.PlaneacionesAdminPage .PlaneacionesCalendarioGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:600px) and (max-width:899px){.PlaneacionesAdminPage .PlaneacionesCalendarioGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:599px){
+  .PlaneacionesAdminPage .PlaneacionesCalendarioGrid{grid-template-columns:1fr!important}
+  .PlaneacionesCalendarDateGrid{grid-template-columns:1fr}
+  .PlaneacionesCalendarModalFooter{flex-wrap:wrap!important}
+  .PlaneacionesCalendarDelete{width:100%!important;margin:0 0 3px!important}
+  .PlaneacionesCalendarCancel,.PlaneacionesCalendarSave{flex:1 1 calc(50% - 4px)!important;justify-content:center!important}
+}
+
+/* Exportar = utilidad: azul petróleo en todos los paneles administrativos. */
+html body .SgceReportExportTrigger,
+html body .SgceUsersPage .SgceReportExportTrigger,
+html body .SgceModuleWrap .SgceReportExportTrigger{
+  border:1px solid rgba(15,97,115,.18)!important;
+  background:linear-gradient(135deg,#0B4653 0%,#0F6173 54%,#16859A 100%)!important;
+  color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 9px 20px rgba(15,97,115,.20)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+}
+html body .SgceReportExportTrigger:hover,html body .SgceReportExportTrigger:focus-visible,
+html body .SgceUsersPage .SgceReportExportTrigger:hover,html body .SgceUsersPage .SgceReportExportTrigger:focus-visible,
+html body .SgceModuleWrap .SgceReportExportTrigger:hover,html body .SgceModuleWrap .SgceReportExportTrigger:focus-visible,
+html body .SgceReportExportTrigger[aria-expanded="true"]{
+  border-color:transparent!important;
+  background:linear-gradient(135deg,#083944 0%,#0B5362 55%,#0F7183 100%)!important;
+  color:#fff!important;
+  transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 13px 27px rgba(15,97,115,.28)!important;
+}
+html body .SgceReportExportTrigger i,html body .SgceReportExportTrigger .fa-solid,html body .SgceReportExportTrigger .fa-regular{color:#fff!important}
+
+/* Planeaciones: Guardar = verde; Cancelar = gris azulado visible. */
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave{
+  border:0!important;
+  background:linear-gradient(135deg,#047857 0%,#059669 58%,#10B981 100%)!important;
+  color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 22px rgba(5,150,105,.24)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.12)!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave:hover,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave:focus-visible{
+  background:linear-gradient(135deg,#036B50 0%,#047F60 54%,#0D9F74 100%)!important;
+  transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 14px 27px rgba(5,150,105,.30)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave:active{transform:translateY(1px) scale(.985)!important}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel{
+  border:1px solid #475569!important;
+  background:linear-gradient(135deg,#64748B 0%,#526173 52%,#3F4B5C 100%)!important;
+  color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px rgba(51,65,85,.18)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.12)!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel:hover,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel:focus-visible{
+  background:linear-gradient(135deg,#526173 0%,#445164 54%,#334155 100%)!important;
+  color:#fff!important;
+  transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 23px rgba(51,65,85,.24)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel:active{transform:translateY(1px) scale(.985)!important}
+
+/* Configuración: correo como módulo independiente en la columna izquierda. */
+html body .SgceModuleWrap .SgceConfigMailCard{
+  position:relative!important;
+  overflow:hidden!important;
+}
+html body .SgceModuleWrap .SgceConfigMailCard::after{
+  content:"";position:absolute;right:-70px;bottom:-80px;width:190px;height:190px;border-radius:999px;
+  background:radial-gradient(circle,rgba(15,97,115,.075),transparent 68%);pointer-events:none;
+}
+html body .SgceModuleWrap .SgceConfigMailGrid{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:14px!important;align-items:stretch!important;
+}
+html body .SgceModuleWrap .SgceConfigMailPane{
+  min-width:0!important;padding:15px!important;border:1px solid #E3EAF0!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#FFFFFF 0%,#F8FBFC 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.88),0 5px 14px rgba(15,23,42,.035)!important;
+}
+html body .SgceModuleWrap .SgceConfigMailPaneTitle{
+  display:flex!important;align-items:center!important;gap:8px!important;margin:0 0 11px!important;color:#334155!important;font-size:11px!important;font-weight:900!important;text-transform:uppercase!important;letter-spacing:.035em!important;
+}
+html body .SgceModuleWrap .SgceConfigMailPaneTitle i{
+  width:28px!important;height:28px!important;display:inline-grid!important;place-items:center!important;border-radius:10px!important;background:#E9F5F7!important;color:#0F6173!important;
+}
+html body .SgceModuleWrap .SgceConfigMailHelp{
+  display:block!important;margin-top:7px!important;color:#697789!important;font-size:10px!important;line-height:1.45!important;font-weight:650!important;
+}
+html body .SgceModuleWrap .SgceConfigMailStatus{
+  margin-top:10px!important;display:inline-flex!important;align-items:center!important;gap:6px!important;max-width:100%!important;padding:6px 9px!important;border-radius:999px!important;
+  background:#EAF8F1!important;border:1px solid #C9EAD9!important;color:#087A55!important;font-size:9px!important;font-weight:800!important;line-height:1.2!important;
+}
+html body .SgceModuleWrap .SgceConfigMailTestPane{display:flex!important;flex-direction:column!important}
+html body .SgceModuleWrap .SgceConfigMailTestPane .SgceUtilityPetrolBtn{margin-top:10px!important}
+html body .SgceModuleWrap .SgceUtilityPetrolBtn{
+  min-height:43px!important;width:100%!important;border:0!important;border-radius:999px!important;padding:0 16px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+  background:linear-gradient(135deg,#0B4653 0%,#0F6173 55%,#16859A 100%)!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 10px 21px rgba(15,97,115,.20)!important;
+  font-size:10.5px!important;font-weight:850!important;line-height:1!important;transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body .SgceModuleWrap .SgceUtilityPetrolBtn:hover,html body .SgceModuleWrap .SgceUtilityPetrolBtn:focus-visible{
+  background:linear-gradient(135deg,#083944 0%,#0B5362 54%,#0F7183 100%)!important;color:#fff!important;transform:translateY(-1px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 27px rgba(15,97,115,.28)!important;
+}
+html body .SgceModuleWrap .SgceUtilityPetrolBtn:active{transform:translateY(1px) scale(.988)!important}
+html body .SgceModuleWrap .SgceConfigMailTechnical{
+  position:relative;z-index:1;display:flex!important;align-items:flex-start!important;gap:9px!important;margin-top:13px!important;padding:10px 12px!important;border-radius:13px!important;
+  background:#F5F8FA!important;border:1px solid #E5EBF0!important;color:#637083!important;font-size:9.5px!important;font-weight:650!important;line-height:1.45!important;
+}
+html body .SgceModuleWrap .SgceConfigMailTechnical i{color:#0F6173!important;margin-top:2px!important}
+
+@media(max-width:1100px){
+  html body .SgceModuleWrap .SgceConfigMailGrid{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:700px){
+  html body .SgceModuleWrap .SgceConfigMailGrid{grid-template-columns:1fr!important}
+  html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel,
+  html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave{min-height:43px!important}
+}
+/* ========================================================================
+   SELECTOR CANÓNICO SEARCH / CHOICE
+   Choice reutiliza el mismo panel custom sin mostrar una búsqueda innecesaria.
+   ======================================================================== */
+html body .SgceChoiceSelectWrap .SgceSearchableSelectPanel{
+  padding-top:6px!important;
+}
+html body .SgceChoiceSelectWrap .SgceSearchableSelectList{
+  max-height:240px;
+}
+html body .SgceChoiceSelectWrap .SgceSearchableSelectOption{
+  min-height:38px;
+}
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectWrap{
+  width:100%!important;min-width:0!important;
+}
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectButton{
+  width:100%!important;height:44px!important;min-height:44px!important;padding:0 12px!important;
+  border-radius:13px!important;border:1px solid #DCE4EE!important;background:#FFFFFF!important;color:#263247!important;
+  box-shadow:none!important;font-size:12px!important;font-weight:650!important;
+}
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectButton:hover{
+  border-color:#C6D2DE!important;background:#FBFCFD!important;
+}
+html body.PlaneacionesAdminPage .PlaneacionesFiltroForm .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton{
+  border-color:rgba(15,97,115,.52)!important;box-shadow:0 0 0 2px rgba(15,97,115,.07)!important;
+}
+html body.PlaneacionesAdminPage .SgceSearchableSelectPanelPortal{
+  border:1px solid #DEE5EC!important;border-radius:14px!important;background:#FFFFFF!important;
+  box-shadow:0 14px 30px rgba(15,23,42,.12)!important;overflow:hidden!important;
+}
+html body.PlaneacionesAdminPage .SgceSearchableSelectPanelPortal .SgceSearchableSelectInput{
+  height:39px!important;min-height:39px!important;border:1px solid #D8E0E9!important;background:#FBFCFD!important;box-shadow:none!important;
+}
+html body.PlaneacionesAdminPage .SgceSearchableSelectPanelPortal .SgceSearchableSelectOption{
+  border:0!important;border-left:3px solid transparent!important;background:#FFFFFF!important;color:#334155!important;box-shadow:none!important;
+}
+html body.PlaneacionesAdminPage .SgceSearchableSelectPanelPortal .SgceSearchableSelectOption:hover{
+  border-left-color:#CBD5E1!important;background:#F7F9FB!important;
+}
+html body.PlaneacionesAdminPage .SgceSearchableSelectPanelPortal .SgceSearchableSelectOption.is-selected{
+  border-left-color:#0F6173!important;background:#F0F7F8!important;color:#17333A!important;font-weight:750!important;
+}
+
+/* Reportes: los selectores de formato usan el mismo botón/panel que el primer selector. */
+html body.SgceReportsPage .SgceChoiceSelectWrap .SgceSearchableSelectPanelPortal{
+  min-width:180px!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+  html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave,html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel,html body .SgceModuleWrap .SgceUtilityPetrolBtn{transition:none!important;transform:none!important}
+}
+
+:root{
+  --SgceShadowControl:0 1px 2px rgba(15,23,42,.045);
+  --SgceShadowButton:0 4px 10px rgba(15,23,42,.10);
+  --SgceShadowButtonHover:0 7px 15px rgba(15,23,42,.13);
+  --SgceShadowCardSoft:0 7px 18px rgba(15,23,42,.055);
+  --SgceShadowFloating:0 12px 28px rgba(15,23,42,.12);
+  --SgcePetrol:#0F6173;
+  --SgcePetrolDark:#0B4653;
+  --SgcePetrolSoft:#EEF7F8;
+}
+
+/* ================================================================
+   1) PROFUNDIDAD SEMÁNTICA · GUARDAR / CONFIRMAR
+   El color comunica la acción; la sombra deja de actuar como halo.
+   ================================================================ */
+html body .SgceModuleWrap #BtnGuardarMaestroVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarGrupoVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarAlumnoVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarMateriaVerdeMetalico,
+html body .SgceModuleWrap #BtnVincularAsignacionVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarCicloVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarPeriodoVerdeMetalico,
+html body .SgceModuleWrap #BtnGuardarConfiguracionVerdeMetalico,
+html body .SgceUsersPage #BtnGuardarUsuarioVerdeMetalico,
+html body .SgceModuleWrap .BtnVerdeMetalicoForzado,
+html body .SgceModuleWrap .BtnPeriodoVerdeMetalico,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave,
+html body .SgceModuleWrap button.btn-success:not(.ActionDelete):not(.BtnDisable):not(.BtnReactivate),
+html body .SgceModuleWrap .btn.btn-success:not(.ActionDelete):not(.BtnDisable):not(.BtnReactivate){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--SgceShadowButton)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+html body .SgceModuleWrap #BtnGuardarMaestroVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarGrupoVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarAlumnoVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarMateriaVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnVincularAsignacionVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarCicloVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarPeriodoVerdeMetalico:hover,
+html body .SgceModuleWrap #BtnGuardarConfiguracionVerdeMetalico:hover,
+html body .SgceUsersPage #BtnGuardarUsuarioVerdeMetalico:hover,
+html body .SgceModuleWrap .BtnVerdeMetalicoForzado:hover,
+html body .SgceModuleWrap .BtnPeriodoVerdeMetalico:hover,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave:hover,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave:focus-visible,
+html body .SgceModuleWrap button.btn-success:not(.ActionDelete):not(.BtnDisable):not(.BtnReactivate):hover,
+html body .SgceModuleWrap .btn.btn-success:not(.ActionDelete):not(.BtnDisable):not(.BtnReactivate):hover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),var(--SgceShadowButtonHover)!important;
+  transform:translateY(-1px)!important;
+  filter:saturate(1.02)!important;
+}
+
+/* Botones azules de carga/importación: profundidad corta, sin nube cromática. */
+html body .SgceModuleWrap .SgceImportMainBtn,
+html body .SgceModuleWrap .BtnMaestroImportarMetalico,
+html body .SgceModuleWrap .BtnGrupoImportarMetalico,
+html body .SgceModuleWrap .BtnAlumnoImportarMetalico,
+html body .SgceModuleWrap .BtnMateriaImportarMetalico,
+html body .SgcePageWrap .PlaneacionUploadBtn{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--SgceShadowButton)!important;
+}
+html body .SgceModuleWrap .SgceImportMainBtn:hover,
+html body .SgceModuleWrap .BtnMaestroImportarMetalico:hover,
+html body .SgceModuleWrap .BtnGrupoImportarMetalico:hover,
+html body .SgceModuleWrap .BtnAlumnoImportarMetalico:hover,
+html body .SgceModuleWrap .BtnMateriaImportarMetalico:hover,
+html body .SgcePageWrap .PlaneacionUploadBtn:hover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--SgceShadowButtonHover)!important;
+  transform:translateY(-1px)!important;
+}
+
+/* ================================================================
+   2) PLANEACIONES · tarjetas con borde institucional equilibrado
+   La definición canónica vive en el bloque principal de Planeaciones.
+   Se evita una segunda capa de overrides y el antiguo acento ::before.
+   ================================================================ */
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 8px rgba(15,23,42,.10)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel:hover,
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel:focus-visible{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 12px rgba(15,23,42,.13)!important;
+}
+
+/* ================================================================
+   3) REPORTES · controles planos + foco discreto + panel flotante
+   ================================================================ */
+html body.SgceReportsPage .SgceReportCard{
+  box-shadow:var(--SgceShadowCardSoft)!important;
+}
+html body.SgceReportsPage .SgceReportCard .form-control,
+html body.SgceReportsPage .SgceReportCard .form-select,
+html body.SgceReportsPage .SgceReportCard .SgceSearchableSelectButton,
+html body.SgceReportsPage .SgceReportCyclePanel .form-control,
+html body.SgceReportsPage .SgceReportCyclePanel .form-select,
+html body.SgceReportsPage .SgceReportCyclePanel .SgceSearchableSelectButton{
+  background:#FFFFFF!important;
+  border:1px solid #D8E0E9!important;
+  box-shadow:none!important;
+  transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease!important;
+}
+html body.SgceReportsPage .SgceReportCard .form-control:hover,
+html body.SgceReportsPage .SgceReportCard .form-select:hover,
+html body.SgceReportsPage .SgceReportCard .SgceSearchableSelectButton:hover,
+html body.SgceReportsPage .SgceReportCyclePanel .form-control:hover,
+html body.SgceReportsPage .SgceReportCyclePanel .form-select:hover,
+html body.SgceReportsPage .SgceReportCyclePanel .SgceSearchableSelectButton:hover{
+  border-color:#C4CFDA!important;
+  box-shadow:none!important;
+}
+html body.SgceReportsPage .SgceReportCard .form-control:focus,
+html body.SgceReportsPage .SgceReportCard .form-select:focus,
+html body.SgceReportsPage .SgceReportCard .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton,
+html body.SgceReportsPage .SgceReportCyclePanel .form-control:focus,
+html body.SgceReportsPage .SgceReportCyclePanel .form-select:focus,
+html body.SgceReportsPage .SgceReportCyclePanel .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton{
+  border-color:rgba(15,97,115,.52)!important;
+  box-shadow:0 0 0 2px rgba(15,97,115,.07)!important;
+  outline:0!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectPanel,
+html body.SgceReportsPage .SgceSearchableSelectPanelPortal{
+  border:1px solid #DEE5EC!important;
+  border-radius:14px!important;
+  background:#FFFFFF!important;
+  box-shadow:var(--SgceShadowFloating)!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectInput{
+  border:1px solid #D8E0E9!important;
+  background:#FBFCFD!important;
+  box-shadow:none!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectInput:focus{
+  border-color:rgba(15,97,115,.48)!important;
+  box-shadow:0 0 0 2px rgba(15,97,115,.065)!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectOption{
+  border:0!important;
+  border-left:3px solid transparent!important;
+  border-radius:8px!important;
+  background:transparent!important;
+  color:#334155!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectOption:hover{
+  border-left-color:#CBD5E1!important;
+  background:#F7F9FB!important;
+  color:#1F2937!important;
+  box-shadow:none!important;
+  transform:none!important;
+}
+html body.SgceReportsPage .SgceSearchableSelectOption.is-selected{
+  border-left-color:rgba(15,97,115,.62)!important;
+  background:#F2F7F8!important;
+  color:#17333A!important;
+  font-weight:700!important;
+  box-shadow:none!important;
+}
+
+/* Salidas documentales del Centro de Reportes = una sola familia azul petróleo. */
+html body.SgceReportsPage #BtnExportarAsistenciaGrupoVerdeMetalico,
+html body.SgceReportsPage #BtnExportarAsistenciaAsignacionVerdeMetalico,
+html body.SgceReportsPage #BtnExportarAsistenciaIndividualVerdeMetalico,
+html body.SgceReportsPage #BtnExportarCalificacionesVerdeMetalico,
+html body.SgceReportsPage #BtnGenerarBoletaRojoMetalico,
+html body.SgceReportsPage #BtnExportarKardexAzulMetalico{
+  background:linear-gradient(135deg,#0B4653 0%,#0F6173 58%,#16859A 100%)!important;
+  border:0!important;color:#FFFFFF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--SgceShadowButton)!important;
+}
+html body.SgceReportsPage #BtnExportarAsistenciaGrupoVerdeMetalico:hover,
+html body.SgceReportsPage #BtnExportarAsistenciaAsignacionVerdeMetalico:hover,
+html body.SgceReportsPage #BtnExportarAsistenciaIndividualVerdeMetalico:hover,
+html body.SgceReportsPage #BtnExportarCalificacionesVerdeMetalico:hover,
+html body.SgceReportsPage #BtnGenerarBoletaRojoMetalico:hover,
+html body.SgceReportsPage #BtnExportarKardexAzulMetalico:hover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--SgceShadowButtonHover)!important;
+  transform:translateY(-1px)!important;
+}
+
+/* Menú Exportar general: conserva profundidad solo como menú flotante. */
+html body .SgceReportExportTrigger{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),var(--SgceShadowButton)!important;
+}
+html body .SgceReportExportTrigger:hover,
+html body .SgceReportExportTrigger:focus-visible,
+html body .SgceReportExportTrigger[aria-expanded="true"]{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--SgceShadowButtonHover)!important;
+}
+html body .SgceReportExportDropdown{box-shadow:var(--SgceShadowFloating)!important}
+html body .SgceReportExportOption{box-shadow:none!important}
+html body .SgceReportExportOption:hover,
+html body .SgceReportExportOption:focus,
+html body .SgceReportExportOption:focus-visible,
+html body .SgceReportExportOption.active,
+html body .SgceReportExportOption:active{box-shadow:none!important;transform:none!important}
+
+/* ================================================================
+   4) FILE PICKER PRO · progresivo, accesible y sin dependencia externa
+   ================================================================ */
+.SgceFilePicker{
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:58px!important;
+  border:1px solid #D9E2EA!important;
+  border-radius:14px!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#FBFCFD 100%)!important;
+  box-shadow:var(--SgceShadowControl)!important;
+  overflow:hidden!important;
+  transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease!important;
+}
+.SgceFilePicker:hover{
+  border-color:#BFCBD6!important;
+  background:#FCFDFE!important;
+  box-shadow:0 2px 5px rgba(15,23,42,.055)!important;
+}
+.SgceFilePicker:focus-within{
+  border-color:rgba(15,97,115,.55)!important;
+  box-shadow:0 0 0 2px rgba(15,97,115,.07)!important;
+}
+.SgceFilePicker.has-file{
+  border-color:#BFD9D2!important;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F8FCFA 100%)!important;
+}
+.SgceFilePicker .SgceFileInputNative{
+  position:absolute!important;
+  inset:0!important;
+  z-index:3!important;
+  width:100%!important;
+  height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  opacity:0!important;
+  cursor:pointer!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.SgceFilePicker .SgceFilePickerSurface{
+  min-height:58px!important;
+  width:100%!important;
+  display:grid!important;
+  grid-template-columns:36px minmax(0,1fr) auto!important;
+  align-items:center!important;
+  gap:10px!important;
+  padding:9px 11px!important;
+  pointer-events:none!important;
+}
+.SgceFilePicker .SgceFilePickerIcon{
+  width:36px!important;height:36px!important;min-width:36px!important;
+  display:grid!important;place-items:center!important;
+  border-radius:11px!important;
+  background:#EEF4F7!important;
+  border:1px solid #DDE7EC!important;
+  color:#31566A!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72)!important;
+  font-size:14px!important;
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease!important;
+}
+.SgceFilePicker.has-file .SgceFilePickerIcon{
+  background:#EBF7F1!important;
+  border-color:#CEE8DB!important;
+  color:#087A55!important;
+}
+.SgceFilePicker .SgceFilePickerCopy{min-width:0!important;display:flex!important;flex-direction:column!important;gap:2px!important}
+.SgceFilePicker .SgceFilePickerTitle{
+  color:#263247!important;
+  font-size:10.5px!important;
+  font-weight:800!important;
+  line-height:1.2!important;
+}
+.SgceFilePicker .SgceFilePickerName{
+  display:block!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  color:#7A8797!important;
+  font-size:9.5px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+}
+.SgceFilePicker.has-file .SgceFilePickerName{color:#406055!important;font-weight:700!important}
+.SgceFilePicker .SgceFilePickerBadge{
+  max-width:112px!important;
+  padding:5px 8px!important;
+  border-radius:999px!important;
+  border:1px solid #E0E7ED!important;
+  background:#F6F8FA!important;
+  color:#6A7685!important;
+  font-size:8px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  letter-spacing:.035em!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+.SgceFilePicker:hover .SgceFilePickerIcon{background:#EAF2F5!important;border-color:#D4E1E7!important;color:#244A5A!important}
+
+/* Los inputs nativos específicos dejan de imponer altura/selector-button cuando JS ya los mejoró. */
+.SgceFilePicker input[type="file"].FormControl,
+.SgceFilePicker input[type="file"].form-control,
+.SgceFilePicker input[type="file"].MaestrosFileInput{
+  min-height:0!important;height:100%!important;line-height:normal!important;padding:0!important;background:transparent!important;
+}
+
+@media(max-width:576px){
+  .SgceFilePicker .SgceFilePickerSurface{grid-template-columns:34px minmax(0,1fr)!important}
+  .SgceFilePicker .SgceFilePickerBadge{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .SgceFilePicker,
+  .SgceFilePicker .SgceFilePickerIcon,
+  html body .PlaneacionesAdminPage .PlaneacionesCalendarioItem,
+  html body .PlaneacionesAdminPage .PlaneacionesCalendarConfigure{
+    transition:none!important;
+    transform:none!important;
+  }
+}
+html body .PlaneacionesAdminPage .PlaneacionesCalendarPeriod small,
+html body .PlaneacionesAdminPage .PlaneacionesCalendarIntroText{font-size:10.5px!important}
+html body .PlaneacionesAdminPage .PlaneacionVentanaBadge{font-size:9px!important}
+html body .PlaneacionesCalendarModal .modal-content{box-shadow:var(--sgce-shadow-modal,0 24px 58px rgba(15,23,42,.22))!important}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel{box-shadow:0 5px 12px rgba(51,65,85,.14)!important}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 14px rgba(7,132,95,.16)!important}
+
+/* ========================================================================
+   TARJETAS, FORMULARIOS Y TABLAS · escala de profundidad estable
+   ======================================================================== */
+html body .SgceModuleWrap .card,
+html body .SgceModuleWrap .SgceConfigCard,
+html body .ConductaAdminPage .ConductaFormCard,
+html body .ConductaAdminPage .ConductaFilterCard,
+html body .ConductaAdminPage .ConductaTableCard{
+  box-shadow:var(--sgce-shadow-card)!important;
+}
+html body .SgceModuleWrap .form-control,
+html body .SgceModuleWrap .form-select{
+  box-shadow:none;
+}
+html body .SgceModuleWrap .form-control:focus,
+html body .SgceModuleWrap .form-select:focus{
+  border-color:rgba(15,97,115,.48)!important;
+  box-shadow:0 0 0 2px rgba(15,97,115,.055)!important;
+}
+
+/* Estado vacío: evita paneles artificialmente enormes cuando no existen filas. */
+html body .SgceModuleWrap .SgceTableCard:has(tbody:empty),
+html body .SgceModuleWrap .MaestrosTableCard:has(tbody:empty),
+html body .SgceModuleWrap .GruposTableCard:has(tbody:empty),
+html body .SgceModuleWrap .AlumnosTableCard:has(tbody:empty),
+html body .SgceModuleWrap .MateriasTableCard:has(tbody:empty){min-height:360px!important}
+html body .SgceModuleWrap .SgceTableCard:has(tbody:empty) .table-responsive,
+html body .SgceModuleWrap .MaestrosTableCard:has(tbody:empty) .table-responsive,
+html body .SgceModuleWrap .GruposTableCard:has(tbody:empty) .table-responsive,
+html body .SgceModuleWrap .AlumnosTableCard:has(tbody:empty) .table-responsive,
+html body .SgceModuleWrap .MateriasTableCard:has(tbody:empty) .table-responsive{min-height:190px!important;height:auto!important}
+
+/* ========================================================================
+   TIPOGRAFÍA Y ACCESIBILIDAD · menos gritos, mayor legibilidad
+   ======================================================================== */
+html body .SgceModuleWrap label,
+html body .SgceReportsPage label{font-weight:700!important}
+html body .SgceModuleWrap .SgceConfigMailHelp,
+html body .SgceModuleWrap .SgceConfigMailTechnical,
+html body .SgceModuleWrap .SgceConfigMailStatus{font-size:10.5px!important}
+html body .SgceModuleWrap .SgceConfigMailPaneTitle{font-weight:800!important}
+html body .SgceFilePicker .SgceFilePickerTitle{font-size:11px!important;font-weight:750!important}
+html body .SgceFilePicker .SgceFilePickerName{font-size:10px!important}
+html body .SgceFilePicker .SgceFilePickerBadge{font-size:8.5px!important}
+
+/* File picker label-based: el input permanece accesible y la superficie ya no
+   depende del overlay nativo del navegador. */
+.SgceFilePicker{overflow:visible!important}
+.SgceFilePicker .SgceFileInputNative{
+  position:absolute!important;
+  width:1px!important;height:1px!important;
+  padding:0!important;margin:-1px!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+  opacity:1!important;
+}
+.SgceFilePicker .SgceFilePickerSurface{
+  cursor:pointer!important;
+  pointer-events:auto!important;
+  border-radius:inherit!important;
+}
+.SgceFilePicker .SgceFilePickerSurface:hover .SgceFilePickerIcon{background:#EAF2F5!important;border-color:#D4E1E7!important;color:#244A5A!important}
+.SgceFilePicker:focus-within{border-color:rgba(15,97,115,.52)!important;box-shadow:0 0 0 2px rgba(15,97,115,.055)!important}
+
+/* Mi cuenta también en el portal docente. */
+html body .SgceHeroAccountBtn{font-weight:700!important}
+
+@media(max-width:720px){
+  .SgceSemanticBtn,.SgceBtnSemantic{min-height:44px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .SgceSemanticBtn,.SgceBtnSemantic{transition:none!important;transform:none!important}
+}
+
+/* ========================================================================
+   RESPALDOS · profundidad corta, sin halos que se mezclan entre botones
+   ======================================================================== */
+html body.SgceRestorePage #BtnExportarSoloDatosVerdeMetalico,
+html body.SgceRestorePage a#BtnExportarSoloDatosVerdeMetalico.BtnRespaldosExportarVerdeMetalico,
+html body.SgceRestorePage .SgceRestoreCard a#BtnExportarSoloDatosVerdeMetalico{
+  background:#0F6173!important;
+  background-image:linear-gradient(135deg,#0B4653 0%,#0F6173 58%,#16859A 100%)!important;
+  color:#FFFFFF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 9px rgba(15,23,42,.10)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+}
+html body.SgceRestorePage .BtnRespaldosImportarAzulMetalico.SgceBtnUtility,
+html body.SgceRestorePage a.BtnRespaldosImportarAzulMetalico.SgceBtnUtility{
+  background:#0B5362!important;
+  background-image:linear-gradient(135deg,#083944 0%,#0B5362 58%,#0F7183 100%)!important;
+  color:#FFFFFF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 9px rgba(15,23,42,.10)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+}
+html body.SgceRestorePage #BtnImportarRespaldoAzulMetalico,
+html body.SgceRestorePage button#BtnImportarRespaldoAzulMetalico.BtnRespaldosImportarAzulMetalico{
+  background:#176C84!important;
+  background-image:linear-gradient(135deg,#0E5265 0%,#176C84 58%,#2488A5 100%)!important;
+  color:#FFFFFF!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 9px rgba(15,23,42,.10)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+}
+html body.SgceRestorePage #BtnBorrarDatosRojoFijo,
+html body.SgceRestorePage button#BtnBorrarDatosRojoFijo.BtnRespaldosBorrarRojoFijo{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 11px rgba(127,29,29,.14)!important;
+}
+html body.SgceRestorePage #BtnExportarSoloDatosVerdeMetalico:hover,
+html body.SgceRestorePage .BtnRespaldosImportarAzulMetalico.SgceBtnUtility:hover,
+html body.SgceRestorePage #BtnImportarRespaldoAzulMetalico:hover{
+  transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 7px 14px rgba(15,23,42,.13)!important;
+  filter:brightness(1.02)!important;
+}
+html body.SgceRestorePage #BtnBorrarDatosRojoFijo:hover{
+  transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 7px 14px rgba(127,29,29,.18)!important;
+}
+
+/* ========================================================================
+   BITÁCORA · toolbar en una línea real en escritorio
+   El layout no reutiliza SgceBitacoraTools/SgceBitacoraFilterForm históricos.
+   ======================================================================== */
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraHead{
+  display:block!important;
+  width:100%!important;
+  margin-bottom:16px!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraTitle{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0 0 14px!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraTitle h4{
+  margin:0!important;
+  line-height:1.1!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarForm{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{
+  display:flex!important;
+  flex-flow:row nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{
+  flex:1 1 230px!important;
+  width:auto!important;
+  min-width:180px!important;
+  max-width:none!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch input{
+  width:100%!important;
+  min-width:0!important;
+  height:38px!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect{
+  flex:0 0 auto!important;
+  width:106px!important;
+  min-width:106px!important;
+  max-width:106px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 30px 0 10px!important;
+  border:1px solid #D8E0E8!important;
+  border-radius:13px!important;
+  background-color:#FFFFFF!important;
+  box-shadow:0 2px 5px rgba(15,23,42,.035)!important;
+  color:#263247!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelectUsuario{
+  width:124px!important;
+  min-width:124px!important;
+  max-width:124px!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect:hover,
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect:focus{
+  border-color:#C7D1DC!important;
+  box-shadow:0 3px 7px rgba(15,23,42,.05)!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField{
+  flex:0 0 142px!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  width:142px!important;
+  min-width:142px!important;
+  max-width:142px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 7px 0 9px!important;
+  border:1px solid #D8E0E8!important;
+  border-radius:13px!important;
+  background:#FFFFFF!important;
+  box-shadow:0 2px 5px rgba(15,23,42,.035)!important;
+  cursor:text!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField:hover,
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField:focus-within{
+  border-color:#C7D1DC!important;
+  box-shadow:0 3px 7px rgba(15,23,42,.05)!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField>span{
+  flex:0 0 auto!important;
+  color:#6B7788!important;
+  font-size:8px!important;
+  font-weight:800!important;
+  line-height:1!important;
+  text-transform:uppercase!important;
+  letter-spacing:.025em!important;
+  white-space:nowrap!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField>input{
+  appearance:auto!important;
+  -webkit-appearance:auto!important;
+  flex:1 1 auto!important;
+  width:102px!important;
+  min-width:0!important;
+  height:36px!important;
+  min-height:36px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#1F2937!important;
+  font-size:10px!important;
+  font-weight:650!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear{
+  flex:0 0 84px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  width:84px!important;
+  min-width:84px!important;
+  max-width:84px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 9px!important;
+  background:#FFFFFF!important;
+  color:#526173!important;
+  border:1px solid #D8E0E8!important;
+  border-radius:999px!important;
+  box-shadow:0 2px 5px rgba(15,23,42,.04)!important;
+  text-shadow:none!important;
+  font-size:9.5px!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+  text-decoration:none!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear i,
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear span{color:inherit!important}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear:hover,
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear:focus-visible{
+  background:#F8FAFC!important;
+  color:#334155!important;
+  border-color:#C7D1DC!important;
+  box-shadow:0 4px 8px rgba(15,23,42,.055)!important;
+  transform:translateY(-1px)!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{
+  flex:0 0 94px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  width:94px!important;
+  min-width:94px!important;
+  max-width:94px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 8px!important;
+  background:#F3F6F9!important;
+  color:#526173!important;
+  border:1px solid #DCE4EB!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  text-transform:none!important;
+  font-size:9px!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+  pointer-events:none!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount i{color:#60758A!important}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport{
+  flex:0 0 104px!important;
+  width:104px!important;
+  min-width:104px!important;
+  max-width:104px!important;
+  margin:0!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportMenu{
+  width:104px!important;
+  min-width:104px!important;
+  max-width:104px!important;
+  margin:0!important;
+}
+html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportTrigger{
+  width:104px!important;
+  min-width:104px!important;
+  max-width:104px!important;
+  height:40px!important;
+  min-height:40px!important;
+  margin:0!important;
+  padding:0 11px!important;
+  font-size:9.5px!important;
+  white-space:nowrap!important;
+}
+@media(max-width:1120px) and (min-width:1011px){
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{gap:6px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{min-width:150px!important;flex-basis:180px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect{width:96px!important;min-width:96px!important;max-width:96px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelectUsuario{width:110px!important;min-width:110px!important;max-width:110px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField{width:132px!important;min-width:132px!important;max-width:132px!important;flex-basis:132px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear{width:78px!important;min-width:78px!important;max-width:78px!important;flex-basis:78px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount{width:88px!important;min-width:88px!important;max-width:88px!important;flex-basis:88px!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportMenu,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportTrigger{width:96px!important;min-width:96px!important;max-width:96px!important}
+}
+@media(max-width:1010px){
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{grid-column:1/-1!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelect,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSelectUsuario,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraDateField,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraClear,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraCount,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportMenu,
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraExport .SgceReportExportTrigger{
+    width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;
+  }
+}
+@media(max-width:560px){
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow{grid-template-columns:1fr!important}
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraSearch{grid-column:1!important}
+}
+
+/* ========================================================================
+   COMPATIBILIDAD SEMÁNTICA CON CLASES HISTÓRICAS
+   ======================================================================== */
+html body .BtnReactivate.SgceBtnWarning{
+  background:linear-gradient(135deg,#8A5A16,#B7791F,#D69E2E)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:0 5px 12px rgba(183,121,31,.16)!important;
+}
+html body .BtnReactivate.SgceBtnWarning:hover,
+html body .BtnReactivate.SgceBtnWarning:focus-visible{
+  background:linear-gradient(135deg,#754B12,#9C6719,#BF861F)!important;
+  box-shadow:0 8px 16px rgba(183,121,31,.21)!important;
+}
+html body #BtnCargarFechaAsistenciaVerdeMetalico.SgceBtnUtility{
+  background:linear-gradient(135deg,var(--sgce-color-utility-dark,#0B4653),var(--sgce-color-utility,#0F6173),#16859A)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px rgba(15,97,115,.15)!important;
+}
+html body #BtnCargarFechaAsistenciaVerdeMetalico.SgceBtnUtility:hover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 9px 18px rgba(15,97,115,.20)!important;
+}
+html body .SgceAsignacionesPreviewBtn.SgceBtnGhost{
+  background:#fff!important;color:#526173!important;border:1px solid #D8E0E8!important;box-shadow:0 2px 5px rgba(15,23,42,.045)!important;
+}
+html body .SgceAsignacionesPreviewBtn.SgceBtnSave,
+html body .SgceSemanticBtn.SgceBtnSave{
+  background:linear-gradient(135deg,var(--sgce-color-save-dark,#056B4D),var(--sgce-color-save,#07845F),#10A978)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 14px rgba(7,132,95,.16)!important;
+}
+html body .PlaneacionesCalendarCancel.SgceBtnCancel,
+html body .PlaneacionReviewCancel.SgceBtnCancel{
+  background:linear-gradient(135deg,#64748B,var(--sgce-color-cancel,#526173),#3F4B5C)!important;color:#fff!important;border-color:#526173!important;box-shadow:0 5px 12px rgba(51,65,85,.14)!important;
+}
+html body .PlaneacionesCalendarSave.SgceBtnSave,
+html body .PlaneacionReviewSave.SgceBtnSave,
+html body .ConductaRevisionSave.SgceBtnSave{
+  background:linear-gradient(135deg,var(--sgce-color-save-dark,#056B4D),var(--sgce-color-save,#07845F),#10A978)!important;color:#fff!important;border-color:transparent!important;
+}
+
+/* Estado vacío con :has(): funciona aunque tbody contenga saltos de línea. */
+html body .MaestrosTableCard:not(:has(tbody tr)),
+html body .GruposTableCard:not(:has(tbody tr)),
+html body .AlumnosTableCard:not(:has(tbody tr)),
+html body .MateriasTableCard:not(:has(tbody tr)){
+  min-height:360px!important;
+}
+html body .MaestrosTableCard:not(:has(tbody tr)) .table-responsive,
+html body .GruposTableCard:not(:has(tbody tr)) .table-responsive,
+html body .AlumnosTableCard:not(:has(tbody tr)) .table-responsive,
+html body .MateriasTableCard:not(:has(tbody tr)) .table-responsive{
+  min-height:180px!important;height:auto!important;
+}
+
+/* Acciones de tabla: menos acabado metálico y sombras cromáticas. */
+html body .SgceModuleWrap .ActionBtn{
+  box-shadow:0 4px 9px rgba(15,23,42,.09)!important;
+}
+html body .SgceModuleWrap .ActionBtn:hover{box-shadow:0 6px 12px rgba(15,23,42,.12)!important}
+
+/* Controles de filtros: el borde organiza, la sombra no compite. */
+html body .SgceModuleWrap .SgceFilterBar .form-control,
+html body .SgceModuleWrap .SgceFilterBar .form-select,
+html body .SgceModuleWrap .SgceReportToolbarRow .form-control,
+html body .SgceModuleWrap .SgceReportToolbarRow .form-select{
+  box-shadow:none!important;border-color:#D8E0E8!important;
+}
+html body .SgceModuleWrap .SgceFilterBar .form-control:focus,
+html body .SgceModuleWrap .SgceFilterBar .form-select:focus,
+html body .SgceModuleWrap .SgceReportToolbarRow .form-control:focus,
+html body .SgceModuleWrap .SgceReportToolbarRow .form-select:focus{
+  box-shadow:0 0 0 2px rgba(15,97,115,.055)!important;border-color:rgba(15,97,115,.48)!important;
+}
+
+/* Brillos decorativos históricos: conservar textura mínima sin barridos intensos. */
+html body #BtnGuardarMaestroVerdeMetalico::after,
+html body #BtnGuardarGrupoVerdeMetalico::after,
+html body #BtnGuardarAlumnoVerdeMetalico::after,
+html body #BtnGuardarMateriaVerdeMetalico::after,
+html body #BtnVincularAsignacionVerdeMetalico::after,
+html body #BtnGuardarUsuarioVerdeMetalico::after,
+html body #BtnGuardarConfiguracionVerdeMetalico::after{
+  opacity:.18!important;
+}
+
+/* El icono/color identifica; la tipografía no necesita peso extremo. */
+html body .SgceModuleWrap button,
+html body .SgceModuleWrap .ActionBtn,
+html body .SgceReportsPage .SgceReportBtn{font-weight:750}
+
+
+/* ========================================================================
+   SGCE 1.0.231 · AJUSTE FINO DE ESCALA Y CONSISTENCIA
+   ======================================================================== */
+/* Suite académica: los catálogos superiores usan el mismo selector buscable
+   que los reportes detallados, conservando el formato como select nativo. */
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectWrap{
+  width:100%!important;min-width:0!important;margin:0!important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectButton{
+  width:100%!important;height:40px!important;min-height:40px!important;padding:0 11px!important;
+  border-radius:12px!important;border:1px solid #DCE4EE!important;background:#FFFFFF!important;
+  color:#263247!important;box-shadow:none!important;font-size:10.5px!important;font-weight:700!important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectButton:hover{
+  border-color:#CBD5DF!important;box-shadow:none!important;
+}
+html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectWrap.is-open .SgceSearchableSelectButton{
+  border-color:rgba(15,97,115,.48)!important;box-shadow:0 0 0 2px rgba(15,97,115,.055)!important;
+}
+/* La prueba de correo es una utilidad: el selector genérico de submit no debe
+   convertirla en guinda ni devolverle el halo cromático histórico. */
+html body .SgcePageWrap.SgceModuleWrap .SgceConfigMailTestPane button.SgceUtilityPetrolBtn.SgceBtnUtility[type="submit"]{
+  background:linear-gradient(135deg,#0B4653 0%,#0F6173 58%,#16859A 100%)!important;
+  background-image:linear-gradient(135deg,#0B4653 0%,#0F6173 58%,#16859A 100%)!important;
+  color:#FFFFFF!important;border:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 12px rgba(15,97,115,.13)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.10)!important;
+}
+html body .SgcePageWrap.SgceModuleWrap .SgceConfigMailTestPane button.SgceUtilityPetrolBtn.SgceBtnUtility[type="submit"]:hover,
+html body .SgcePageWrap.SgceModuleWrap .SgceConfigMailTestPane button.SgceUtilityPetrolBtn.SgceBtnUtility[type="submit"]:focus-visible{
+  background:linear-gradient(135deg,#083944 0%,#0B5362 54%,#0F7183 100%)!important;
+  background-image:linear-gradient(135deg,#083944 0%,#0B5362 54%,#0F7183 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 7px 15px rgba(15,97,115,.16)!important;
+  transform:translateY(-1px)!important;
+}
+/* Planeaciones: los KPI ya se distinguen por icono/estado; el borde superior
+   deja de repetirse en guinda cuatro veces. */
+html body .PlaneacionesAdminPage .PlaneacionesStatsGrid .PlaneacionStatCard{
+  border-top:2px solid #DFE6ED!important;
+  box-shadow:0 6px 15px rgba(15,23,42,.045)!important;
+}
+
+/* ========================================================================
+   BOTONES SEMÁNTICOS CANÓNICOS DE PRODUCCIÓN
+   Esta sección es intencionalmente la última autoridad visual para acciones.
+   Evita que reglas históricas como button[type=submit] conviertan todo a guinda.
+   ======================================================================== */
+html body .SgceSemanticBtn,
+html body .SgceBtnSemantic{
+  min-height:42px!important;
+  border-radius:999px!important;
+  padding:0 16px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  border:1px solid transparent!important;
+  font-size:11px!important;
+  line-height:1!important;
+  font-weight:750!important;
+  text-decoration:none!important;
+  text-shadow:none!important;
+  box-shadow:var(--sgce-shadow-button,0 4px 10px rgba(15,23,42,.10))!important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .16s ease,border-color .16s ease!important;
+}
+html body .SgceSemanticBtn:hover,html body .SgceSemanticBtn:focus-visible,
+html body .SgceBtnSemantic:hover,html body .SgceBtnSemantic:focus-visible{
+  transform:translateY(-1px)!important;
+  box-shadow:var(--sgce-shadow-button-hover,0 7px 14px rgba(15,23,42,.13))!important;
+}
+html body .SgceSemanticBtn:active,html body .SgceBtnSemantic:active{transform:translateY(0)!important}
+html body .SgceSemanticBtn:disabled,html body .SgceBtnSemantic:disabled,
+html body .SgceBtnSave:disabled,html body .SgceBtnUtility:disabled,html body .SgceBtnGenerate:disabled,
+html body .SgceBtnEdit:disabled,html body .SgceBtnDanger:disabled,html body .SgceBtnWarning:disabled,
+html body .SgceBtnCancel:disabled,html body .SgceBtnGhost:disabled{
+  opacity:.56!important;cursor:not-allowed!important;transform:none!important;filter:none!important;box-shadow:0 2px 5px rgba(15,23,42,.06)!important;
+}
+
+html body .SgceBtnSave,
+html body .SgceSemanticBtn.SgceBtnSave,
+html body .SgceModuleWrap .SgceBtnSave,
+html body .SgceModuleWrap .SgceSemanticBtn.SgceBtnSave{
+  background:#07845F!important;
+  background-image:linear-gradient(135deg,var(--sgce-color-save-dark,#056B4D),var(--sgce-color-save,#07845F),#10A978)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 11px rgba(7,132,95,.15)!important;
+}
+html body .SgceBtnSave:hover,html body .SgceBtnSave:focus-visible,
+html body .SgceModuleWrap .SgceBtnSave:hover,html body .SgceModuleWrap .SgceBtnSave:focus-visible{
+  color:#fff!important;filter:brightness(1.02)!important;transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 15px rgba(7,132,95,.20)!important;
+}
+
+html body .SgceBtnUtility,
+html body .SgceSemanticBtn.SgceBtnUtility,
+html body .SgceModuleWrap .SgceBtnUtility,
+html body .SgceModuleWrap .SgceSemanticBtn.SgceBtnUtility,
+html body.SgceReportsPage .SgceReportBtn.SgceBtnUtility{
+  background:#0F6173!important;
+  background-image:linear-gradient(135deg,var(--sgce-color-utility-dark,#0B4653),var(--sgce-color-utility,#0F6173),#16859A)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 11px rgba(15,97,115,.14)!important;
+}
+html body .SgceBtnUtility:hover,html body .SgceBtnUtility:focus-visible,
+html body .SgceModuleWrap .SgceBtnUtility:hover,html body .SgceModuleWrap .SgceBtnUtility:focus-visible,
+html body.SgceReportsPage .SgceReportBtn.SgceBtnUtility:hover,html body.SgceReportsPage .SgceReportBtn.SgceBtnUtility:focus-visible{
+  color:#fff!important;filter:brightness(1.03)!important;transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 8px 15px rgba(15,97,115,.19)!important;
+}
+
+html body .SgceBtnGenerate,
+html body .SgceModuleWrap .SgceBtnGenerate,
+html body.SgceReportsPage .SgceReportBtn.SgceBtnGenerate{
+  background:#97051E!important;
+  background-image:linear-gradient(135deg,var(--sgce-color-brand-dark,#6F0316),var(--sgce-color-brand,#97051E),#C24157)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 11px rgba(151,5,30,.13)!important;
+}
+html body .SgceBtnGenerate:hover,html body .SgceBtnGenerate:focus-visible,
+html body .SgceModuleWrap .SgceBtnGenerate:hover,html body .SgceModuleWrap .SgceBtnGenerate:focus-visible,
+html body.SgceReportsPage .SgceReportBtn.SgceBtnGenerate:hover,html body.SgceReportsPage .SgceReportBtn.SgceBtnGenerate:focus-visible{
+  color:#fff!important;filter:brightness(1.02)!important;transform:translateY(-1px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 15px rgba(151,5,30,.18)!important;
+}
+
+html body .SgceBtnEdit{background:linear-gradient(135deg,#1D4ED8,#2563EB,#4F83F7)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(37,99,235,.14)!important}
+html body .SgceBtnEdit:hover,html body .SgceBtnEdit:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(37,99,235,.19)!important}
+html body .SgceBtnDanger{background:linear-gradient(135deg,#8F1024,var(--sgce-color-danger,#B42338),#D24A5D)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(180,35,56,.15)!important}
+html body .SgceBtnDanger:hover,html body .SgceBtnDanger:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(180,35,56,.20)!important}
+html body .SgceBtnWarning{background:linear-gradient(135deg,#8A5A16,var(--sgce-color-warning,#B7791F),#D69E2E)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(183,121,31,.15)!important}
+html body .SgceBtnWarning:hover,html body .SgceBtnWarning:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(183,121,31,.20)!important}
+html body .SgceBtnCancel{background:linear-gradient(135deg,#64748B,var(--sgce-color-cancel,#526173),#3F4B5C)!important;color:#fff!important;border-color:#526173!important;box-shadow:0 4px 10px rgba(51,65,85,.13)!important}
+html body .SgceBtnCancel:hover,html body .SgceBtnCancel:focus-visible{background:linear-gradient(135deg,#526173,#445164,#334155)!important;color:#fff!important;transform:translateY(-1px)!important;box-shadow:0 7px 14px rgba(51,65,85,.18)!important}
+html body .SgceBtnGhost{background:#fff!important;background-image:none!important;color:#526173!important;border:1px solid var(--sgce-border,#DCE4EC)!important;box-shadow:0 2px 5px rgba(15,23,42,.045)!important;text-shadow:none!important}
+html body .SgceBtnGhost:hover,html body .SgceBtnGhost:focus-visible{background:#F8FAFC!important;background-image:none!important;color:#334155!important;border-color:#CBD5E1!important;transform:translateY(-1px)!important;box-shadow:0 4px 9px rgba(15,23,42,.065)!important}
+
+
+/* Escudo de especificidad: el bundle histórico usa `.SgceModuleWrap button[type=submit]:not(.btn-close)`
+   con alta especificidad. Estas reglas garantizan que la intención semántica gane sin depender del orden. */
+html body .SgceModuleWrap .SgceBtnEdit{background:linear-gradient(135deg,#1D4ED8,#2563EB,#4F83F7)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(37,99,235,.14)!important}
+html body .SgceModuleWrap .SgceBtnDanger{background:linear-gradient(135deg,#8F1024,var(--sgce-color-danger,#B42338),#D24A5D)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(180,35,56,.15)!important}
+html body .SgceModuleWrap .SgceBtnWarning{background:linear-gradient(135deg,#8A5A16,var(--sgce-color-warning,#B7791F),#D69E2E)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(183,121,31,.15)!important}
+html body .SgceModuleWrap .SgceBtnCancel{background:linear-gradient(135deg,#64748B,var(--sgce-color-cancel,#526173),#3F4B5C)!important;color:#fff!important;border-color:#526173!important;box-shadow:0 4px 10px rgba(51,65,85,.13)!important}
+html body .SgceModuleWrap .SgceBtnGhost{background:#fff!important;background-image:none!important;color:#526173!important;border:1px solid var(--sgce-border,#DCE4EC)!important;box-shadow:0 2px 5px rgba(15,23,42,.045)!important;text-shadow:none!important}
+html body .SgceModuleWrap .SgceBtnEdit:hover,html body .SgceModuleWrap .SgceBtnEdit:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(37,99,235,.19)!important}
+html body .SgceModuleWrap .SgceBtnDanger:hover,html body .SgceModuleWrap .SgceBtnDanger:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(180,35,56,.20)!important}
+html body .SgceModuleWrap .SgceBtnWarning:hover,html body .SgceModuleWrap .SgceBtnWarning:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(183,121,31,.20)!important}
+html body .SgceModuleWrap .SgceBtnCancel:hover,html body .SgceModuleWrap .SgceBtnCancel:focus-visible{background:linear-gradient(135deg,#526173,#445164,#334155)!important;color:#fff!important;transform:translateY(-1px)!important;box-shadow:0 7px 14px rgba(51,65,85,.18)!important}
+html body .SgceModuleWrap .SgceBtnGhost:hover,html body .SgceModuleWrap .SgceBtnGhost:focus-visible{background:#F8FAFC!important;background-image:none!important;color:#334155!important;border-color:#CBD5E1!important;transform:translateY(-1px)!important;box-shadow:0 4px 9px rgba(15,23,42,.065)!important}
+
+/* Limpiar filtros · rojo institucional canónico.
+   Es una acción de reinicio visual, no una eliminación de datos: comparte la
+   familia roja pero usa profundidad más moderada que los botones destructivos. */
+html body .SgceClearFiltersBtn,
+html body .SgceModuleWrap .SgceClearFiltersBtn{
+  min-height:40px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+  padding:0 13px!important;border-radius:999px!important;
+  background:#A9142B!important;background-image:linear-gradient(135deg,#8F1024 0%,#B42338 58%,#C9364C 100%)!important;color:#FFFFFF!important;
+  border:1px solid rgba(143,16,36,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 4px 9px rgba(180,35,56,.14)!important;
+  text-shadow:0 1px 1px rgba(73,8,18,.20)!important;font-weight:750!important;text-decoration:none!important;
+  transition:transform .16s ease,box-shadow .18s ease,filter .18s ease!important;
+}
+html body .SgceClearFiltersBtn:hover,html body .SgceClearFiltersBtn:focus-visible,
+html body .SgceModuleWrap .SgceClearFiltersBtn:hover,html body .SgceModuleWrap .SgceClearFiltersBtn:focus-visible{
+  background:#981126!important;background-image:linear-gradient(135deg,#7E0D1F 0%,#A9142B 58%,#BF2C42 100%)!important;color:#FFFFFF!important;
+  border-color:rgba(126,13,31,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 7px 13px rgba(180,35,56,.19)!important;transform:translateY(-1px)!important;
+}
+html body .SgceClearFiltersBtn:active,html body .SgceModuleWrap .SgceClearFiltersBtn:active{
+  transform:translateY(0)!important;box-shadow:inset 0 1px 2px rgba(64,7,16,.16),0 2px 5px rgba(180,35,56,.12)!important;
+}
+
+/* Planeaciones: intención inequívoca aunque existan reglas históricas más arriba. */
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave.SgceBtnSave,
+html body .PlaneacionReviewSave.SgceBtnSave,html body .ConductaRevisionSave.SgceBtnSave{
+  background-image:linear-gradient(135deg,var(--sgce-color-save-dark,#056B4D),var(--sgce-color-save,#07845F),#10A978)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 11px rgba(7,132,95,.15)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarSave.SgceBtnSave:hover,
+html body .PlaneacionReviewSave.SgceBtnSave:hover,html body .ConductaRevisionSave.SgceBtnSave:hover{
+  transform:translateY(-1px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 15px rgba(7,132,95,.20)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel.SgceBtnCancel,
+html body .PlaneacionReviewCancel.SgceBtnCancel{
+  background-image:linear-gradient(135deg,#64748B,var(--sgce-color-cancel,#526173),#3F4B5C)!important;color:#fff!important;border-color:#526173!important;box-shadow:0 4px 10px rgba(51,65,85,.13)!important;
+}
+html body .PlaneacionesCalendarModal .PlaneacionesCalendarCancel.SgceBtnCancel:hover,
+html body .PlaneacionReviewCancel.SgceBtnCancel:hover{transform:translateY(-1px)!important;box-shadow:0 7px 14px rgba(51,65,85,.18)!important}
+
+
+/* Protección contra el selector histórico global de submit.
+   Es deliberadamente específica y evita que `button[type=submit]` cambie la intención visual. */
+html body .SgceModuleWrap button.SgceBtnSave[type="submit"]{background:#07845F!important;background-image:linear-gradient(135deg,var(--sgce-color-save-dark,#056B4D),var(--sgce-color-save,#07845F),#10A978)!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 11px rgba(7,132,95,.15)!important}
+html body .SgceModuleWrap button.SgceBtnUtility[type="submit"]{background:#0F6173!important;background-image:linear-gradient(135deg,var(--sgce-color-utility-dark,#0B4653),var(--sgce-color-utility,#0F6173),#16859A)!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 11px rgba(15,97,115,.14)!important}
+html body .SgceModuleWrap button.SgceBtnGenerate[type="submit"]{background:#97051E!important;background-image:linear-gradient(135deg,var(--sgce-color-brand-dark,#6F0316),var(--sgce-color-brand,#97051E),#C24157)!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 11px rgba(151,5,30,.13)!important}
+html body .SgceModuleWrap button.SgceBtnEdit[type="submit"]{background:#2563EB!important;background-image:linear-gradient(135deg,#1D4ED8,#2563EB,#4F83F7)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(37,99,235,.14)!important}
+html body .SgceModuleWrap button.SgceBtnDanger[type="submit"]{background:#B42338!important;background-image:linear-gradient(135deg,#8F1024,var(--sgce-color-danger,#B42338),#D24A5D)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(180,35,56,.15)!important}
+html body .SgceModuleWrap button.SgceBtnWarning[type="submit"]{background:#B7791F!important;background-image:linear-gradient(135deg,#8A5A16,var(--sgce-color-warning,#B7791F),#D69E2E)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 5px 11px rgba(183,121,31,.15)!important}
+html body .SgceModuleWrap button.SgceBtnCancel[type="submit"]{background:#526173!important;background-image:linear-gradient(135deg,#64748B,var(--sgce-color-cancel,#526173),#3F4B5C)!important;color:#fff!important;border-color:#526173!important;box-shadow:0 4px 10px rgba(51,65,85,.13)!important}
+html body .SgceModuleWrap button.SgceBtnGhost[type="submit"]{background:#fff!important;background-image:none!important;color:#526173!important;border:1px solid var(--sgce-border,#DCE4EC)!important;box-shadow:0 2px 5px rgba(15,23,42,.045)!important;text-shadow:none!important}
+html body .SgceModuleWrap button.SgceBtnSave[type="submit"]:hover,html body .SgceModuleWrap button.SgceBtnSave[type="submit"]:focus-visible{transform:translateY(-1px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 15px rgba(7,132,95,.20)!important}
+html body .SgceModuleWrap button.SgceBtnUtility[type="submit"]:hover,html body .SgceModuleWrap button.SgceBtnUtility[type="submit"]:focus-visible{transform:translateY(-1px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 8px 15px rgba(15,97,115,.19)!important}
+html body .SgceModuleWrap button.SgceBtnWarning[type="submit"]:hover,html body .SgceModuleWrap button.SgceBtnWarning[type="submit"]:focus-visible{transform:translateY(-1px)!important;box-shadow:0 8px 15px rgba(183,121,31,.20)!important}
+html body .SgceModuleWrap button.SgceBtnGhost[type="submit"]:hover,html body .SgceModuleWrap button.SgceBtnGhost[type="submit"]:focus-visible{background:#F8FAFC!important;background-image:none!important;color:#334155!important;border-color:#CBD5E1!important;transform:translateY(-1px)!important;box-shadow:0 4px 9px rgba(15,23,42,.065)!important}
+
+
+/* Utilidades históricas que todavía no portan SgceBtnUtility en el HTML.
+   Se normalizan aquí para mantener la semántica visual sin reescribir flujos de producción. */
+html body .SgceModuleWrap button.SgceImportMainBtn[type="submit"],
+html body .SgceModuleWrap button#BtnCargarExpedientesVerdeMetalico[type="submit"],
+html body .PlaneacionesAdminPage button.BtnPlaneacionesBuscarVerdeMetalico[type="submit"],
+html body button.PlaneacionUploadBtn[type="submit"]{
+  background:#0F6173!important;
+  background-image:linear-gradient(135deg,var(--sgce-color-utility-dark,#0B4653),var(--sgce-color-utility,#0F6173),#16859A)!important;
+  color:#fff!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 11px rgba(15,97,115,.14)!important;
+}
+html body .SgceModuleWrap button.SgceImportMainBtn[type="submit"]:hover,
+html body .SgceModuleWrap button#BtnCargarExpedientesVerdeMetalico[type="submit"]:hover,
+html body .PlaneacionesAdminPage button.BtnPlaneacionesBuscarVerdeMetalico[type="submit"]:hover,
+html body button.PlaneacionUploadBtn[type="submit"]:hover{
+  transform:translateY(-1px)!important;filter:brightness(1.03)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 8px 15px rgba(15,97,115,.19)!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+  html body .SgceSemanticBtn,html body .SgceBtnSemantic,html body .SgceBtnSave,html body .SgceBtnUtility,html body .SgceBtnGenerate,html body .SgceBtnEdit,html body .SgceBtnDanger,html body .SgceBtnWarning,html body .SgceBtnCancel,html body .SgceBtnGhost,html body .SgceClearFiltersBtn{transition:none!important;transform:none!important}
+}

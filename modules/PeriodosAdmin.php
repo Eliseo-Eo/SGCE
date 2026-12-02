@@ -173,7 +173,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css', 'assets/css/periodos-acciones.css']) ?>
+<?php require_once dirname(__DIR__) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('SGCE | Ciclos y periodos', $Pdo, ['assets/css/periodos-verde-metalico.css', 'assets/css/admin-paginacion-busqueda.css', 'assets/css/calendario-academico.css', 'assets/css/periodos-acciones.css'])) ?>
 </head>
 <body>
 <div id="PanelPeriodos" class="SgceModuleWrap SgceAdminShell SgcePeriodosWrap">

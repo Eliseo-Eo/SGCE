@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('SGCE | Avisos', $Pdo, ['assets/css/sgce-admin-bundle.min.css']) ?>
+<?php require_once dirname(__DIR__, 3) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('SGCE | Avisos', $Pdo, ['assets/css/sgce-admin-bundle.min.css'])) ?>
 </head>
 <body class="AvisosBody">
 

@@ -38,9 +38,9 @@ function SgceCalificacionesCalendarioDecodificar(string $Json): array {
     return $Salida;
 }
 
-function SgceCalificacionesCalendarioConfiguracion(PDO $Pdo, bool $Bloquear = false): array {
+function SgceCalificacionesCalendarioConfiguracion(PDO $Pdo, bool $Bloquear = false, bool $Compartido = false): array {
     $Sql = "SELECT Clave, Valor FROM ConfiguracionSistema WHERE Clave IN ('CalendarioCalificacionesActivo','CalendarioCalificacionesJson')";
-    if ($Bloquear && $Pdo->inTransaction()) { $Sql .= ' FOR UPDATE'; }
+    if ($Bloquear && $Pdo->inTransaction()) { $Sql .= $Compartido ? ' LOCK IN SHARE MODE' : ' FOR UPDATE'; }
     $Filas = $Pdo->query($Sql)->fetchAll(PDO::FETCH_KEY_PAIR);
     return [
         'Activo' => (string)($Filas['CalendarioCalificacionesActivo'] ?? '0') === '1',
@@ -81,7 +81,10 @@ function SgceCalificacionesEtiquetaVentana(?array $Ventana, ?string $FechaHoy = 
 }
 
 function SgceCalificacionesPermisoCaptura(PDO $Pdo, int $CicloId, int $OfertaId, int $PeriodoId, bool $Bloquear = false): array {
-    $Config = SgceCalificacionesCalendarioConfiguracion($Pdo, $Bloquear);
+    return SgceCalificacionesPermisoDeConfiguracion(SgceCalificacionesCalendarioConfiguracion($Pdo, $Bloquear, true), $CicloId, $OfertaId, $PeriodoId);
+}
+
+function SgceCalificacionesPermisoDeConfiguracion(array $Config, int $CicloId, int $OfertaId, int $PeriodoId): array {
     if (!$Config['Activo']) {
         return ['Permitida'=>true, 'Modo'=>'CONTROL_DESACTIVADO', 'InfoVentana'=>[
             'Estado'=>'DESACTIVADO', 'Clase'=>'SgceCalendarDisabled', 'Etiqueta'=>'CONTROL DE FECHAS DESACTIVADO',

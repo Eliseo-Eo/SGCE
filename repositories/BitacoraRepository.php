@@ -60,18 +60,52 @@ function SgceRepoBitacoraContar(PDO $Pdo, array $Filtros = [], ?int $AntesId = n
     $Params = [];
     $Where = SgceRepoBitacoraWhere($Filtros, $Params);
     if ($AntesId !== null) { $Where .= ' AND B.Id < ?'; $Params[] = $AntesId; }
-    $Stmt = $Pdo->prepare("SELECT COUNT(*) FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id = B.UsuarioId WHERE {$Where}");
+    $JoinUsuarios = empty($Filtros['buscar']) ? '' : 'LEFT JOIN Usuarios U ON U.Id = B.UsuarioId';
+    $Stmt = $Pdo->prepare("SELECT COUNT(*) FROM BitacoraMovimientos B {$JoinUsuarios} WHERE {$Where}");
     $Stmt->execute($Params);
     return (int)$Stmt->fetchColumn();
 }
 
-function SgceRepoBitacoraListar(PDO $Pdo, array $Filtros, int $Limit, int $Offset): array {
+function SgceRepoBitacoraListar(PDO $Pdo, array $Filtros, int $Limit, int $Offset, ?array $Cursor = null): array {
     $Params = [];
     $Where = SgceRepoBitacoraWhere($Filtros, $Params);
-    $Stmt = $Pdo->prepare("\n        SELECT B.Id, B.UsuarioId, B.Rol, B.Accion, B.TablaAfectada, B.RegistroId, B.Detalle, B.Ip, B.FechaRegistro, U.NombreCompleto\n        FROM BitacoraMovimientos B\n        LEFT JOIN Usuarios U ON U.Id = B.UsuarioId\n        WHERE {$Where}\n        ORDER BY B.FechaRegistro DESC, B.Id DESC\n        LIMIT ? OFFSET ?\n    ");
+    $Invertir = $Cursor['antes'] ?? false;
+    $Orden = $Invertir ? 'ASC' : 'DESC';
+    if ($Cursor !== null) {
+        $Offset = 0;
+        if (isset($Cursor['fecha'])) {
+            $Comparar = $Invertir ? '>' : '<';
+            $Where .= " AND (B.FechaRegistro {$Comparar} ? OR (B.FechaRegistro = ? AND B.Id {$Comparar} CAST(? AS UNSIGNED)))";
+            array_push($Params, $Cursor['fecha'], $Cursor['fecha'], $Cursor['id']);
+        }
+    }
+    $Columnas = 'B.Id, B.UsuarioId, B.Rol, B.Accion, B.TablaAfectada, B.RegistroId, B.Detalle, B.Ip, B.FechaRegistro, U.NombreCompleto';
+    if ($Offset >= 1000 && empty($Filtros['buscar'])) {
+        // El índice recorre solo fecha e ID de las páginas omitidas; se leen las filas completas al final.
+        $Sql = "SELECT {$Columnas}
+            FROM (
+                SELECT B.Id, B.FechaRegistro
+                FROM BitacoraMovimientos B
+                WHERE {$Where}
+                ORDER BY B.FechaRegistro DESC, B.Id DESC
+                LIMIT ? OFFSET ?
+            ) Pagina
+            INNER JOIN BitacoraMovimientos B ON B.Id = Pagina.Id
+            LEFT JOIN Usuarios U ON U.Id = B.UsuarioId
+            ORDER BY Pagina.FechaRegistro DESC, Pagina.Id DESC";
+    } else {
+        $Sql = "SELECT {$Columnas}
+            FROM BitacoraMovimientos B
+            LEFT JOIN Usuarios U ON U.Id = B.UsuarioId
+            WHERE {$Where}
+            ORDER BY B.FechaRegistro {$Orden}, B.Id {$Orden}
+            LIMIT ? OFFSET ?";
+    }
+    $Stmt = $Pdo->prepare($Sql);
     foreach ($Params as $I => $Param) { $Stmt->bindValue($I + 1, $Param); }
     SgceBindLimitOffset($Stmt, count($Params) + 1, $Limit, $Offset);
     $Stmt->execute();
-    return $Stmt->fetchAll();
+    $Filas = $Stmt->fetchAll();
+    return $Invertir ? array_reverse($Filas) : $Filas;
 }
 

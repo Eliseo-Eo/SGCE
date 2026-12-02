@@ -24,18 +24,29 @@ function DetectarDelimitadorCsv($RutaArchivo) {
     }
 }
 
-function LeerFilasCsv($RutaArchivo) {
+function LeerFilasCsv($RutaArchivo, ?callable $Progreso = null) {
+    return iterator_to_array(SgceIterarFilasCsv($RutaArchivo, $Progreso), false);
+}
+
+function SgceIterarFilasCsv(string $RutaArchivo, ?callable $Progreso = null): Generator {
     $Delimitador = DetectarDelimitadorCsv($RutaArchivo);
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { throw new RuntimeException('No se pudo leer el archivo CSV.'); }
 
     try {
         BomStrip($Handle);
-        $Filas = [];
+        $Leidas = 0;
+        $Tamano = $Progreso !== null ? (int)(fstat($Handle)['size'] ?? 0) : 0;
+        if ($Progreso !== null) { $Progreso('Leyendo el archivo CSV', 0, $Tamano); }
         while (($Datos = fgetcsv($Handle, 0, $Delimitador, '"', '')) !== false) {
-            $Filas[] = $Datos;
+            if ($Progreso !== null && $Leidas % 128 === 0) {
+                $Posicion = ftell($Handle);
+                if ($Posicion !== false) { $Progreso('Leyendo el archivo CSV', $Posicion, $Tamano); }
+            }
+            yield $Leidas++ => $Datos;
         }
-        return $Filas;
+        if (!feof($Handle)) { throw new RuntimeException('No se pudo leer todo el archivo CSV.'); }
+        if ($Progreso !== null) { $Progreso('Archivo CSV leído', 1, 1); }
     } finally {
         fclose($Handle);
     }

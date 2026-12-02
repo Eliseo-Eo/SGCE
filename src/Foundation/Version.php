@@ -3,8 +3,8 @@ namespace Sgce\Foundation;
 
 final class Version
 {
-    public const CURRENT = '1.0.250';
-    public const NAME = 'Edición consolidada de producción';
+    public const CURRENT = '1.0.256';
+    public const NAME = 'Instalación y actualización web';
 
     public static function current(): string
     {

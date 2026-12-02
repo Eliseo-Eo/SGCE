@@ -27,11 +27,11 @@ register_shutdown_function(static function () use ($RutaZip): void { if (is_file
 $Zip = new ZipArchive();
 if ($Zip->open($RutaZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) { @unlink($RutaZip); http_response_code(500); exit('No se pudo crear el ZIP temporal.'); }
 $Manifest = fopen('php://temp', 'w+b');
-fputcsv($Manifest, ['Planeación','Docente','Programa','Materia','Grupos','Estado','Fecha de entrega','Archivo','Resultado']);
+fputcsv($Manifest, ['Planeación','Docente','Programa','Materia','Grupos','Estado','Fecha de entrega','Archivo','Resultado'], escape: '');
 $Agregados = 0; $Omitidos = 0; $Bytes = 0; $Usados = [];
 foreach ($Filas as $R) {
     $Ruta = SgceResolverRutaPlaneacion((string)$R['ArchivoGuardado']);
-    if (!$Ruta) { $Omitidos++; fputcsv($Manifest, array_map('SgcePlaneacionesCsvSeguro', [$R['Numero'],$R['NombreCompleto'],$R['ProgramaNombre'],$R['MateriaNombre'],$R['Grupos'],$R['Estado'],$R['FechaActualizacion'],$R['ArchivoOriginal'],'ARCHIVO NO ENCONTRADO'])); continue; }
+    if (!$Ruta) { $Omitidos++; fputcsv($Manifest, array_map('SgcePlaneacionesCsvSeguro', [$R['Numero'],$R['NombreCompleto'],$R['ProgramaNombre'],$R['MateriaNombre'],$R['Grupos'],$R['Estado'],$R['FechaActualizacion'],$R['ArchivoOriginal'],'ARCHIVO NO ENCONTRADO']), escape: ''); continue; }
     $Tamano = (int)filesize($Ruta); $Bytes += max(0, $Tamano);
     if ($Bytes > 1073741824) { $Zip->close(); @unlink($RutaZip); http_response_code(413); exit('El ZIP supera el límite seguro de 1 GB. Reduce los filtros.'); }
     $Ext = strtolower((string)pathinfo((string)$R['ArchivoOriginal'], PATHINFO_EXTENSION));
@@ -45,11 +45,11 @@ foreach ($Filas as $R) {
     while (isset($Usados[$ClaveDestino($Destino)])) { $Destino = $Carpeta . $Base . '_' . $N++ . ($Ext !== '' ? '.' . preg_replace('/[^a-z0-9]+/', '', $Ext) : ''); }
     $Usados[$ClaveDestino($Destino)] = true;
     $FilaManifest = array_map('SgcePlaneacionesCsvSeguro', [$R['Numero'],$R['NombreCompleto'],$R['ProgramaNombre'],$R['MateriaNombre'],$R['Grupos'],$R['Estado'],$R['FechaActualizacion'],$R['ArchivoOriginal']]);
-    if ($Zip->addFile($Ruta, $Destino)) { $Agregados++; fputcsv($Manifest, array_merge($FilaManifest, ['INCLUIDO'])); }
-    else { $Omitidos++; fputcsv($Manifest, array_merge($FilaManifest, ['NO SE PUDO AGREGAR'])); }
+    if ($Zip->addFile($Ruta, $Destino)) { $Agregados++; fputcsv($Manifest, array_merge($FilaManifest, ['INCLUIDO']), escape: ''); }
+    else { $Omitidos++; fputcsv($Manifest, array_merge($FilaManifest, ['NO SE PUDO AGREGAR']), escape: ''); }
 }
 rewind($Manifest); $Zip->addFromString('MANIFIESTO.csv', (string)stream_get_contents($Manifest)); fclose($Manifest);
-$Zip->addFromString('LEEME.txt', "SGCE " . (defined('SGCE_VERSION') ? SGCE_VERSION : '1.0.250') . "\nCiclo: " . ($Ciclo['Nombre'] ?? 'activo') . "\nArchivos incluidos: {$Agregados}\nOmitidos: {$Omitidos}\nGenerado: " . date('d/m/Y H:i:s') . "\n");
+$Zip->addFromString('LEEME.txt', "SGCE " . \Sgce\Foundation\Version::current() . "\nCiclo: " . ($Ciclo['Nombre'] ?? 'activo') . "\nArchivos incluidos: {$Agregados}\nOmitidos: {$Omitidos}\nGenerado: " . date('d/m/Y H:i:s') . "\n");
 if (!$Zip->close()) { @unlink($RutaZip); http_response_code(500); exit('No se pudo finalizar el ZIP. Intenta con menos archivos.'); }
 if ($Agregados <= 0 || !is_file($RutaZip) || filesize($RutaZip) <= 0) { @unlink($RutaZip); http_response_code(404); exit('No fue posible incluir archivos válidos en el ZIP. Revisa el manifiesto y el almacenamiento.'); }
 RegistrarBitacora($Pdo, $UserSession, 'DESCARGAR_PLANEACIONES_ZIP', 'Planeaciones', null, 'INCLUIDOS=' . $Agregados . '; OMITIDOS=' . $Omitidos . '; NUMERO=' . ($Filtro['Numero'] ?: 'TODAS'));

@@ -113,10 +113,13 @@ html body.SgceConfigPage .SgceCronGrid .SgceCronCard dl > div {
     color: #475569;
     font-size: .74rem;
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .SgceCronDetails summary {
-    padding: 7px 8px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 10px 8px;
     border: 1px solid #dce5ef;
     border-color: color-mix(in srgb, var(--cron-acento, #97a9c0) 35%, white);
     border-radius: 8px;

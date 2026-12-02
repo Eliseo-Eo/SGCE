@@ -133,7 +133,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <div class="SgcePartialPager" data-sgce-partial-pager="bitacora">
 
 
-                            <?= SgceRenderPager('PagBitacora', $PagBitacora, $TotalBitacoraTabla, $PageSizeBitacora, ['Tab' => 'bitacora']) ?>
+                            <?= SgceRenderPager('PagBitacora', $PagBitacora, $TotalBitacoraTabla, $PageSizeBitacora, ['Tab' => 'bitacora', 'CursorBitacora' => null], ParametrosPagina: $EnlacesBitacora) ?>
 
 
                         </div>

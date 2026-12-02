@@ -1,17 +1,14 @@
-# Actualizar una instalación de SGCE
+# Actualizar SGCE 1.0.251 o 1.0.252 a 1.0.253
 
-Este procedimiento aplica a instalaciones con el esquema de SGCE 1.0.250. Para una base vacía, usa el procedimiento de [instalación](INSTALACION.md).
+El paquete de actualización contiene el código de SGCE y una migración CLI. Para una escuela nueva utiliza el paquete de instalación y su [guía](INSTALACION.md).
 
-1. Antes del cambio, prepara un respaldo verificable de la base y de los archivos de planeaciones. Conserva una copia privada de la configuración local y de la clave de firma de respaldos. Haz primero el ensayo con una copia aislada.
-2. Prepara el directorio de la versión en una ruta separada y ejecuta `sha256sum -c CHECKSUMS.sha256` desde esa carpeta. Comprueba los requisitos de PHP y del motor, y configura el vhost para proteger las rutas internas.
-3. Durante la actualización, conserva la configuración local, el almacenamiento privado, la clave de firma y `storage/install.lock`. La instalación existente conserva su base de datos. Mantén las tareas programadas pausadas durante el cambio.
-4. Con los archivos nuevos en su ubicación y la conexión apuntando a la base existente, ejecuta por CLI `php install/20261130-indice-historial-conducta.php`. La migración agrega el índice del historial de Conducta si falta y puede ejecutarse de nuevo. Si devuelve un error, conserva la versión anterior y revisa la conexión, los permisos y el motor antes de continuar.
-5. Revisa el acceso, los catálogos, la captura docente, las consultas familiares, las exportaciones y la firma de un respaldo. Usa la lista de [validación](VALIDACION.md), vuelve a habilitar las tareas programadas y comprueba su estado.
+1. Verifica `CHECKSUMS.sha256` en la carpeta recién extraída. Ensaya primero el cambio en una copia aislada de la base y el almacenamiento de destino. Para consultar si el origen cumple los requisitos de la migración sin modificar la base, ejecuta `SGCE_CONFIG_FILE=/ruta/privada/database.local.php php install/actualizar-1.0.253.php --verificar` desde el directorio extraído. Repite la validación contra la base de destino antes de activar el código nuevo.
+2. Pon el sitio en mantenimiento y pausa los procesos programados. Respalda el código, la base, la configuración privada, la clave de firma y los archivos de planeaciones. Comprueba que puedes restaurarlos.
+3. Prepara los archivos nuevos en un directorio separado. Conecta el código nuevo a la misma configuración privada y al mismo almacenamiento. Conserva `storage/install.lock`. Si cambias el directorio web, ajusta el vhost y las rutas de las tareas. Si superpones los archivos en el directorio original, archiva fuera de la web el anterior `Instalar.php`, `install/installer/` y `install/SGCE.sql` si aún están presentes. Conserva la migración nueva. En Apache el paquete bloquea la ruta antigua del instalador. Si usas Nginx/Hestia, aplica también el bloqueo en el vhost con la regla de `docs/nginx/sgce-production.conf`.
+4. Con el código nuevo y la conexión configurada para una base 1.0.251 o 1.0.252, ejecuta por CLI `php install/actualizar-1.0.253.php`. El script valida la versión y las tablas requeridas, verifica los índices requeridos y registra la versión únicamente al final. El comando se puede repetir.
+5. Ejecuta `php tools/production-healthcheck.php` y aplica la [lista de validación](VALIDACION.md). Comprueba acceso, captura, reportes, planeaciones y respaldo. Comprueba que `Instalar.php` y las rutas privadas devuelvan HTTP 403 o 404. Si PHP-FPM tiene OPcache con la revalidación de archivos desactivada, recarga el servicio según el procedimiento del alojamiento mientras el sitio está en mantenimiento. Reactiva las tareas al finalizar.
 
-Para volver a la versión anterior del código, conserva la configuración y el almacenamiento que estaban en uso. El índice nuevo es compatible con el código anterior. Una recuperación de datos se valida en una base aislada antes de aplicarla a la instalación activa.
+Si la base todavía registra 1.0.250, aplica primero el parche oficial a 1.0.251 en una copia aislada.
 
-## Preparar el directorio y comprobar su integridad
+Si el ensayo falla, conserva el sitio en mantenimiento. Para una reversión completa, restaura el punto de recuperación tomado antes del cambio y valida la base y los archivos juntos.
 
-En el repositorio de trabajo, ejecuta `python3 tools/preparar-produccion.py /ruta/separada/Produccion`. El directorio de destino debe ser nuevo y su carpeta padre debe existir. Se genera un manifiesto `CHECKSUMS.sha256` con los archivos que integran el directorio. Desde ese directorio, `sha256sum -c CHECKSUMS.sha256` debe validar todos los archivos.
-
-La selección incluye los puntos de entrada web, la aplicación, los recursos locales, el instalador, las migraciones, los procesos CLI y las plantillas de configuración. Los respaldos, los datos, las credenciales, los registros, las planeaciones subidas y las herramientas de desarrollo permanecen en sus ubicaciones de trabajo o almacenamiento privado.

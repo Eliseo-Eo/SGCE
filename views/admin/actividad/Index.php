@@ -21,7 +21,7 @@ $Bytes=static function($V):string{$V=(float)$V;if($V<=0)return 'Sin dato';return
 $RamLibre=max(0,(int)($M['MemoriaTotalBytes']??0)-(int)($M['MemoriaUsadaBytes']??0));
 $DiscoLibre=max(0,(int)($M['DiscoTotalBytes']??0)-(int)($M['DiscoUsadoBytes']??0));
 ?>
-<!doctype html><html lang="es"><head><?=SgceLayoutHeadBase('Actividad y cumplimiento | SGCE',$Pdo,array_merge(SgceLayoutAdminCssList(),['assets/css/modules/actividad-admin.css']))?></head><body>
+<!doctype html><html lang="es"><head><?php require_once dirname(__DIR__, 3) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('Actividad y cumplimiento | SGCE',$Pdo,array_merge(SgceLayoutAdminCssList(),['assets/css/modules/actividad-admin.css']))) ?></head><body>
 <main class="SgcePageWrap SgceModuleWrap SgceAdminShell container-fluid px-4 py-4 SgceActivityPage">
 <header class="SgceHero mb-4"><div class="SgceHeroInfo"><div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">📊</span></div><div><h1>Actividad y cumplimiento</h1><p>Presencia, activación de cuentas, seguimiento docente y salud del servidor.</p></div></div><div class="SgceHeroActions"><?php ActividadExportar($Params,'completo','Reporte completo');?><a class="SgceBtnVolverInicio SgceActionNeutral" data-actividad-refresh href="<?=HActividad($Url())?>"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar</a><a class="SgceBtnVolverInicio SgceActionNeutral" href="Admin.php?Tab=inicio"><i class="fa-solid fa-house" aria-hidden="true"></i> Volver al inicio</a></div></header>
 <p class="activity-meta">Consulta: <?=HActividad(date('d/m/Y H:i:s'))?> · <?=HActividad(date_default_timezone_get())?> · Totales generales, independientes del filtro docente.</p>

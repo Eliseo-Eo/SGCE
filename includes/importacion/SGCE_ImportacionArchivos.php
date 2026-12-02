@@ -100,11 +100,13 @@ function LeerFilasImportacionSubida($Archivo, $NombresHojaPreferidos = []) {
     $Ruta = $Archivo['tmp_name'] ?? '';
     $Extension = ExtensionImportacion($Archivo['name'] ?? '');
 
+    $Progreso = function_exists('SgceRutaEstadoOperacion') && SgceRutaEstadoOperacion() !== null
+        ? 'SgcePublicarProgreso' : null;
     if ($Extension === 'csv') {
-        return LeerFilasCsv($Ruta);
+        return LeerFilasCsv($Ruta, $Progreso);
     }
     if ($Extension === 'xlsx') {
-        return LeerFilasXlsx($Ruta, $NombresHojaPreferidos);
+        return LeerFilasXlsx($Ruta, $NombresHojaPreferidos, $Progreso);
     }
 
     throw new RuntimeException('Formato de archivo no permitido.');

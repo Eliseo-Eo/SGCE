@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
 if (!SgcePuedeGestionarConducta($UserSession)) { SgceDenegarAcceso('No tienes permiso para exportar conducta y disciplina.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $CicloActivo = SgceCicloActivo($Pdo);
 $CicloId = (int)($CicloActivo['Id'] ?? 0);

@@ -1,32 +1,37 @@
-# Instalación de SGCE
+# Instalación web de SGCE 1.0.256
 
-## Requisitos
+La instalación usa Apache con PHP-FPM. Si el sitio recibe solicitudes a través de un proxy, el proxy debe entregar las rutas dinámicas a Apache y respetar las protecciones de las rutas privadas.
 
-- PHP 8.1 o superior; PHP 8.3 recomendado.
-- PDO MySQL, JSON, mbstring, ZIP, SimpleXML, Fileinfo e Iconv.
-- MariaDB 10.4 o posterior, o MySQL 8.0.16 o posterior, con una base exclusiva y vacía.
-- `mail()` enlazado a un MTA para activación, recuperación y recordatorios.
-- HTTPS y acceso de escritura de PHP a `config/` y `storage/`.
+## Preparar el sitio
 
-## Procedimiento
+1. En HestiaCP, crea un dominio o subdominio de prueba y habilita HTTPS. También puedes usar una subcarpeta vacía de un sitio de pruebas.
+2. En la sección de bases de datos, crea una base MariaDB vacía y asigna un usuario propio con permisos sobre esa base. Conserva el nombre de la base, el usuario y la contraseña en un gestor de contraseñas.
+3. Descarga el instalador completo y comprueba su huella publicada. Sube y extrae el ZIP con el administrador de archivos. Coloca el contenido de la carpeta interior en la ubicación del sitio, incluidos los archivos ocultos.
+4. Abre la URL principal. SGCE debe enviarte al asistente de instalación.
 
-1. Crea un dominio o subdominio nuevo y una base de datos vacía.
-2. Sube la carpeta `Produccion` completa conservando su estructura.
-3. Abre `Instalar.php` mediante HTTPS.
-4. Revisa el diagnóstico y corrige cualquier elemento marcado como error.
-5. Captura la conexión, los datos institucionales y la cuenta administradora.
-6. Ejecuta la instalación una sola vez y conserva las credenciales fuera del directorio público.
-7. Confirma el acceso del administrador y completa `docs/VALIDACION.md`.
-8. Aplica al vhost las reglas de `docs/nginx/sgce-production.conf` si utilizas Nginx/HestiaCP.
+## Completar el asistente
 
-El instalador rechaza bases que ya contienen tablas y genera `storage/install.lock` al concluir. Si SGCE ya tiene datos, sigue el procedimiento de [actualización](ACTUALIZACION.md).
+1. Comprueba el diagnóstico. SGCE requiere PHP 8.1 o posterior con PDO MySQL, JSON, mbstring, ZIP, SimpleXML, Fileinfo e Iconv. Usa una rama de PHP con soporte de seguridad vigente para publicar.
+2. Ingresa la conexión MariaDB del alojamiento y compruébala desde la misma página.
+3. Captura los datos institucionales y crea la primera cuenta administradora con una contraseña única.
+4. Inicia la instalación. El asistente crea el esquema, los datos iniciales y la marca de instalación.
+5. Entra con la cuenta creada. Desde Configuración general abre el diagnóstico del servidor y revisa acceso, almacenamiento y avisos.
+6. Comprueba que abrir `Instalar.php` devuelve 404 después de completar el alta. Mantén los respaldos fuera de la carpeta pública.
 
-## Tareas programadas de SGCE
+## Si se interrumpe la instalación
 
-- `cron/metricas_sistema.php`: cada minuto.
-- `cron/recordatorios_academicos.php`: cada hora, minuto 10.
-- `cron/backup_diario.php`: todos los días a la 01:00.
-- `cron/mantenimiento_diario.php`: todos los días a las 02:00.
-- `cron/backup_semanal.php`: domingos a las 03:00.
+Si la base tiene datos previos o el alta quedó a medias, conserva una copia y usa la pantalla de recuperación. La opción de recuperar la marca comprueba que el esquema y la cuenta inicial estén completos. Si quedaron tablas incompletas, devuelve la copia verificada a un entorno de prueba antes de continuar. Para una instalación con datos existentes, usa el paquete de actualización web.
 
-El cron de Moodle, si existe en el mismo servidor, es independiente.
+## Tareas programadas
+
+Configura o reanuda las tareas de SGCE desde el panel Cron de HestiaCP con el PHP de la aplicación y las rutas de tu sitio.
+
+| Tarea | Frecuencia esperada |
+| --- | --- |
+| `cron/metricas_sistema.php` | Cada minuto |
+| `cron/recordatorios_academicos.php` | Cada hora, minuto 10 |
+| `cron/backup_diario.php` | Todos los días a la 01:00 |
+| `cron/mantenimiento_diario.php` | Todos los días a las 02:00 |
+| `cron/backup_semanal.php` | Domingos a las 03:00 |
+
+Supervisa la primera ejecución desde Configuración general. Para activaciones, recuperación de cuenta y notificaciones, comprueba la entrega de correo con una cuenta de prueba.

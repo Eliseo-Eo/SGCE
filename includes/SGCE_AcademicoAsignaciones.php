@@ -5,32 +5,15 @@ require_once dirname(__DIR__) . '/services/MaestroService.php';
 
 // Funciones académicas de asignaciones docentes.
 
-function SgceAsignacionObtener(PDO $Pdo, int $AsignacionId) {
-    $Stmt = $Pdo->prepare("SELECT A.Id, A.CicloId, A.MaestroId, A.GrupoId, A.MateriaGrupoId, A.MateriaId, A.MateriaNombre, A.HorasSemana, A.Activo,
-        G.Grado, G.Grupo, G.Turno, C.Nombre AS CicloNombre, C.Activo AS CicloActivo,
-        U.NombreCompleto AS MaestroNombre
-        FROM Asignaciones A
-        INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId
-        INNER JOIN CiclosEscolares C ON C.Id = A.CicloId
-        INNER JOIN Usuarios U ON U.Id = A.MaestroId
-        WHERE A.Id = ? LIMIT 1");
-    $Stmt->execute([$AsignacionId]);
-    return $Stmt->fetch() ?: null;
-}
-
 function SgceGrupoTieneUsoAcademico(PDO $Pdo, int $GrupoId): bool {
     if ($GrupoId <= 0) { return false; }
-    $Consultas = [
-        'SELECT COUNT(*) FROM AlumnoInscripciones WHERE GrupoId = ?',
-        'SELECT COUNT(*) FROM MateriasGrupo WHERE GrupoId = ?',
-        'SELECT COUNT(*) FROM Asignaciones WHERE GrupoId = ?',
-        'SELECT COUNT(*) FROM Asistencias Asi INNER JOIN Asignaciones A ON A.Id = Asi.AsignacionId WHERE A.GrupoId = ?',
-        'SELECT COUNT(*) FROM Calificaciones Cal INNER JOIN Asignaciones A ON A.Id = Cal.AsignacionId WHERE A.GrupoId = ?',
-    ];
-    foreach ($Consultas as $Sql) {
-        try { $Stmt = $Pdo->prepare($Sql); $Stmt->execute([$GrupoId]); if ((int)$Stmt->fetchColumn() > 0) { return true; } } catch (Throwable $E) {}
-    }
-    return false;
+    // Asistencias y calificaciones solo atribuían uso cuando existía su asignación.
+    $Stmt = $Pdo->prepare('SELECT
+        EXISTS (SELECT 1 FROM AlumnoInscripciones WHERE GrupoId = ?)
+        OR EXISTS (SELECT 1 FROM MateriasGrupo WHERE GrupoId = ?)
+        OR EXISTS (SELECT 1 FROM Asignaciones WHERE GrupoId = ?)');
+    $Stmt->execute([$GrupoId, $GrupoId, $GrupoId]);
+    return (bool)$Stmt->fetchColumn();
 }
 
 function SgceCicloOfertaTieneCalificaciones(PDO $Pdo, int $CicloId, int $OfertaId): bool {
@@ -49,18 +32,51 @@ function SgceCicloOfertaTienePlaneaciones(PDO $Pdo, int $CicloId, int $OfertaId)
 
 function SgceAsignacionTieneDatosAcademicos(PDO $Pdo, int $AsignacionId): bool {
     if ($AsignacionId <= 0) { return false; }
-    $Total = 0;
-    if (SgceDbTablaExiste($Pdo, 'Calificaciones')) {
-        $Stmt = $Pdo->prepare('SELECT COUNT(*) FROM Calificaciones WHERE AsignacionId = ?');
-        $Stmt->execute([$AsignacionId]);
-        $Total += (int)$Stmt->fetchColumn();
+    // Consultar las fuentes obligatorias en la misma instantánea durante un archivado concurrente.
+    $Stmt = $Pdo->prepare("SELECT 1 FROM Asignaciones A WHERE A.Id = ? AND (
+        EXISTS (SELECT 1 FROM Calificaciones C WHERE C.AsignacionId = A.Id)
+        OR EXISTS (SELECT 1 FROM Asistencias P WHERE P.CicloId = A.CicloId AND P.AsignacionId = A.Id)
+        OR EXISTS (SELECT 1 FROM AsistenciasArchivo H WHERE H.CicloId = A.CicloId AND H.AsignacionId = A.Id)
+    )");
+    $Stmt->execute([$AsignacionId]);
+    return $Stmt->fetchColumn() !== false;
+}
+
+function SgceBloquearAsignacionAdministrativa(PDO $Pdo, int $AsignacionId, int $CicloId, int $NuevoMaestroId = 0): array {
+    if (!$Pdo->inTransaction()) { throw new LogicException('La asignación debe editarse dentro de una transacción.'); }
+
+    $Ciclo = $Pdo->prepare('SELECT Id FROM CiclosEscolares WHERE Id = ? AND Activo = 1 LOCK IN SHARE MODE');
+    $Ciclo->execute([$CicloId]);
+    if (!$Ciclo->fetchColumn()) { throw new RuntimeException('El ciclo de la asignación dejó de estar activo.'); }
+
+    if ($NuevoMaestroId > 0) {
+        $Docente = $Pdo->prepare("SELECT Id FROM Usuarios WHERE Id = ? AND Rol = 'maestro' AND Activo = 1 LOCK IN SHARE MODE");
+        $Docente->execute([$NuevoMaestroId]);
+        if (!$Docente->fetchColumn()) { throw new RuntimeException('El nuevo docente debe estar activo.'); }
     }
-    if (SgceDbTablaExiste($Pdo, 'Asistencias')) {
-        $Stmt = $Pdo->prepare('SELECT COUNT(*) FROM Asistencias WHERE AsignacionId = ?');
-        $Stmt->execute([$AsignacionId]);
-        $Total += (int)$Stmt->fetchColumn();
-    }
-    return $Total > 0;
+
+    $Bloqueo = $Pdo->prepare('SELECT Id, MaestroId FROM Asignaciones WHERE Id = ? AND CicloId = ? AND Activo = 1 FOR UPDATE');
+    $Bloqueo->execute([$AsignacionId, $CicloId]);
+    $Asignacion = $Bloqueo->fetch(PDO::FETCH_ASSOC);
+    if (!$Asignacion) { throw new RuntimeException('La asignación no está activa en el ciclo actual.'); }
+    return $Asignacion;
+}
+
+/**
+ * Responsable de la asignación en el momento de la captura. Las expresiones son alias/columnas
+ * que entregan los repositorios, nunca parámetros de una solicitud.
+ * Dos responsables en el mismo segundo de un relevo se consideran indeterminados.
+ */
+function SgceAsignacionResponsableHistoricoSql(string $Asignacion, string $FechaRegistro): string {
+    return "COALESCE(
+        (SELECT CASE WHEN MIN(H.MaestroId) = MAX(H.MaestroId) THEN MIN(H.MaestroId) END
+         FROM AsignacionDocenteHistorial H
+         WHERE H.AsignacionId = {$Asignacion}.Id
+           AND (H.FechaInicio IS NULL OR H.FechaInicio <= {$FechaRegistro})
+           AND (H.FechaFin IS NULL OR H.FechaFin >= {$FechaRegistro})),
+        CASE WHEN NOT EXISTS (SELECT 1 FROM AsignacionDocenteHistorial H0 WHERE H0.AsignacionId = {$Asignacion}.Id)
+           THEN {$Asignacion}.MaestroId END
+    )";
 }
 
 function SgceDocenteAsignacionesActuales(PDO $Pdo, int $MaestroId): int {
@@ -85,10 +101,11 @@ function SgceRegistrarDocenteAsignacionActual(PDO $Pdo, int $AsignacionId, int $
     if ($AsignacionId <= 0 || $MaestroId <= 0 || !SgceDbTablaExiste($Pdo, 'AsignacionDocenteHistorial')) { return; }
     $Tipo = in_array($Tipo, ['TITULAR','INTERINATO','RELEVO'], true) ? $Tipo : 'TITULAR';
     if (SgceAsignacionTieneHistorialActivo($Pdo, $AsignacionId, $MaestroId)) { return; }
-    $StmtCerrar = $Pdo->prepare('UPDATE AsignacionDocenteHistorial SET FechaFin = NOW() WHERE AsignacionId = ? AND FechaFin IS NULL');
-    $StmtCerrar->execute([$AsignacionId]);
-    $Stmt = $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, NOW(), ?, ?, NULLIF(?,0))');
-    $Stmt->execute([$AsignacionId, $MaestroId, $Tipo, $Motivo, $UsuarioId]);
+    $Momento = $Pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
+    $StmtCerrar = $Pdo->prepare('UPDATE AsignacionDocenteHistorial SET FechaFin = ? WHERE AsignacionId = ? AND FechaFin IS NULL');
+    $StmtCerrar->execute([$Momento, $AsignacionId]);
+    $Stmt = $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, ?, ?, ?, NULLIF(?,0))');
+    $Stmt->execute([$AsignacionId, $MaestroId, $Momento, $Tipo, $Motivo, $UsuarioId]);
 }
 
 
@@ -148,26 +165,38 @@ function SgceAsignacionCrearOReactivar(PDO $Pdo, int $MaestroId, int $MateriaGru
     }
 }
 
-function SgceRelevarDocenteAsignacion(PDO $Pdo, int $AsignacionId, int $NuevoMaestroId, int $UsuarioId = 0, string $Motivo = ''): bool {
-    $Asignacion = SgceAsignacionObtener($Pdo, $AsignacionId);
-    if (!$Asignacion) { throw new RuntimeException('La asignación no existe.'); }
-    if ((int)$Asignacion['CicloActivo'] !== 1 || (int)$Asignacion['Activo'] !== 1) { throw new RuntimeException('Solo puedes relevar docentes en asignaciones activas del ciclo activo.'); }
-    if (!SgceMaestroExisteActivo($Pdo, $NuevoMaestroId)) { throw new RuntimeException('El nuevo docente debe estar activo.'); }
+function SgceRelevarDocenteAsignacion(PDO $Pdo, int $AsignacionId, int $NuevoMaestroId, int $UsuarioId = 0, string $Motivo = '', int $CicloEsperadoId = 0): bool {
+    if ($NuevoMaestroId <= 0) { throw new RuntimeException('Selecciona un docente activo.'); }
+    if ($CicloEsperadoId <= 0) {
+        $Ciclo = $Pdo->prepare('SELECT CicloId FROM Asignaciones WHERE Id = ?');
+        $Ciclo->execute([$AsignacionId]);
+        $CicloEsperadoId = (int)$Ciclo->fetchColumn();
+    }
+    $Asignacion = SgceBloquearAsignacionAdministrativa($Pdo, $AsignacionId, $CicloEsperadoId, $NuevoMaestroId);
     $MaestroAnteriorId = (int)$Asignacion['MaestroId'];
     if ($MaestroAnteriorId === $NuevoMaestroId) {
         SgceRegistrarDocenteAsignacionActual($Pdo, $AsignacionId, $NuevoMaestroId, $UsuarioId, 'TITULAR', 'REGISTRO ACTUAL SIN CAMBIO');
         return false;
     }
-    if (!SgceAsignacionTieneHistorialActivo($Pdo, $AsignacionId, $MaestroAnteriorId)) {
-        $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, FechaFin, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, NULL, NOW(), ?, ?, NULLIF(?,0))')
-            ->execute([$AsignacionId, $MaestroAnteriorId, 'TITULAR', 'DOCENTE RESPONSABLE ANTERIOR ANTES DEL RELEVO', $UsuarioId]);
-    } else {
-        $Pdo->prepare('UPDATE AsignacionDocenteHistorial SET FechaFin = NOW() WHERE AsignacionId = ? AND MaestroId = ? AND FechaFin IS NULL')
-            ->execute([$AsignacionId, $MaestroAnteriorId]);
+    if (trim($Motivo) === '') { throw new RuntimeException('Captura el motivo del cambio docente.'); }
+
+    $TieneHistorial = SgceAsignacionTieneHistorialActivo($Pdo, $AsignacionId, $MaestroAnteriorId);
+    $Momento = $Pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn();
+    $UltimoCierre = null;
+    if (!$TieneHistorial) {
+        $StmtCierre = $Pdo->prepare('SELECT MAX(FechaFin) FROM AsignacionDocenteHistorial WHERE AsignacionId = ? AND FechaFin <= ?');
+        $StmtCierre->execute([$AsignacionId, $Momento]);
+        $UltimoCierre = $StmtCierre->fetchColumn();
+    }
+    $Pdo->prepare('UPDATE AsignacionDocenteHistorial SET FechaFin = ? WHERE AsignacionId = ? AND FechaFin IS NULL')
+        ->execute([$Momento, $AsignacionId]);
+    if (!$TieneHistorial) {
+        $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, FechaFin, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, ?, ?, ?, ?, NULLIF(?,0))')
+            ->execute([$AsignacionId, $MaestroAnteriorId, $UltimoCierre, $Momento, 'TITULAR', 'DOCENTE RESPONSABLE ANTERIOR ANTES DEL RELEVO', $UsuarioId]);
     }
     $Pdo->prepare('UPDATE Asignaciones SET MaestroId = ? WHERE Id = ?')->execute([$NuevoMaestroId, $AsignacionId]);
-    $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, NOW(), ?, ?, NULLIF(?,0))')
-        ->execute([$AsignacionId, $NuevoMaestroId, 'INTERINATO', $Motivo, $UsuarioId]);
+    $Pdo->prepare('INSERT INTO AsignacionDocenteHistorial (AsignacionId, MaestroId, FechaInicio, TipoMovimiento, Motivo, RegistradoPor) VALUES (?, ?, ?, ?, ?, NULLIF(?,0))')
+        ->execute([$AsignacionId, $NuevoMaestroId, $Momento, 'INTERINATO', $Motivo, $UsuarioId]);
     return true;
 }
 

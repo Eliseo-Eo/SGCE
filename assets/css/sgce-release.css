@@ -1351,10 +1351,39 @@ html body.SgceReportsPage button.SgceReportBtn:not(#_):not(#_):not(#_):focus-vis
 html body.SgceReportsPage button.SgceReportBtn:not(#_):not(#_):not(#_)::after { content: none !important; }
 
 /* Centro de reportes: grupos legibles y tarjetas de altura natural. */
-html body.SgceReportsPage .SgceAcademicReportsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px !important; }
-html body.SgceReportsPage .SgceAcademicReportCard { min-height: 0 !important; min-width: 0; padding: 16px !important; }
-html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 0; margin: 0 0 8px; color: var(--SgceGuindaOscuro); font-size: .95rem; font-weight: 800; line-height: 1.35; }
-html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 0 !important; font-size: .8125rem !important; line-height: 1.45 !important; margin-bottom: 12px !important; }
+html body.SgceReportsPage .SgceAcademicReportsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+.SgceReportSectionNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.SgceReportSectionNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--SgceGuindaOscuro);
+  background: #fff;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.SgceReportSectionNav a:hover { border-color: var(--SgceGuinda); }
+.SgceReportSectionNav a:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+html body.SgceReportsPage .SgceReportSectionTitle[id] { scroll-margin-top: 12px; }
+@media (min-width: 1200px) {
+  html body.SgceReportsPage .SgceAcademicReportsGrid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+}
+
+html body.SgceReportsPage .SgceAcademicReportCard { min-height: 0 !important; min-width: 0; padding: 11px !important; }
+html body.SgceReportsPage .SgceAcademicReportCard .SgceReportOutput { gap: 6px; padding-top: 7px; }
+html body.SgceReportsPage .SgceAcademicReportCard .SgceReportFormatField { gap: 3px; }
+html body.SgceReportsPage .SgceAcademicReportCard .SgceSearchableSelectButton { padding-inline: 9px !important; }
+html body.SgceReportsPage .SgceAcademicReportCard .SgceSearchableSelectText { font-size: .75rem; }
+html body.SgceReportsPage .SgceAcademicReportCard h3 { min-height: 0; margin: 0 0 8px; color: var(--SgceGuindaOscuro); font-size: .875rem; font-weight: 800; line-height: 1.3; }
+html body.SgceReportsPage .SgceAcademicReportCard p { min-height: 0 !important; font-size: .75rem !important; line-height: 1.4 !important; margin-bottom: 7px !important; }
 html body.SgceReportsPage .SgceAcademicReportFilters { flex: 1 1 auto !important; gap: 7px !important; }
 html body.SgceReportsPage .SgceReportFieldLabel { margin-top: 2px; color: var(--SgceGuindaOscuro); font-size: .75rem; font-weight: 700; }
 html body.SgceReportsPage .SgceAcademicReportFilters .SgceSearchableSelectButton { width: 100% !important; font-size: .875rem !important; }
@@ -4212,7 +4241,7 @@ html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalC
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalClose:hover { background:rgba(255,255,255,.42) !important; }
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalBody { flex:1 1 auto !important; min-height:0 !important; height:auto !important; overflow-y:auto !important; padding:24px !important; background:#fff !important; scrollbar-width:thin; scrollbar-color:#94a3b8 #f1f5f9; }
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalFooter { display:flex !important; flex:0 0 auto !important; flex-wrap:wrap !important; justify-content:flex-end !important; align-items:center !important; gap:12px !important; margin:0 !important; padding:16px 24px !important; border-top:1px solid #e2e8f0 !important; background:#fff !important; }
-html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalFooter .SgceModalButton { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px !important; width:auto !important; min-width:170px !important; min-height:42px !important; height:auto !important; margin:0 !important; padding:9px 12px !important; border-radius:8px !important; font-size:13px !important; font-weight:700 !important; line-height:1.2 !important; box-shadow:none !important; text-shadow:none !important; }
+html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalFooter .SgceModalButton:not([hidden]) { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px !important; width:auto !important; min-width:170px !important; min-height:42px !important; height:auto !important; margin:0 !important; padding:9px 12px !important; border-radius:8px !important; font-size:13px !important; font-weight:700 !important; line-height:1.2 !important; box-shadow:none !important; text-shadow:none !important; }
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalButton--cancel { background:#fff !important; border:1px solid var(--sgce-modal-cancel-border) !important; color:#334155 !important; }
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalButton--save { background:#dcfce7 !important; border:1px solid #86efac !important; color:#166534 !important; }
 html body .SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .SgceModalButton--danger { background:#fff1f2 !important; border:1px solid #fecdd3 !important; color:#9f1239 !important; }
@@ -5544,8 +5573,6 @@ html body:has(#FormCalificaciones) .SgceModuleWrap :is(.MainCard,.StatsCard,.Top
 html body:has(#FormCalificaciones) .MainCard { border:1px solid #dce4ee !important; box-shadow:0 6px 20px rgba(15,23,42,.05) !important; }
 html body:has(#FormCalificaciones) .MainCard .card-header { padding:14px 18px !important; }
 html body:has(#FormCalificaciones) .MainCard .badge { border-radius:6px !important; }
-html body:has(#FormCalificaciones) #FormCalificaciones .SgcePeriodoBox { margin-bottom:8px !important; padding:10px 16px !important; }
-html body:has(#FormCalificaciones) #PeriodoIdSelect { min-height:38px !important; border-radius:8px !important; }
 html body:has(#FormCalificaciones) #FormCalificaciones .SgceGradesMobileTable { margin-bottom:0 !important; }
 html body:has(#FormCalificaciones) #FormCalificaciones .SgceGradesMobileTable thead th { padding:8px 14px !important; }
 html body:has(#FormCalificaciones) #FormCalificaciones .SgceGradesMobileTable .AlumnoRow > td { padding:4px 14px !important; }
@@ -5557,11 +5584,10 @@ html body:has(#FormCalificaciones) #FormCalificaciones .SgceStickyActions { padd
 html body:has(#FormCalificaciones) #FormCalificaciones #BtnGuardarCalificacionesVerdeMetalico.BtnGuardarCalificacionesVerdeMetalico { min-height:40px !important; border:1px solid #86efac !important; border-radius:8px !important; background:#dcfce7 !important; background-image:none !important; color:#166534 !important; box-shadow:none !important; text-shadow:none !important; }
 html body:has(#FormCalificaciones) #FormCalificaciones #BtnGuardarCalificacionesVerdeMetalico.BtnGuardarCalificacionesVerdeMetalico span { color:inherit !important; }
 html body:has(#FormCalificaciones) #FormCalificaciones #BtnGuardarCalificacionesVerdeMetalico.BtnGuardarCalificacionesVerdeMetalico:hover { background:#bbf7d0 !important; background-image:none !important; box-shadow:none !important; transform:none !important; filter:none !important; }
-html body:has(#FormCalificaciones) #FormCalificaciones :is(.InputNota,#PeriodoIdSelect,#BtnGuardarCalificacionesVerdeMetalico):focus-visible { outline:2px solid #2563eb !important; outline-offset:2px; }
+html body:has(#FormCalificaciones) #FormCalificaciones :is(.InputNota,#BtnGuardarCalificacionesVerdeMetalico):focus-visible { outline:2px solid #2563eb !important; outline-offset:2px; }
 @media (max-width:767px) {
   html body:has(#FormCalificaciones) #FormCalificaciones .SgceGradesMobileTable .AlumnoRow > td { padding:5px 10px !important; }
   html body:has(#FormCalificaciones) #FormCalificaciones .InputNota { min-height:44px !important; height:44px !important; max-width:96px !important; }
-  html body:has(#FormCalificaciones) #FormCalificaciones #PeriodoIdSelect { min-height:44px !important; }
   html body:has(#FormCalificaciones) #FormCalificaciones #BtnGuardarCalificacionesVerdeMetalico.BtnGuardarCalificacionesVerdeMetalico { min-height:44px !important; }
 }
 
@@ -5608,7 +5634,7 @@ html body:has(#FormPaseLista) :is(.EstadoSelect,.SgceConductaModalBtn,#BtnCargar
 }
 
 /* Selector compartido y resumen de estados del pase de lista. */
-html body:has(#FormPaseLista) .SgceAsistenciaResumen { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:4px 16px 12px; }
+html body:has(#FormPaseLista) .SgceAsistenciaResumen { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; }
 html body:has(#FormPaseLista) .SgceAsistenciaResumen > span { display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#475569; font-size:.75rem; line-height:1.3; }
 html body:has(#FormPaseLista) .SgceAsistenciaResumen > .SgceAsistenciaResumenTitulo { padding-left:0; border:0; background:transparent; font-weight:700; }
 html body:has(#FormPaseLista) .SgceAsistenciaResumen > .SgceResumenA { background:#f0fdf4; border-color:#86efac; color:#166534; }
@@ -5990,6 +6016,16 @@ html body.SgceConfigPage .SgceCronCenterHead {
   background: #f8fafc;
 }
 
+/* Alineación del paginador compartido y acciones de captura. */
+html body .SgceModuleWrap .SgcePagerServer > .pagination,
+html body .SgcePageWrap.SgceModuleWrap #asignaciones .SgcePagerServer > .pagination {
+  justify-content: center !important;
+}
+.SgceCapturaExcelBtn { min-height: 36px; display: inline-flex; align-items: center; }
+@media (max-width: 767px) {
+  .SgceCapturaExcelBtn { min-height: 44px; }
+}
+
 /* Controles compartidos de administración, captura y cuenta. */
 html :is(body .SgceModuleWrap, body.SgceAccountPage) {
   --sgce-control-focus: #1d4ed8;
@@ -6131,6 +6167,23 @@ html body.ConsultaPublicaBody :is(.SgceBtnVolverInicio, .BtnConsultaPublicaVerde
   }
 }
 
+/* La barra de Bitácora admite otra fila en tablet horizontal. */
+@media (min-width: 1011px) and (max-width: 1120px) {
+  html body .SgceModuleWrap .SgceBitacoraCard .SgceBitacoraToolbarRow { flex-wrap: wrap !important; }
+}
+
+/* Acciones y controles táctiles de las pantallas revisadas. */
+@media (max-width: 992px) {
+  html body #contenido-principal :is(#grupos #TableGrupos, #materias #TableMaterias, #asignaciones #TableAsig) .SgceAccionesFila .SgceAccionFila:not(#_) {
+    min-height: 44px !important;
+  }
+
+  html body.ConsultaPublicaBody .ConsultaCard .SgceSearchableSelectButton:not(#_):not(#_):not(#_),
+  html body.ConsultaPublicaBody :is(.ConsultaQuickRanges button, .BtnConsultaPublicaVerdeMetalico):not(#_):not(#_):not(#_) {
+    min-height: 44px !important;
+  }
+}
+
 /* Centro de reportes: campos alineados y opciones de varias líneas. */
 html body.SgceReportsPage .SgceAcademicReportCard .SgceReportFormatField { gap: 6px; }
 html body.SgceReportsPage .SgceAcademicReportFilters { gap: 9px !important; }
@@ -6156,14 +6209,248 @@ html body.SgceReportsPage .SgceSearchableSelectPanel .SgceSearchableSelectOption
   overflow-wrap: anywhere;
   line-height: 1.4 !important;
 }
-html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_) {
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_),
+html body.SgcePaseListaPage #SgceFechaAsistencia:not(#_):not(#_),
+html body.SgceCalificarPage .SgceCalificarPeriodo :is(#PeriodoIdSelect:not(.SgceNativeSelectHidden), .SgceSearchableSelectButton):not(#_):not(#_):not(#_) {
   border: 2px solid #a9c2e5 !important;
   border-radius: 8px !important;
   background: #f7faff !important;
   box-shadow: 0 0 0 2px #edf4fd !important;
 }
-html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible) {
+html body.SgceReportsPage .SgceReportCycleForm :is(.form-select, .SgceSearchableSelectWrap .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible),
+html body.SgcePaseListaPage #SgceFechaAsistencia:not(#_):not(#_):is(:hover, :focus-visible),
+html body.SgceCalificarPage .SgceCalificarPeriodo :is(#PeriodoIdSelect:not(.SgceNativeSelectHidden), .SgceSearchableSelectButton):not(#_):not(#_):not(#_):is(:hover, :focus-visible, [aria-expanded="true"]) {
   border-color: #7196c9 !important;
+}
+
+/* Pase de lista: captura manual, Excel y reporte de conducta. */
+html body.SgcePaseListaPage #SgceFechaAsistencia { width: 100%; min-height: 44px; }
+html body.SgcePaseListaPage #SgceFechaAsistencia:focus-visible {
+    outline: 2px solid #a9c2e5;
+    outline-offset: 2px;
+}
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard { overflow: visible !important; }
+.SgceCalificarPeriodo label { display: block; margin-bottom: 4px; }
+.SgceCalificarPeriodo .SgceSearchableSelectWrap { width: 100%; min-width: 0; margin: 0; }
+.SgceCalificarPeriodo :is(#PeriodoIdSelect:not(.SgceNativeSelectHidden), .SgceSearchableSelectButton) {
+    width: 100%;
+    min-height: 44px !important;
+    height: auto !important;
+}
+.SgceCalificarPeriodo .SgceSearchableSelectButton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+}
+.SgceCalificarPeriodo .SgceSearchableSelectButton .SgceSearchableSelectText {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.SgceCalificarPeriodo #PeriodoIdSelect.SgceNativeSelectHidden { display: none !important; }
+.SgceCalificarPage .SgceCaptureStatus { padding: .65rem .9rem; font-size: .875rem; }
+.SgceCalificarPage #FormCalificaciones [data-sgce-captura-estado]:empty { display: none; }
+@media (max-width: 575px) {
+    .SgceCalificarPage #FormCalificaciones .SgceStickyActions { flex-wrap: wrap; }
+    .SgceCalificarPage #FormCalificaciones .SgceStickyActions [data-sgce-captura-estado] { flex-basis: 100%; }
+}
+.SgcePaseBarra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 14px;
+    margin: 0 16px 12px;
+}
+.SgcePaseFiltros:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1.5fr) minmax(9rem, 1fr) auto;
+    flex: 1 1 24rem;
+    align-items: end;
+    gap: 8px;
+}
+.SgcePaseFiltros > div { min-width: 0; }
+html body.SgcePaseListaPage #FormPaseLista #SgcePaseFiltro + .SgceSearchableSelectWrap {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+}
+html body.SgcePaseListaPage #FormPaseLista #SgcePaseFiltro + .SgceSearchableSelectWrap .SgceSearchableSelectButton {
+    min-height: 44px !important;
+}
+html body.SgcePaseListaPage #FormPaseLista #SgcePaseFiltro + .SgceSearchableSelectWrap .SgceSearchableSelectText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.SgcePaseFiltros label { display: block; margin-bottom: 3px; font-size: .78rem; font-weight: 650; color: #334155; }
+.SgcePaseFiltros > span { align-self: end; padding-block: 10px; color: #475569; font-size: .8rem; white-space: nowrap; }
+.SgcePaseBarra .SgceAsistenciaResumen { align-self: flex-end; padding-block: 8px; }
+.SgcePaseBarra .SgceAsistenciaResumen > span { white-space: nowrap; }
+html body.SgcePaseListaPage #FormPaseLista :is(.SgceConductaAlumnoRow, #SgcePaseSinCoincidencias)[hidden] { display: none !important; }
+html body.SgcePaseListaPage #FormPaseLista .SgcePaseReportePendiente { display: block; color: #92400e; font-weight: 600; }
+html body.SgcePaseListaPage #FormPaseLista .SgceStickyActions {
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 0 0 10px 10px;
+}
+.SgcePaseExcel {
+    margin-top: 16px;
+    border: 1px solid #dbe4ee;
+    border-radius: 10px;
+    background: #fff;
+    scroll-margin-top: 12px;
+}
+.SgcePaseExcel > summary { padding: 12px 16px; color: #166534; font-weight: 700; cursor: pointer; }
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    background: #ecfdf5 !important;
+    color: #166534 !important;
+    box-shadow: none !important;
+    font-size: .85rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso:hover {
+    background: #dcfce7 !important;
+    border-color: #4ade80;
+}
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 2px;
+}
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso > i {
+    display: inline-block !important;
+    flex: 0 0 1rem;
+    width: 1rem !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    background: none !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    font-size: 1rem !important;
+    text-align: center;
+}
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso > i::before {
+    color: inherit !important;
+}
+.SgcePaseExcel > summary i { margin-inline: 5px; }
+.SgcePaseExcel > .alert { margin-inline: 12px; }
+html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseExcel .SgceCapturaExcel {
+    margin-bottom: 0 !important;
+    padding-top: 8px;
+    border: 0;
+    border-radius: 0 0 10px 10px;
+    box-shadow: none !important;
+}
+.SgcePaseExcel .SgceCapturaExcelHeader { display: none; }
+
+#ModalConductaPaseLista .SgceModalButton[hidden] { display: none !important; }
+#ModalConductaPaseLista .SgceConductaPadreBox {
+    --sgce-visibilidad-fondo: #f8fafc;
+    --sgce-visibilidad-borde: #dbe4ee;
+    --sgce-visibilidad-acento: #e2e8f0;
+    --sgce-visibilidad-texto: #334155;
+    background: var(--sgce-visibilidad-fondo) !important;
+    border: 1px solid var(--sgce-visibilidad-borde) !important;
+    border-radius: 8px !important;
+    color: #334155 !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+#ModalConductaPaseLista .SgceConductaPadreBox.is-visible {
+    --sgce-visibilidad-fondo: #eff6ff;
+    --sgce-visibilidad-borde: #bfdbfe;
+    --sgce-visibilidad-acento: #dbeafe;
+    --sgce-visibilidad-texto: #1e40af;
+}
+#ModalConductaPaseLista .SgceConductaPadreBox :is(.SgceConductaPadreIcon, .SgceConductaPadreEstado) {
+    background: var(--sgce-visibilidad-acento) !important;
+    color: var(--sgce-visibilidad-texto) !important;
+    border: 1px solid var(--sgce-visibilidad-borde) !important;
+    border-radius: 6px !important;
+    width: fit-content !important;
+}
+#ModalConductaPaseLista .SgceConductaPadreBox .SgceConductaPadreIcon { width: 32px !important; }
+#ModalConductaPaseLista .SgceConductaPadreText strong { color: #1e293b !important; }
+#ModalConductaPaseLista .SgceConductaPadreText small { color: #475569 !important; }
+#ModalConductaPaseLista .SgceConductaPadreBox input { accent-color: #2563eb !important; box-shadow: none !important; }
+#ModalConductaPaseLista .SgceConductaModalNotice {
+    background: #eff6ff !important;
+    border-color: #bfdbfe !important;
+    border-radius: 8px !important;
+    color: #1e40af !important;
+    box-shadow: none !important;
+}
+html body #ModalConductaPaseLista .SgceModalFooter .SgceModalButton { box-shadow: none !important; }
+#ModalConductaPaseLista .SgceModalFooter .SgceModalButton::before,
+#ModalConductaPaseLista .SgceModalFooter .SgceModalButton::after { content: none !important; }
+
+@media (min-width: 1400px) {
+    .SgcePaseFiltros:not([hidden]) {
+        flex-basis: 33rem;
+        grid-template-columns: minmax(13rem, 2fr) minmax(11.5rem, 1fr) auto;
+        align-items: center;
+    }
+    .SgcePaseFiltros > div { display: flex; align-items: center; gap: 6px; }
+    .SgcePaseFiltros label { margin: 0; white-space: nowrap; }
+    .SgcePaseFiltros :is(input, select) { min-width: 0; }
+}
+
+@media (max-width: 767px) {
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow:not([hidden]) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px !important;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow > td {
+        min-width: 0;
+        padding: 0 !important;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow > td:first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 8px !important;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow > td:first-child > .d-flex {
+        display: flex !important;
+        align-items: center;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow .SgceConductaCell::before {
+        content: "Conducta" !important;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow
+        :is(.EstadoSelect, .SgceSearchableSelectWrap, .SgceSearchableSelectButton, .SgceConductaModalBtn) {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow
+        :is(.EstadoSelect, .SgceSearchableSelectButton, .SgceConductaModalBtn) {
+        min-height: 44px !important;
+    }
+}
+
+@media (max-width: 419px) {
+    html body.SgcePaseListaPage #FormPaseLista .SgceConductaAlumnoRow:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 575px) {
+    .SgcePaseFiltros:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .SgcePaseFiltros > span { grid-column: 1 / -1; padding-block: 0; }
+    .SgcePaseBarra .SgceAsistenciaResumen { padding-block: 0; }
+    html body.SgcePaseListaPage #FormPaseLista .SgceStickyActions { flex-direction: column; gap: 4px; }
 }
 
 /* Aspecto de los controles cerrados. La capa prevalece sobre los estilos históricos de cada módulo. */

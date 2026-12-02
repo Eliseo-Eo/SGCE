@@ -246,6 +246,18 @@ function SgceNombrePlaneacionInterno($CicloNombre, $MaestroNombre, $MateriaNombr
 }
 
 
+function SgceTablasRespaldoSoloDatos(): array {
+    return [
+        'ConfiguracionSistema', 'Usuarios', 'UsuariosSesionesActividad', 'UsuariosActividadDiaria', 'MetricasSistema',
+        'CiclosEscolares', 'OfertasEducativas', 'ConfiguracionesAcademicas', 'ProgramasEducativos', 'EtapasAcademicas',
+        'Grupos', 'Alumnos', 'AlumnoInscripciones', 'MateriasCatalogo', 'MateriasGrupo', 'Asignaciones',
+        'AsignacionDocenteHistorial', 'PeriodosEvaluacion', 'MigracionesCiclo', 'Calificaciones', 'CumplimientoCalificaciones',
+        'Asistencias', 'AsistenciasArchivo', 'ConductaRegistros', 'KardexAlumno', 'KardexDetalle', 'Avisos',
+        'Planeaciones', 'PlaneacionesVentanas', 'PlaneacionesVersiones', 'PlaneacionesProrrogas',
+        'BitacoraMovimientos', 'BitacoraMovimientosArchivo', 'IntentosSeguridad',
+    ];
+}
+
 function SgceColumnasInsertablesBackup($Pdo, $Tabla) {
     $Stmt = $Pdo->query('SHOW COLUMNS FROM `' . str_replace('`', '``', $Tabla) . '`');
     $Columnas = [];
@@ -277,44 +289,58 @@ function SgceCrearRespaldoSql($Pdo, $RutaArchivo, $SoloDatos = false, ?callable 
 
     $LecturaPropia = false;
     $Firmado = null;
+    $AtributoBuffer = class_exists(\Pdo\Mysql::class)
+        ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
     try {
         $LecturaPropia = SgceIniciarLecturaRespaldo($Pdo);
         SgceEscribirRespaldo($Handle, "-- SGCE respaldo automatico\n-- Fecha: " . date('Y-m-d H:i:s') . "\nSET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n\n");
         $Tablas = $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        if ($SoloDatos) {
+            $Tablas = array_intersect(SgceTablasRespaldoSoloDatos(), $Tablas);
+        }
         $TotalTablas = count($Tablas);
         $NumeroTabla = 0;
         foreach ($Tablas as $Tabla) {
             $NumeroTabla++;
-            $Etapa = "Generando SQL · filas de la tabla {$NumeroTabla} de {$TotalTablas}";
-            $Progreso && $Progreso($Etapa);
+            $Etapa = "Generando SQL · tabla {$NumeroTabla} de {$TotalTablas}";
+            $Progreso && $Progreso($Etapa, $NumeroTabla - 1, $TotalTablas);
             $TablaSql = '`' . str_replace('`', '``', $Tabla) . '`';
             if (!$SoloDatos) {
                 $Create = $Pdo->query('SHOW CREATE TABLE ' . $TablaSql)->fetch(PDO::FETCH_ASSOC);
                 $CreateSql = $Create['Create Table'] ?? array_values($Create)[1];
                 SgceEscribirRespaldo($Handle, "DROP TABLE IF EXISTS {$TablaSql};\n" . $CreateSql . ";\n\n");
             }
-            if ($Tabla === 'UsuariosTokensSeguridad') {
-                SgceEscribirRespaldo($Handle, "-- Datos omitidos por seguridad: los enlaces de activación/recuperación no se respaldan.\n\n");
+            if (in_array($Tabla, ['UsuariosTokensSeguridad', 'AvisosAcademicosCorreo'], true)) {
+                SgceEscribirRespaldo($Handle, "-- Se omite el estado de seguridad o de envíos de esta tabla.\n\n");
                 continue;
             }
             $Columnas = SgceColumnasInsertablesBackup($Pdo, $Tabla);
             if (!$Columnas) { continue; }
             $ColumnasSql = array_map(fn($C) => '`' . str_replace('`', '``', $C) . '`', $Columnas);
-            $Stmt = $Pdo->query('SELECT ' . implode(',', $ColumnasSql) . ' FROM ' . $TablaSql);
-            $TotalFilas = $Progreso ? $Stmt->rowCount() : 0;
-            $Escritas = 0;
-            $Progreso && $Progreso($Etapa, 0, $TotalFilas);
-            while ($Row = $Stmt->fetch(PDO::FETCH_ASSOC)) {
-                $Vals = [];
-                foreach ($Columnas as $Col) {
-                    if ($Tabla === 'Usuarios' && in_array($Col, ['SessionToken','SessionTokenExpira'], true)) { $Vals[] = 'NULL'; continue; }
-                    $Valor = $Row[$Col] ?? null;
-                    $Vals[] = $Valor === null ? 'NULL' : $Pdo->quote((string)$Valor);
+            $BufferAnterior = $Pdo->getAttribute($AtributoBuffer);
+            $Pdo->setAttribute($AtributoBuffer, false);
+            $Stmt = null;
+            try {
+                $Stmt = $Pdo->query('SELECT ' . implode(',', $ColumnasSql) . ' FROM ' . $TablaSql);
+                while ($Row = $Stmt->fetch(PDO::FETCH_ASSOC)) {
+                    $Vals = [];
+                    foreach ($Columnas as $Col) {
+                        if ($Tabla === 'Usuarios' && in_array($Col, ['SessionToken','SessionTokenExpira'], true)) { $Vals[] = 'NULL'; continue; }
+                        $Valor = $Row[$Col] ?? null;
+                        if ($Col === 'ArchivoGuardado' && is_string($Valor)
+                            && in_array($Tabla, ['Planeaciones', 'PlaneacionesVersiones'], true)) {
+                            $Valor = SgceRutaPlaneacionRelativa($Valor);
+                        }
+                        $Vals[] = $Valor === null ? 'NULL' : $Pdo->quote((string)$Valor);
+                    }
+                    SgceEscribirRespaldo($Handle, 'INSERT INTO ' . $TablaSql . ' (' . implode(',', $ColumnasSql) . ') VALUES (' . implode(',', $Vals) . ");\n");
                 }
-                SgceEscribirRespaldo($Handle, 'INSERT INTO ' . $TablaSql . ' (' . implode(',', $ColumnasSql) . ') VALUES (' . implode(',', $Vals) . ");\n");
-                $Progreso && $Progreso($Etapa, ++$Escritas, $TotalFilas);
+                SgceEscribirRespaldo($Handle, "\n");
+                $Progreso && $Progreso($Etapa, $NumeroTabla, $TotalTablas);
+            } finally {
+                if ($Stmt instanceof PDOStatement) { $Stmt->closeCursor(); }
+                $Pdo->setAttribute($AtributoBuffer, $BufferAnterior);
             }
-            SgceEscribirRespaldo($Handle, "\n");
         }
         SgceEscribirRespaldo($Handle, "SET FOREIGN_KEY_CHECKS=1;\n");
         if (!fflush($Handle)) { throw new RuntimeException('No se pudo completar el SQL temporal.'); }

@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
 
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { http_response_code(403); exit('Acceso denegado.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $AsignacionId = (int)($_GET['AsignacionId'] ?? 0);
 $GrupoId = (int)($_GET['GrupoId'] ?? 0);

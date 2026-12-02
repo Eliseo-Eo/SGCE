@@ -89,13 +89,30 @@ document.addEventListener("DOMContentLoaded", function() {
         Opcion.textContent = (Opcion.textContent || '').toUpperCase();
     });
 
+    const HayCambios = () => Array.from(Inputs).some(Input => !Input.disabled && Input.value !== Input.dataset.original);
+    const ConfirmarSalida = FormCalificaciones && window.SgcePrepararCapturaWeb(FormCalificaciones, HayCambios);
     const SelectorPeriodo = document.getElementById('PeriodoIdSelect');
 
     if (SelectorPeriodo) {
+        const PeriodoInicial = SelectorPeriodo.value;
         SelectorPeriodo.addEventListener('change', function() {
+            if (SelectorPeriodo.value === PeriodoInicial) return;
+            if (ConfirmarSalida && !ConfirmarSalida()) {
+                SelectorPeriodo.value = PeriodoInicial;
+                return;
+            }
             const AsignacionId = SelectorPeriodo.getAttribute('data-asignacion-id') || '';
             window.location.href = 'Calificar.php?AsignacionId=' + encodeURIComponent(AsignacionId) + '&PeriodoId=' + encodeURIComponent(SelectorPeriodo.value);
         });
+    }
+
+    const Excel = document.getElementById('SgceCalificarExcel');
+    if (Excel) {
+        document.querySelector('.SgcePaseExcelAcceso')?.addEventListener('click', function () {
+            Excel.open = true;
+            Excel.querySelector('summary').focus({preventScroll: true});
+        });
+        if (Excel.hasAttribute('data-sgce-excel-resultado')) Excel.scrollIntoView({block: 'start'});
     }
 
 });

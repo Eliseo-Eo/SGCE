@@ -1,7 +1,7 @@
-# SGCE
+# SGCE 1.0.256
 
-Sistema Gestor de Control Escolar, edición consolidada de producción.
+Sistema Gestor de Control Escolar.
 
-Esta distribución contiene una instalación completa para una base de datos nueva y vacía. No debe copiarse sobre una instalación existente. Para actualizar una instalación en uso debe emplearse exclusivamente el paquete de actualización correspondiente.
-
-Consulta `docs/INSTALACION.md` antes de comenzar y `docs/VALIDACION.md` antes de habilitar el acceso a usuarios.
+- Para una instalación inicial, abre la URL del sitio y sigue la [guía de instalación web](docs/INSTALACION.md).
+- Para una instalación existente 1.0.253 Rev2, 1.0.254 Rev2 o 1.0.255, utiliza el parche web y la guía de actualización que acompañan la distribución.
+- Comprueba la huella del ZIP con el manifiesto de la entrega y revisa el informe de validación antes de publicar en producción.

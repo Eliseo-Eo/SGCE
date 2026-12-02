@@ -129,9 +129,9 @@ function SgceConductaGuardarDesdePaseLista(PDO $Pdo, int $CicloId, array $InfoCl
     $EsAdminConducta = SgceConductaPuedeAdministrar($UserSession) ? 1 : 0;
 
     foreach ($Llaves as $AlumnoId => $Key) {
-        $Datos = $ConductaPost[$AlumnoId] ?? [];
-        if (!is_array($Datos)) { $Datos = []; }
-        $Registrar = !empty($Datos['registrar']);
+        $Datos = $ConductaPost[$AlumnoId] ?? null;
+        if (!is_array($Datos) || !in_array($Datos['registrar'] ?? null, ['0', '1'], true)) { continue; }
+        $Registrar = $Datos['registrar'] === '1';
         $Existente = (int)($ReportesPorLlave[$Key] ?? 0);
 
         if (!$Registrar) {

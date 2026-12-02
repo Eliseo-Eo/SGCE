@@ -20,8 +20,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <input type="hidden" name="Tab" value="expedientes">
                         <div class="ExpedientesFilterGrid <?= $ExpedienteGrupoId > 0 ? 'HasCleanButton' : '' ?>">
                             <div class="ExpedientesGroupField">
-                                <label><?= htmlspecialchars($EtiquetaEtapaAdmin, ENT_QUOTES, 'UTF-8') ?> / Grupo / Turno</label>
-                                <select name="ExpGrupoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar grupo..." required>
+                                <label for="ExpedientesGrupo"><?= htmlspecialchars($EtiquetaEtapaAdmin, ENT_QUOTES, 'UTF-8') ?> / Grupo / Turno</label>
+                                <select id="ExpedientesGrupo" name="ExpGrupoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar grupo..." required>
                                     <option value="">SELECCIONA GRUPO...</option>
                                     <?php foreach($Grupos as $GExp): ?>
                                         <option value="<?= (int)$GExp['Id'] ?>" <?= ((int)$ExpedienteGrupoId === (int)$GExp['Id']) ? 'selected' : '' ?>>

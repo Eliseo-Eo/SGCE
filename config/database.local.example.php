@@ -1,6 +1,8 @@
 <?php
 return [
-    'host' => 'localhost',
+    'host' => 'localhost', // Para forzar TCP local, usa 127.0.0.1.
+    'port' => 3306,
+    'unix_socket' => '', // Si se indica, toma prioridad sobre host y puerto.
     'database' => 'sgce',
     'username' => 'usuario_mysql',
     'password' => 'password_mysql',

@@ -1,0 +1,82 @@
+.SgceDiagnosticoGrupos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.SgceDiagnosticoGrupo {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid #dce5ef;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+.SgceDiagnosticoGrupo h2 {
+    margin: 0 0 .5rem;
+    color: #182d4a;
+    font-size: 1.05rem;
+}
+
+.SgceDiagnosticoGrupo dl {
+    margin: 0;
+    color: #33465f;
+    font-size: .875rem;
+}
+
+.SgceDiagnosticoFila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .15rem .75rem;
+    padding: .65rem 0;
+    border-top: 1px solid #edf1f6;
+    overflow-wrap: anywhere;
+}
+
+.SgceDiagnosticoFila dd {
+    margin: 0;
+}
+
+.SgceDiagnosticoFila dt,
+.SgceDiagnosticoFila dd:not(.SgceDiagnosticoEstado) {
+    grid-column: 1;
+}
+
+.SgceDiagnosticoEstado {
+    grid-area: 1 / 2 / span 2;
+    align-self: start;
+    max-width: 8rem;
+    border-radius: .35rem;
+    padding: .2rem .45rem;
+    background: #edf1f6;
+    color: #475569;
+    font-size: .78rem;
+    font-weight: 650;
+}
+
+.SgceDiagnosticoEstado--verde {
+    background: #def7eb;
+    color: #14563a;
+}
+
+.SgceDiagnosticoEstado--amarillo {
+    background: #fff2cf;
+    color: #714509;
+}
+
+.SgceDiagnosticoEstado--rojo {
+    background: #fce8ed;
+    color: #8a1d38;
+}
+
+@media (max-width: 25rem) {
+    .SgceDiagnosticoFila {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .SgceDiagnosticoEstado {
+        max-width: 100%;
+    }
+}

@@ -41,6 +41,7 @@ $ConductaPendientesHoy = 0;
 $PromedioGeneral = '0.0';
 $AlumnosRiesgo = [];
 $BitacoraReciente = [];
+$EnlacesBitacora = [];
 $TotalBitacoraTabla = 0;
 $BitacoraUsuariosFiltro = [];
 $BitacoraAccionesFiltro = [];
@@ -142,7 +143,18 @@ if ($TabActual === 'bitacora' && $PuedeVerBitacora) {
         $TotalBitacoraTabla = SgceReporteBitacoraContar($Pdo, $FiltroBitacora);
         $PagBitacora = SgcePaginaAcotada(SgcePaginaActual('PagBitacora'), $TotalBitacoraTabla, $PageSizeBitacora);
         [$OffsetBitacora, $LimitBitacora] = SgceLimitOffset($PagBitacora, $PageSizeBitacora);
-        $BitacoraReciente = SgceReporteBitacoraPaginada($Pdo, $FiltroBitacora, $LimitBitacora, $OffsetBitacora);
+        $ContextoBitacora = substr(hash('sha256', serialize(['bitacora', $PageSizeBitacora, $FiltroBitacora])), 0, 16);
+        $CursorBitacora = SgceCursorHistorialLeer($_GET['CursorBitacora'] ?? null, $ContextoBitacora, $PagBitacora);
+        [$VentanaBitacora, $LimiteBitacora] = SgceCursorHistorialVentana($CursorBitacora, $PagBitacora, $TotalBitacoraTabla, $LimitBitacora);
+        $BitacoraReciente = SgceReporteBitacoraPaginada($Pdo, $FiltroBitacora, $LimiteBitacora, $OffsetBitacora, $VentanaBitacora);
+        if ($CursorBitacora !== null && count($BitacoraReciente) < min($LimiteBitacora, $TotalBitacoraTabla - $OffsetBitacora)) {
+            [$VentanaBitacora, $LimiteBitacora] = SgceCursorHistorialVentana(null, $PagBitacora, $TotalBitacoraTabla, $LimitBitacora);
+            $BitacoraReciente = SgceReporteBitacoraPaginada($Pdo, $FiltroBitacora, $LimiteBitacora, $OffsetBitacora, $VentanaBitacora);
+        }
+        $UltimaBitacora = max(1, (int)ceil($TotalBitacoraTabla / $PageSizeBitacora));
+        $EnlacesBitacora = SgceCursorHistorialEnlaces(
+            $BitacoraReciente, 'CursorBitacora', $ContextoBitacora, $PagBitacora, $UltimaBitacora, CampoFecha: 'FechaRegistro'
+        );
         if (!$EsPeticionParcialAdmin) {
             $UsuarioIdFiltro = (int)($FiltroBitacora['usuario_id'] ?? 0);
             if ($UsuarioIdFiltro > 0) {

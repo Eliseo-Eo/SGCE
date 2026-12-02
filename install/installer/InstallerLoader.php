@@ -5,6 +5,7 @@ $SgceInstallerFiles = [
     'InstallerCore.php',
     'InstallerSqlText.php',
     'InstallerDatabase.php',
+    'InstallerRecovery.php',
     'InstallerValidation.php',
     'InstallerAcademic.php',
     'InstallerRuntime.php',

@@ -9,12 +9,6 @@ function SgceMaestroListarActivos(PDO $Pdo): array {
     return $Pdo->query("SELECT Id, NombreCompleto, Username FROM Usuarios WHERE Rol='maestro' AND Activo = 1 ORDER BY NombreCompleto ASC")->fetchAll();
 }
 
-function SgceMaestroExisteActivo(PDO $Pdo, int $MaestroId): bool {
-    $Stmt = $Pdo->prepare("SELECT COUNT(*) FROM Usuarios WHERE Id = ? AND Rol = 'maestro' AND Activo = 1");
-    $Stmt->execute([$MaestroId]);
-    return (int)$Stmt->fetchColumn() > 0;
-}
-
 function SgceMaestroWhereListado(string $Buscar, array &$Parametros): string {
     $Where = "U.Rol = 'maestro' AND U.Activo = 1";
     if ($Buscar !== '') {

@@ -8,6 +8,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
 SgceExigirPermiso($UserSession, 'reportes', 'No tienes permiso para exportar historiales académicos.');
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $AlumnoId = (int)($_GET['AlumnoId'] ?? 0);
 if ($AlumnoId <= 0) { http_response_code(400); exit('Alumno inválido.'); }

@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/includes/SGCE_Reportes.php';
 $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { http_response_code(403); exit('Acceso denegado.'); }
 if (!SgcePuedeAdministrarReportes($UserSession)) { http_response_code(403); exit('No tienes permiso.'); }
+if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
 
 $AlumnoId = (int)($_GET['AlumnoId'] ?? 0);
 $CicloId = (int)($_GET['CicloId'] ?? 0);
@@ -29,10 +30,12 @@ $Alumno = $StmtAlumno->fetch();
 if (!$Alumno) { http_response_code(404); exit('Alumno no encontrado en el ciclo seleccionado.'); }
 
 $TablaAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloId, AlumnoId: $AlumnoId, Desde: $FechaInicio, Hasta: $FechaFin);
-$Stmt = $Pdo->prepare("SELECT DATE_FORMAT(Asis.FechaDia,'%d/%m/%Y') AS FechaTexto, Asis.FechaDia, Asg.MateriaNombre, U.NombreCompleto AS Maestro, Asis.Estado
+$Responsable = SgceAsignacionResponsableHistoricoSql('Asg', 'Asis.FechaRegistro');
+$Stmt = $Pdo->prepare("SELECT DATE_FORMAT(Asis.FechaDia,'%d/%m/%Y') AS FechaTexto, Asis.FechaDia, Asg.MateriaNombre,
+    COALESCE(U.NombreCompleto, 'Sin responsable histórico') AS Maestro, Asis.Estado
     FROM {$TablaAsistencia} Asis
     JOIN Asignaciones Asg ON Asg.Id = Asis.AsignacionId AND Asg.CicloId = Asis.CicloId
-    JOIN Usuarios U ON U.Id = Asg.MaestroId
+    LEFT JOIN Usuarios U ON U.Id = {$Responsable}
     WHERE Asis.AlumnoId = ? AND Asis.CicloId = ? AND Asis.FechaDia BETWEEN ? AND ?
     ORDER BY Asis.FechaDia DESC, Asg.MateriaNombre ASC");
 $Stmt->execute([$AlumnoId, $CicloId, $FechaInicio, $FechaFin]);

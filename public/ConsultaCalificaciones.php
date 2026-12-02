@@ -160,8 +160,8 @@ function HCC($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-
                     <?php echo CampoCsrf(); ?>
                     <?php echo SgcePublicoCampoHoneypot(); ?>
                     <div class="mb-3">
-                        <label>Nombre completo del alumno</label>
-                        <input type="text" name="NombreAlumno" class="form-control SoloLetrasMayus" placeholder="NOMBRE COMPLETO" value="<?= HCC($NombreAlumno) ?>" required>
+                        <label for="SgceConsultaCalificacionesNombreAlumno">Nombre completo del alumno</label>
+                        <input type="text" id="SgceConsultaCalificacionesNombreAlumno" name="NombreAlumno" class="form-control SoloLetrasMayus" placeholder="NOMBRE COMPLETO" value="<?= HCC($NombreAlumno) ?>" required>
                     </div>
                     <?php if($UsaProgramasPublico): ?>
                         <div class="mb-3">

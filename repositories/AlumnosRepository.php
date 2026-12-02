@@ -19,15 +19,17 @@ function SgceRepoAlumnoWhere(PDO $Pdo, array $Filtros, array &$Params): string {
     if ($CicloId > 0) { $Where[] = 'AI.CicloId = ?'; $Params[] = $CicloId; }
     if (!empty($Filtros['buscar'])) {
         $FullText = SgceFullTextBusqueda($Filtros['buscar']);
+        $PrefijoNombre = SgceLikePrefijoBusqueda($Filtros['buscar']);
+        $PrefijoMatricula = strtr($Filtros['buscar'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
         if ($FullText !== '') {
-            $Where[] = '(MATCH(A.NombreBusqueda, A.NombreCompleto) AGAINST (? IN BOOLEAN MODE) OR A.NombreBusqueda LIKE ? OR A.Matricula LIKE ?)';
+            $Where[] = '(MATCH(A.NombreBusqueda, A.NombreCompleto) AGAINST (? IN BOOLEAN MODE) OR A.NombreBusqueda LIKE ? OR A.Matricula LIKE ? ESCAPE \'!\')';
             $Params[] = $FullText;
-            $Params[] = SgceLikePrefijoBusqueda($Filtros['buscar']);
-            $Params[] = SgceLikePrefijoBusqueda($Filtros['buscar']);
+            $Params[] = $PrefijoNombre;
+            $Params[] = $PrefijoMatricula;
         } else {
-            $Where[] = '(A.NombreBusqueda LIKE ? OR A.Matricula LIKE ?)';
-            $Params[] = SgceLikePrefijoBusqueda($Filtros['buscar']);
-            $Params[] = SgceLikePrefijoBusqueda($Filtros['buscar']);
+            $Where[] = '(A.NombreBusqueda LIKE ? OR A.Matricula LIKE ? ESCAPE \'!\')';
+            $Params[] = $PrefijoNombre;
+            $Params[] = $PrefijoMatricula;
         }
     }
     if (!empty($Filtros['grupo_id'])) { $Where[] = 'AI.GrupoId = ?'; $Params[] = (int)$Filtros['grupo_id']; }

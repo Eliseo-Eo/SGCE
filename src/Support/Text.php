@@ -48,7 +48,6 @@ final class Text
     public static function normalizeAcademicStage($value): string
     {
         $value = self::normalizeUpper($value);
-        $value = str_replace([' SEMESTRE', ' CUATRIMESTRE', ' AÑO'], [' SEMESTRE', ' CUATRIMESTRE', ' AÑO'], $value);
         return preg_match('/^[0-9A-ZÁÉÍÓÚÜÑ .º°\-]{1,40}$/u', $value) ? $value : '';
     }
 

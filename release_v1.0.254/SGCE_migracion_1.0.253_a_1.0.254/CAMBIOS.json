@@ -1,0 +1,287 @@
+{
+  "origen": "1.0.253",
+  "destino": "1.0.254",
+  "referencia_sha256": "45e36798cd6c24f9fdbb425d45777680e291707ad6a97ca2fb0ba68953eb4039",
+  "archivos": {
+    "README.md": {
+      "antes": "cdb44f8a3c1f1304b609d246ffd07e79d936c6727fd7e77b1b13b22b787b2504",
+      "despues": "1bd9ef3f2c038341136f984994da10c1ab66a38b1eef3bb34b6f695325d15a94"
+    },
+    "VERSION.txt": {
+      "antes": "cabb6e4f9d8b7f35ee27f0816ae3d56eb0faebc3b36b82e0b1f38810bbeac1d7",
+      "despues": "d6db3597faa2a34e27d12651ba5729e1429d3b77da4136b5089216744381ee53"
+    },
+    "api/admin/opciones.php": {
+      "antes": "d7ded866bbb4a3174645d1b034c7155575c52aebbc0a685cf69ed9527cae4b4c",
+      "despues": "95d9486887a79e5c8bfd464b0cc0618f668beecedee99196e9561172d35a7f16"
+    },
+    "assets/css/captura-excel.css": {
+      "antes": null,
+      "despues": "546abd59f1c8ff001f699054f107afd182b2d4223bfdbb725d9ef3f2f6bab38d"
+    },
+    "assets/css/modules/area-docente.css": {
+      "antes": null,
+      "despues": "a93088568b5e895c428713719b578994ec8a7e5a3e7dbfe364b58a0cc8557896"
+    },
+    "assets/css/sgce-installer-release.css": {
+      "antes": "e3ab17f52c870a14511ea5c8347b90d6222faff54c917d5af77a69f073a78c2b",
+      "despues": null
+    },
+    "assets/css/sgce-installer.min.css": {
+      "antes": "66b9b18bff9b6d41696b7463ea156f01d049658a9567b9b08c851923bcfe4e4c",
+      "despues": null
+    },
+    "assets/css/sgce-release.css": {
+      "antes": "a229837b0af5bb71087b9777e1d7268f6679b977a177b448bf36a735258c4b6e",
+      "despues": "b99e8632960f086661957ae2fdf78d8fe98daa33eeda7391ea084012e6bed806"
+    },
+    "assets/js/Asistencia.js": {
+      "antes": "97acfcd59c182f88b9b6b953bc09a6ac49c6b001a042ce101fa7d60d8868fcf1",
+      "despues": "a712991a2827257b88e88455a27a7ffc2231d2c4b061c98b7e8e8478173b4ae0"
+    },
+    "assets/js/Calificar.js": {
+      "antes": "d64cf08cdd0ea0c8d2f2d555400d4f375c8343bf2308934679ee871c256fbea4",
+      "despues": "6d58803a3d816b18ca70166946b7c4445a067b59c88d4d06d55a24962cf58a27"
+    },
+    "assets/js/Instalar.js": {
+      "antes": "a62e957d95efbd7a1c64950d2eaba440a7e30fcc1cde227721f3bd5adae17209",
+      "despues": null
+    },
+    "assets/js/admin/AdminSearchableSelects.js": {
+      "antes": "3187485c58c16018778ce53dcabe5e793226dca7e33e2752a6d0caa8246ae90f",
+      "despues": "07d181edf753d8d5005bbc4233754b8fc1f50c7672cd8195949bbe434ac3192b"
+    },
+    "assets/js/admin/AdminTableLayout.js": {
+      "antes": "dc26369ba0aa10555033223971d8df4a2758abbf7adcf84e2e9e3fb6c91bbf0c",
+      "despues": "4acb2c748496ea2fac366c080a52cff416b0fd9cd66d3f7576c13218ba63742b"
+    },
+    "assets/js/shared/captura-web.js": {
+      "antes": null,
+      "despues": "ff2037b189ae8b6f9377546119c7dbd993bfdea82b05c870541f3db45b00d40b"
+    },
+    "assets/js/shared/confirm-modal.js": {
+      "antes": "3a4d0b0464ca8063c71cb363eae4b2376e9d4c58461e7c3c984fa81959335377",
+      "despues": "b397696d0f11fbfd7bfab58075b9a257542542842139347104a9404eb9ebcc0e"
+    },
+    "assets/js/shared/operacion.js": {
+      "antes": "abf4ef9b8aa8052a3960a9a5629c8504cc09cf4626e03a64ab4a9096e27db00b",
+      "despues": "75820e9cedb11dde3b0748b047390c569de15c2da4cf893cf80d00bbcd5a1bba"
+    },
+    "docs/ACTUALIZACION.md": {
+      "antes": "03829b896e9e9dc29151fc9ea3a06d04052f55fc526594bd78bb1e3bec8ed830",
+      "despues": null
+    },
+    "docs/CAMBIOS-1.0.253.md": {
+      "antes": "809cf94d29548298542da110415add53ad50404402f4ebe65a524cc188dda002",
+      "despues": null
+    },
+    "docs/INSTALACION.md": {
+      "antes": "d4fb4d44d88c9314a8f87b19bb5f2842fbecf8770dbfa18fe3bb10b7949a99cf",
+      "despues": "395f5a7a68dcacf22ed1f6536f7ad2b2428645bdc1037133a0235649b172caeb"
+    },
+    "docs/MIGRACION-1.0.254.md": {
+      "antes": null,
+      "despues": "1601743c976941e17aee8ba8674e7ca7a78dd1491e2177240536dc9f436d8fc4"
+    },
+    "includes/SGCE_Archivos.php": {
+      "antes": "a3640eddc64d4451a91691bd7f2c05a5f1ba4e9433798c2cbeb7204adb1b8c81",
+      "despues": "5d146df6d527633a7fc997d2b8822a68f68e82beea584656d169eaf021ee5ec9"
+    },
+    "includes/SGCE_CalificacionesCalendario.php": {
+      "antes": "eb5dc53622ecdd0e496ea9780ee97de88eedf41a8ac8c4525dc7093d2d5567ac",
+      "despues": "6a49f8d006475fbf1f38eb5e2a03571688f2e8b0a2ee355dddaf6ef2c8b401ad"
+    },
+    "includes/SGCE_CapturaExcel.php": {
+      "antes": null,
+      "despues": "b59858357a3d36cdc559fc3f5e1a0d269b8ed6f95ba1637d7202a378f15b5f17"
+    },
+    "includes/SGCE_Configuracion.php": {
+      "antes": "3abee6f73717aeaaf4da6413d7468eb5a6a6d2b4a4335caaf24a0552088d97c4",
+      "despues": "34e78abf28dfc134156f82dfa33e60908cfa4cce80690de1951b0ff0e1fd14b4"
+    },
+    "includes/SGCE_Mantenimiento.php": {
+      "antes": "3a5ff068b247769a5c09b65ebcb0b5c27236eb457007ba6568358ee9cba47c8f",
+      "despues": "774d407ea789156f3f7bc7c4fe77e87fad8b099fb38197a674bf330edfccd2bc"
+    },
+    "includes/SGCE_Xlsx.php": {
+      "antes": "b9c87dc1aaee0c81ab3a632affdcc210344c5197108f314084667c52db61ea86",
+      "despues": "5608d683646f788cfb23107f6f89f70fbd88150f9552c18d0d247edc885b7ab0"
+    },
+    "includes/importacion/SGCE_ImportacionCsv.php": {
+      "antes": "981ef11ddc92f530bad64a24dd145f9e5901605292bbda65f0974ccf779bbb4d",
+      "despues": "85d91078275716966ec9c240ef2f5c9d13ff4236ca59fa2e7afeb4192707bf99"
+    },
+    "includes/importacion/SGCE_ImportacionPrevia.php": {
+      "antes": "c0198ab2dd02a95765a292bd6c1747ab5fa83b9634f2bf3b8ec29f1b2da061cf",
+      "despues": "4b2e7b21b20b0edb9c99a18bbba1ea8255b1e7b3d401451745523adac765593f"
+    },
+    "includes/importacion/SGCE_ImportacionXlsx.php": {
+      "antes": "119ea1355ff06796b90bd9f53a456bdf44daeb6826b7c6d330c8cad8cd9abb63",
+      "despues": "07f7d619fa6b311906b9c800f2aab3e6bfd6e2843ad5c1af09f0c0fa575a0b49"
+    },
+    "install/.htaccess": {
+      "antes": null,
+      "despues": "84dc4a1bddc6960aef2a6603082e5a3fd258eed9c21a1eec743e827ff58111e3"
+    },
+    "install/actualizar-1.0.253.php": {
+      "antes": "2b2a9db6be52919201474238f1afd2aeef9427a2d973df4e291aa34762754f7b",
+      "despues": null
+    },
+    "install/actualizar-1.0.254.php": {
+      "antes": null,
+      "despues": "61a9200801b65597da9d220bd1a3d73a90e9cf6a7eae491a539db8be17a40f66"
+    },
+    "install/index.html": {
+      "antes": null,
+      "despues": "69c38630eea98eadf087ffd180674ab004eb52c2c6569d6426a58356d5249b8a"
+    },
+    "modules/Asistencia.php": {
+      "antes": "6937a09f63b65c35a721d4e24b83d1617f81ac149b27e0ad7df6e9231f6946eb",
+      "despues": "6da82199e6b2295845c319eb79facfa9f6f3b16f16eb390d163a067829c98f71"
+    },
+    "modules/Calificar.php": {
+      "antes": "74ed479e7a8a1605fcde8997e998fac59e488d8f0b7ec44dc36a3d59c611055a",
+      "despues": "ae1301dcccce802bbfaa7e196ceb24c8c1a6349f20f59ea026c45818cf9e63b7"
+    },
+    "modules/Maestro.php": {
+      "antes": "9ac880f91fe4f6868a2ea2296fff8d799b073a8fa7a55b707440709ba86af4a8",
+      "despues": "df63d0e6ba235b499ba93c9f05f148ad9654cb3e4a1c57dbcc8fc776dd096551"
+    },
+    "modules/Planeaciones.php": {
+      "antes": "36d31a9b4b7940eaf1f77e08a25880f3872122c7bd27e53ce23cfc672fe06393",
+      "despues": "3267a703a5c186e204bbe3dc03670da42c78afa8a6d2fe3d743e1f06b113a959"
+    },
+    "reports/ExportarCargaAcademica.php": {
+      "antes": "ce6ef8868f8c926c2b1de14e8215564ffa4bbe23bf7ddbe52225f16fa4a570ca",
+      "despues": "1ddb7e15c6e142a85efcd85d9ff299fb371074cc967a8a353f115d5d8895cb6e"
+    },
+    "reports/ExportarDatosBD.php": {
+      "antes": "649df29bdcc2a43b488636b9707221f29d049dee270acda0e8a17acaf9d76dca",
+      "despues": "5c90a1651398a713ca959a33ad02611436e365453c1e1892592b5f705bdfd4a1"
+    },
+    "reports/ExportarListado.php": {
+      "antes": "0c98797e19d068e2bbda975dbb8e6fccd8c8ac7e717037de370002b51d3329ab",
+      "despues": "986f6ec0e3e7ce7fb161991675d81e84b70149844401d08d4f9502a0a661e5fc"
+    },
+    "reports/ReportesAdmin.php": {
+      "antes": "a45bebeef1dc7bc1a52a6d0bae6c37a60d3517f868afa8f4fb741091acbd3c65",
+      "despues": "8e305eca7b6b3f041490a23f1d6c13b3edd686c37ce6e06af3a8bd95f1be3317"
+    },
+    "reports/RespaldoBD.php": {
+      "antes": "451f8cc580efdc54b35b4e65a8f42ae866c39691b81e0fa37dbd8397ab7e70ec",
+      "despues": "ee821895a91cbfc69d411a4206120e8eaadc3956f6b6caa3bff3e255005e2d0e"
+    },
+    "repositories/AlumnosRepository.php": {
+      "antes": "5a1b446006440bb3c1fa8ec2a8a177c2df6d0064acde021a59c429ec60b6da2b",
+      "despues": "a969870d55e807e4b07b56a2bfb6d2ade3b9b7822cb5a94aae7e9c9884980562"
+    },
+    "repositories/AsistenciaRepository.php": {
+      "antes": "72791befa919959c95f5a8ac479365399515bf7d112c82c03e95e4cdc82543ca",
+      "despues": "a36dfd1afa53c40a8aadc397cb20a37deaf60fdb94cd6505c8a3a673bc5d544f"
+    },
+    "repositories/BitacoraRepository.php": {
+      "antes": "8632ea34027c54959ec0d836d4012c190bcef75f9ac1b5dfb8140ee491f37a07",
+      "despues": "3260b445b8327704af8de942037cdef6642e9dec54da25c67dcc90d0a9d39bd8"
+    },
+    "repositories/CalificacionRepository.php": {
+      "antes": "20e18a830e0d205323c1ab1fdd292531b92fabf9ae3943a01f7b75e75014687c",
+      "despues": "797d0c19c74825198fc79a9aa7b62edf9b4ecee7188a41d5f45987c749d00ff0"
+    },
+    "repositories/ReportesCatalogosRepository.php": {
+      "antes": "b1701005b4137c8191c758015fada37b367cd243a7a6f673a3358765b028120e",
+      "despues": "aabe70fe88d14cb98863ad65c691a5cf4ac65f040ca6fe2307011bffed747fdf"
+    },
+    "services/AsistenciaService.php": {
+      "antes": "48f9ac8a8999927269abd3bd9e9db0c7bad709565fd23480eb5ee2d08744d0ef",
+      "despues": "39f4227c60860898b320260778150a185ed6d1b2199dd7595c2d2eb3b1b1531d"
+    },
+    "services/CalificacionService.php": {
+      "antes": "8e094a8e5fa2e563e3e88ced40518afd1c80f03d7fadfcba45f9d7c34ddf4ba1",
+      "despues": "555181d593b2016c7fba58de7bd1319b0c3f1a956c6892b4e4b654e1a6caa1d9"
+    },
+    "services/ConductaService.php": {
+      "antes": "2971bd46effdf526efc6bd1135c1e674db6e219bd98edc52d16758f84856046f",
+      "despues": "80d95460b2cd53ae208e0d3ccc5d7bd2f687c62d67cbee3463cfdfa50b021b0b"
+    },
+    "services/admin/ActividadAdminService.php": {
+      "antes": "4581469e83f4995d573a5ee4066af47c849a2cf310ad317f1bb653e027d03b2c",
+      "despues": "78434da33b7ccacf31b23aa50feba26bcb6c033e8b4c808a3eb18c4466de6262"
+    },
+    "services/importacion/ImportarAlumnosService.php": {
+      "antes": "6f05fa48f646321712571ab4e930071e71cbf0bb7403db52a86417fcc01eb142",
+      "despues": "4303f5622b5b5191d99efdfa8649adf48817144f11c998311acf7b9146a36928"
+    },
+    "src/Foundation/Version.php": {
+      "antes": "cd0f6e0ea4e9374d3e1a3a30edc211bd97c0ae017169bd958b23acf0c11c7bfe",
+      "despues": "14bec9dc27c26b66a8532a9b5b4b1bbd67c4bf3705ae8b79d21ac5ea81f52ea6"
+    },
+    "tools/production-healthcheck.php": {
+      "antes": "1912a496c2a29d4e934b272732e198af4e1d97587aa58a6b25c531e6d87bf6b9",
+      "despues": "f3efbc1b92d0fd266c022fda6145ae83b08d798e8593b7205644fa8a3d90423f"
+    },
+    "views/admin/expedientes.php": {
+      "antes": "a329e157ee6b17c06f90f1c7571a4efd5c9d960256a90eebdb6c94e4d2cec4a5",
+      "despues": "22c94310b90db4dbb4175f1382e56dc55e9df4878438f3d3232b6a6ae02bb081"
+    },
+    "views/admin/inicio.php": {
+      "antes": "f96ce990176440237e0d83b1999fe609f20498545d0def31f5317e45b6c98c2c",
+      "despues": "37aa3b9326e0b33ab737c2c49bc314953a493bab38af269dc9fb1847f84691c1"
+    },
+    "views/admin/partials/expedientes_pager.php": {
+      "antes": "c400336affa17689ce7abaa264b77667142e33de3b76fd74e7097429c8b4f728",
+      "despues": "c6733652badbcfcb610e1403f4f06a966b7aaea4fcb9cbef611313bf769b4e38"
+    },
+    "views/asistencia/PaseLista.php": {
+      "antes": "b4806af794da441124db768a296f9ad253088569e75ce6809d070b00a19aada5",
+      "despues": "243e0fbe7808494ac3cf389fd795703da140ead11ee08a9c9ac2e379008e531a"
+    },
+    "views/asistencia/partials/Formulario.php": {
+      "antes": "901f3f1ec6ef1f4390eb76403b922eadbdf6d0e1551bd494bb6c39003b01e5e9",
+      "despues": "bbe55ca34f57fc2f2a94194cebac64130239b10524093a8a6d5ff5e82871bb66"
+    },
+    "views/asistencia/partials/Header.php": {
+      "antes": "ed62d49595805398df222dc7ea8d6270fd32780abd88ddb1c9032586240a532a",
+      "despues": "476aa4f609f538a4535e8c29ef9ea6f0d477a1afcb43aabf651a09a6bbf73b81"
+    },
+    "views/asistencia/partials/Resumen.php": {
+      "antes": "5af0a9db680c657e2bc245ccd04578cee492603d08f2c38a78b24f01b2d38da2",
+      "despues": "9d396cec12499722ce581dd0b60d48d6be17335527a3e53451b36d96b004ae7b"
+    },
+    "views/calificaciones/CalificarGrupo.php": {
+      "antes": "dcb53412ff9a7c0f861e115dadfc35c955acfcbfb1b3ebb5003eea361bd102a0",
+      "despues": "7be37d963fe1e6636b3b6a87a501ce79dfe08994fb77d9358d39dc4e31055a25"
+    },
+    "views/calificaciones/partials/Formulario.php": {
+      "antes": "3b2f7e218723dd2e35aef5d1b389052a1e53d9e495a1bc9454b521b194735ae1",
+      "despues": "d8877583f9781ae4fc32331cb243ec1cf8b346d9a0dd4dd62c9414cf42adec85"
+    },
+    "views/calificaciones/partials/Header.php": {
+      "antes": "97d4c4181ca3484c5ad4049c3d77ad84bff877f86eb39d8366fef8080e6254e6",
+      "despues": "a09e56513b374724e71a518711bd41565029ace14824e28332044a8e85b708f5"
+    },
+    "views/calificaciones/partials/Resumen.php": {
+      "antes": "1fd47ce03b4c891a310e70bfecb9212d422a834a66c75ba661410043ffbce821",
+      "despues": "6586f6e4d37f55d60419ba247559c572befe624f8ea8c2a59efbd7e504aaf1a1"
+    },
+    "views/cuenta/MiCuenta.php": {
+      "antes": "efc33773a672b7ad06d306adda5b7ce99fae430efa70d27fd470d49b94248993",
+      "despues": "0fb1245c43008823e814c34bfee7ad2faab842955734c23d29a9797e88715310"
+    },
+    "views/shared/CapturaExcel.php": {
+      "antes": null,
+      "despues": "ec06b17f99ce73b60d5fc675fcc4379672111e6c9c52c1c5920da7820a75dbf6"
+    },
+    "views/shared/EncabezadoDocente.php": {
+      "antes": null,
+      "despues": "9c767f20767df78091a43e5e5e75cfcb2d1a8d5578d5acfdd8578ac13f8ee335"
+    },
+    "views/shared/ResumenDocente.php": {
+      "antes": null,
+      "despues": "bb0f5f2cc6f6331b9d780ab0868d437bc3dfed0a3d9308148461e18482b81e72"
+    },
+    "CHECKSUMS.sha256": {
+      "antes": "311343fa6497693a6adc98c8be32784f1b4c22138ac3a26e434d488ab853fc93",
+      "despues": "6d13b332acd3c14adb9e6d792ddc76e9baf701e0bc74faaee5db00aee11b123b"
+    }
+  }
+}

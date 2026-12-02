@@ -88,22 +88,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $Id = intval($_POST['DelAsignacion']);
         if ($Id > 0) {
             try {
-                $Asignacion = SgceAsignacionObtener($Pdo, $Id);
-                if (!$Asignacion || (int)$Asignacion['CicloId'] !== $CicloActivoAccionId) {
-                    $_SESSION['Mensaje'] = "Solo puedes desactivar asignaciones del ciclo activo.";
-                    SgceRedirectAdminTab($TabPost, $UserSession);
-                }
-                if (SgceAsignacionTieneDatosAcademicos($Pdo, $Id)) {
-                    $_SESSION['Mensaje'] = "No se puede eliminar/desactivar esta asignación porque ya tiene asistencias o calificaciones. La materia debe conservarse; si cambió el docente, usa Editar para hacer relevo/interinato.";
-                    SgceRedirectAdminTab($TabPost, $UserSession);
-                }
+                $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
                 $Pdo->beginTransaction();
+                SgceBloquearAsignacionAdministrativa($Pdo, $Id, $CicloActivoAccionId);
+                if (SgceAsignacionTieneDatosAcademicos($Pdo, $Id)) {
+                    throw new RuntimeException('La asignación tiene asistencias o calificaciones. Conserva su historial y registra un relevo si cambió el docente.');
+                }
                 $Pdo->prepare("UPDATE Asignaciones SET Activo = 0 WHERE Id = ? AND CicloId = ?")->execute([$Id, $CicloActivoAccionId]);
                 $Pdo->prepare('UPDATE AsignacionDocenteHistorial SET FechaFin = NOW() WHERE AsignacionId = ? AND FechaFin IS NULL')->execute([$Id]);
                 RegistrarBitacora($Pdo, $UserSession, 'BAJA_ASIGNACION', 'Asignaciones', $Id, 'ASIGNACIÓN SIN DATOS ACADÉMICOS DESACTIVADA');
                 $Pdo->commit();
                 $_SESSION['Mensaje'] = "Materia Desasignada";
-            } catch (PDOException $Ex) { if ($Pdo->inTransaction()) { $Pdo->rollBack(); } $_SESSION['Mensaje'] = "Error al desasignar materia."; }
+            } catch (Throwable $Ex) {
+                if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+                $_SESSION['Mensaje'] = $Ex instanceof RuntimeException && !($Ex instanceof PDOException)
+                    ? $Ex->getMessage() : 'Error al desasignar materia.';
+            }
             SgceRedirectAdminTab($TabPost, $UserSession);
         }
     }
@@ -233,7 +233,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $AlumnoExistente = $StmtAlumnoExistente->fetch();
             if ($AlumnoExistente) { $_SESSION['Mensaje'] = "Ese alumno ya está inscrito en el grupo seleccionado para el ciclo activo."; SgceRedirectAdminTab($TabPost, $UserSession); }
 
+            $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
             $Pdo->beginTransaction();
+            $SecuenciaMatricula = SgceMatriculaAbrirSecuencia($Pdo, $CicloActivoAccionId);
             $StmtAlumnoMismoNombre = $Pdo->prepare("SELECT Id, Activo FROM Alumnos WHERE NombreCompleto = ? AND GrupoId = ? LIMIT 1");
             $StmtAlumnoMismoNombre->execute([$Nombre, $GrupoId]);
             $AlumnoBase = $StmtAlumnoMismoNombre->fetch();
@@ -244,7 +246,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $Pdo->prepare("INSERT INTO Alumnos (NombreCompleto, NombreBusqueda, Matricula, GrupoId, Activo) VALUES (?, ?, NULL, ?, 1)")->execute([$Nombre, SgceTextoBusquedaNormalizado($Nombre), $GrupoId]);
                 $AlumnoId = (int)$Pdo->lastInsertId();
             }
-            SgceAsignarMatriculaSiAplica($Pdo, $AlumnoId, $CicloActivoAccionId);
+            SgceAsignarMatriculaSiAplica($Pdo, $AlumnoId, $SecuenciaMatricula);
             if (!SgceAlumnoInscribirEnCiclo($Pdo, $AlumnoId, $CicloActivoAccionId, $GrupoId, 'INSCRITO')) { throw new RuntimeException('No se pudo crear la inscripción del alumno en el ciclo activo.'); }
             RegistrarBitacora($Pdo, $UserSession, 'ALTA_ALUMNO', 'Alumnos', $AlumnoId, 'ALUMNO INSCRITO EN CICLO ACTIVO');
             $Pdo->commit();
@@ -261,7 +263,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $GrupoMeta = SgceGrupoObtenerActivoPorId($Pdo, $GrupoId);
             if (!$GrupoMeta) { $_SESSION['Mensaje'] = "El grupo debe pertenecer al ciclo activo."; SgceRedirectAdminTab($TabPost, $UserSession); }
+            $Pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
             $Pdo->beginTransaction();
+            $SecuenciaMatricula = SgceMatriculaAbrirSecuencia($Pdo, $CicloActivoAccionId);
             $StmtIns = $Pdo->prepare("SELECT Id, GrupoId FROM AlumnoInscripciones WHERE AlumnoId = ? AND CicloId = ? LIMIT 1 FOR UPDATE");
             $StmtIns->execute([$Id, $CicloActivoAccionId]);
             $InscripcionActual = $StmtIns->fetch();
@@ -273,7 +277,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $Pdo->prepare("UPDATE Alumnos SET NombreCompleto = ?, NombreBusqueda = ?, GrupoId = ?, Activo = 1 WHERE Id = ?")->execute([$Nombre, SgceTextoBusquedaNormalizado($Nombre), $GrupoId, $Id]);
-            SgceAsignarMatriculaSiAplica($Pdo, $Id, $CicloActivoAccionId);
+            SgceAsignarMatriculaSiAplica($Pdo, $Id, $SecuenciaMatricula);
             if ($InsId > 0) { $Pdo->prepare("UPDATE AlumnoInscripciones SET GrupoId = ?, OfertaId = ?, ProgramaId = ?, EtapaId = ?, Estado = 'INSCRITO' WHERE Id = ?")->execute([$GrupoId, (int)$GrupoMeta['OfertaId'], (int)$GrupoMeta['ProgramaId'], (int)$GrupoMeta['EtapaId'], $InsId]); }
             else { if (!SgceAlumnoInscribirEnCiclo($Pdo, $Id, $CicloActivoAccionId, $GrupoId, 'INSCRITO')) { throw new RuntimeException('No se pudo crear la inscripción del alumno en el ciclo activo.'); } }
             RegistrarBitacora($Pdo, $UserSession, 'EDITAR_ALUMNO', 'Alumnos', $Id, 'ALUMNO ACTUALIZADO EN CICLO ACTIVO');
@@ -369,30 +373,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             SgceRedirectAdminTab($TabPost, $UserSession);
         }
         try {
-            $AsignacionActual = SgceAsignacionObtener($Pdo, $Id);
-            if (!$AsignacionActual || (int)$AsignacionActual['CicloId'] !== $CicloActivoAccionId || (int)$AsignacionActual['Activo'] !== 1) {
-                $_SESSION['Mensaje'] = "Solo puedes modificar asignaciones activas del ciclo actual.";
-                SgceRedirectAdminTab($TabPost, $UserSession);
-            }
-            if (!SgceMaestroExisteActivo($Pdo, $MaestroId)) { $_SESSION['Mensaje'] = "Selecciona un docente activo."; SgceRedirectAdminTab($TabPost, $UserSession); }
-            if ((int)$AsignacionActual['MaestroId'] !== $MaestroId && $MotivoRelevo === '') {
-                $_SESSION['Mensaje'] = "Captura el motivo del cambio docente.";
-                $_SESSION['MensajeTipo'] = 'warning';
-                SgceRedirectAdminTab($TabPost, $UserSession);
-            }
             $Pdo->beginTransaction();
-            if ((int)$AsignacionActual['MaestroId'] !== $MaestroId) {
-                SgceRelevarDocenteAsignacion($Pdo, $Id, $MaestroId, (int)($UserSession['Id'] ?? 0), $MotivoRelevo);
+            $Cambio = SgceRelevarDocenteAsignacion($Pdo, $Id, $MaestroId, (int)($UserSession['Id'] ?? 0),
+                $MotivoRelevo, $CicloActivoAccionId);
+            if ($Cambio) {
                 RegistrarBitacora($Pdo, $UserSession, 'RELEVO_DOCENTE_ASIGNACION', 'Asignaciones', $Id, 'RELEVO/INTERINATO SOBRE MATERIA DE GRUPO');
-                $Pdo->commit();
-                $_SESSION['Mensaje'] = "Relevo docente registrado.";
-            } else {
-                SgceRegistrarDocenteAsignacionActual($Pdo, $Id, $MaestroId, (int)($UserSession['Id'] ?? 0), 'TITULAR', 'CONFIRMACIÓN DE DOCENTE ACTUAL');
-                $Pdo->commit();
-                $_SESSION['Mensaje'] = "Asignación sin cambios estructurales.";
             }
-        } catch (RuntimeException $Ex) { if ($Pdo->inTransaction()) { $Pdo->rollBack(); } $_SESSION['Mensaje'] = $Ex->getMessage(); $_SESSION['MensajeTipo'] = 'danger'; }
-        catch (PDOException $Ex) { if ($Pdo->inTransaction()) { $Pdo->rollBack(); } $_SESSION['Mensaje'] = "Error al modificar asignación."; $_SESSION['MensajeTipo'] = 'danger'; }
+            $Pdo->commit();
+            $_SESSION['Mensaje'] = $Cambio ? 'Relevo docente registrado.' : 'Asignación sin cambios estructurales.';
+        } catch (Throwable $Ex) {
+            if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+            $_SESSION['Mensaje'] = $Ex instanceof RuntimeException && !($Ex instanceof PDOException)
+                ? $Ex->getMessage() : 'Error al modificar asignación.';
+            $_SESSION['MensajeTipo'] = 'danger';
+        }
         SgceRedirectAdminTab($TabPost, $UserSession);
     }
 }

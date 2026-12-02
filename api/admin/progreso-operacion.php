@@ -1,5 +1,6 @@
 <?php
 define('SGCE_APP', true);
+require dirname(__DIR__, 2) . '/app/bootstrap.php';
 require dirname(__DIR__, 2) . '/includes/SGCE_Progreso.php';
 
 header('Cache-Control: no-store');

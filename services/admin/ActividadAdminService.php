@@ -17,11 +17,12 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
 
     $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $CicloId, $CicloId, $CicloId];
-    $PasesSql = SgceActividadPasesSql();
+    $PasesSql = SgceActividadPasesSql($Pdo, $CicloId, $Desde, $Hasta);
     $EntregasSql = SgceActividadEntregasSql();
     $VentanasSql = SgceActividadVentanasSql($Pdo, $CicloId, $Hoy, $Parametros);
+    // El orden por usuario y fecha permite usar el índice inverso y detenerse en el primer inicio.
     $ArchivoSql = SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')
-        ? "(SELECT MAX(BA.FechaRegistro) FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId = U.Id AND BA.Accion = 'INICIO_SESION')"
+        ? "(SELECT BA.FechaRegistro FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId = U.Id AND BA.Accion = 'INICIO_SESION' ORDER BY BA.UsuarioId DESC, BA.FechaRegistro DESC LIMIT 1)"
         : 'NULL';
     array_push($Parametros, date('Y-m-d H:i:s', $Ahora - $OnlineMin * 60), date('Y-m-d H:i:s', $Ahora - $IdleMin * 60));
     $Sql = "WITH
@@ -48,7 +49,7 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
             SELECT U.Id, U.NombreCompleto, U.Username, U.Correo, U.CorreoVerificadoEn, S.UltimaActiva,
                 NULLIF(GREATEST(
                     COALESCE(S.Ultima, '1000-01-01 00:00:00'),
-                    COALESCE((SELECT MAX(B.FechaRegistro) FROM BitacoraMovimientos B WHERE B.UsuarioId = U.Id AND B.Accion = 'INICIO_SESION'), '1000-01-01 00:00:00'),
+                    COALESCE((SELECT B.FechaRegistro FROM BitacoraMovimientos B WHERE B.UsuarioId = U.Id AND B.Accion = 'INICIO_SESION' ORDER BY B.UsuarioId DESC, B.FechaRegistro DESC LIMIT 1), '1000-01-01 00:00:00'),
                     COALESCE({$ArchivoSql}, '1000-01-01 00:00:00')
                 ), '1000-01-01 00:00:00') AS UltimaConexion,
                 CASE WHEN U.DebeCompletarCuenta = 1 THEN 'PENDIENTE'
@@ -105,39 +106,56 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     ];
     $Sumas = [];
     foreach ($CamposTotales as $Nombre => $Expresion) {
-        $Sumas[] = "COALESCE(SUM(CASE WHEN Incluido THEN {$Expresion} ELSE 0 END), 0) AS {$Nombre}";
+        $Sumas[] = "COALESCE(SUM(CASE WHEN Incluido THEN {$Expresion} ELSE 0 END), 0) AS Resumen{$Nombre}";
     }
-    $Resumen = $Pdo->prepare($Sql . ",
-        Seleccion AS (SELECT D.*, ({$Where}) AS Incluido FROM DocentesIndicadores D)
-        SELECT COUNT(*) AS TotalDocentes, COALESCE(SUM(Incluido), 0) AS TotalFiltrados,
-            COUNT(CASE WHEN DATE(UltimaConexion) = ? THEN 1 END) AS ActivosHoy,
-            COUNT(CASE WHEN EstadoConexion = 'NUNCA' THEN 1 END) AS Nunca,
-            COUNT(CASE WHEN CuentaEstado = 'PENDIENTE' THEN 1 END) AS CuentasPendientes,
-            COUNT(CASE WHEN CuentaEstado = 'SIN_VERIFICAR' THEN 1 END) AS CorreosSinVerificar,
-            COUNT(CASE WHEN CuentaEstado = 'COMPLETA' THEN 1 END) AS CuentasCompletas,
-            " . implode(', ', $Sumas) . ' FROM Seleccion');
-    $ParametrosListado = array_merge($Parametros, $ParametrosFiltro);
-    $Resumen->execute([...$ParametrosListado, $Hoy]);
-    $Totales = $Resumen->fetch(PDO::FETCH_ASSOC);
-    $TotalDocentes = (int)$Totales['TotalDocentes'];
-    $TotalFiltrados = (int)$Totales['TotalFiltrados'];
-    $ResumenFiltrado = array_intersect_key($Totales, $CamposTotales);
-    $Opciones['Pagina'] = SgcePaginaAcotada($Opciones['Pagina'], $TotalFiltrados, $Opciones['PorPagina']);
-
-    // El orden y la dirección ya están restringidos a las opciones del formulario.
+    // La selección se comparte entre el resumen y el listado. DISTINCT conserva una fila por docente.
     $Orden = $Opciones['Orden'];
     $Direccion = $Opciones['Direccion'] === 'desc' ? 'DESC' : 'ASC';
-    $ListadoSql = $Sql . " SELECT * FROM DocentesIndicadores WHERE {$Where}
-        ORDER BY {$Orden} IS NULL, {$Orden} {$Direccion}, Id";
-    if (!$Exportar) { $ListadoSql .= ' LIMIT ? OFFSET ?'; }
-    $Listado = $Pdo->prepare($ListadoSql);
-    foreach ($ParametrosListado as $Indice => $Valor) { $Listado->bindValue($Indice + 1, $Valor); }
-    if (!$Exportar) {
-        $Listado->bindValue(count($ParametrosListado) + 1, $Opciones['PorPagina'], PDO::PARAM_INT);
-        $Listado->bindValue(count($ParametrosListado) + 2, ($Opciones['Pagina'] - 1) * $Opciones['PorPagina'], PDO::PARAM_INT);
+    $OrdenListado = "{$Orden} IS NULL, {$Orden} {$Direccion}, Id";
+    $ParametrosListado = [...$Parametros, ...$ParametrosFiltro, $Hoy];
+    $SqlListado = $Sql . ",
+        Seleccion AS (SELECT DISTINCT D.*, ({$Where}) AS Incluido FROM DocentesIndicadores D),
+        Totales AS (
+            SELECT COUNT(*) AS TotalDocentes, COALESCE(SUM(Incluido), 0) AS TotalFiltrados,
+                COUNT(CASE WHEN DATE(UltimaConexion) = ? THEN 1 END) AS ActivosHoy,
+                COUNT(CASE WHEN EstadoConexion = 'NUNCA' THEN 1 END) AS Nunca,
+                COUNT(CASE WHEN CuentaEstado = 'PENDIENTE' THEN 1 END) AS CuentasPendientes,
+                COUNT(CASE WHEN CuentaEstado = 'SIN_VERIFICAR' THEN 1 END) AS CorreosSinVerificar,
+                COUNT(CASE WHEN CuentaEstado = 'COMPLETA' THEN 1 END) AS CuentasCompletas,
+                " . implode(', ', $Sumas) . " FROM Seleccion
+        ), Listado AS (
+            SELECT S.*, ROW_NUMBER() OVER (ORDER BY {$OrdenListado}) AS NumeroFila
+            FROM Seleccion S WHERE Incluido
+        )";
+    if ($Exportar) {
+        $SqlListado .= ' SELECT T.*, L.* FROM Totales T LEFT JOIN Listado L ON TRUE';
+    } else {
+        $SqlListado .= ', Ventana AS (
+            SELECT T.*, CAST(? AS UNSIGNED) AS PorPagina, CAST(? AS UNSIGNED) AS Solicitada FROM Totales T
+        ), Limite AS (
+            SELECT V.*, LEAST(Solicitada,GREATEST(1,CEIL(TotalFiltrados / PorPagina))) AS PaginaReal FROM Ventana V
+        ) SELECT T.*, L.* FROM Limite T
+            LEFT JOIN Listado L ON L.NumeroFila > (T.PaginaReal - 1) * T.PorPagina AND L.NumeroFila <= T.PaginaReal * T.PorPagina';
+        array_push($ParametrosListado, $Opciones['PorPagina'], $Opciones['Pagina']);
     }
-    $Listado->execute();
-    $Docentes = $Listado->fetchAll(PDO::FETCH_ASSOC);
+    $Listado = $Pdo->prepare($SqlListado . ' ORDER BY L.NumeroFila');
+    $Listado->execute($ParametrosListado);
+    $Filas = $Listado->fetchAll(PDO::FETCH_ASSOC);
+    $Totales = $Filas[0];
+    $TotalDocentes = (int)$Totales['TotalDocentes'];
+    $TotalFiltrados = (int)$Totales['TotalFiltrados'];
+    $ResumenFiltrado = [];
+    foreach ($CamposTotales as $Nombre => $_) { $ResumenFiltrado[$Nombre] = $Totales['Resumen' . $Nombre]; }
+    $Opciones['Pagina'] = SgcePaginaAcotada($Opciones['Pagina'], $TotalFiltrados, $Opciones['PorPagina']);
+    $Quitar = array_fill_keys(array_map(static fn(string $Nombre): string => 'Resumen' . $Nombre, array_keys($CamposTotales)), true)
+        + array_fill_keys([
+        'TotalDocentes', 'TotalFiltrados', 'ActivosHoy', 'Nunca', 'CuentasPendientes',
+        'CorreosSinVerificar', 'CuentasCompletas', 'PorPagina', 'Solicitada', 'PaginaReal', 'NumeroFila', 'Incluido',
+    ], true);
+    $Docentes = [];
+    foreach ($Filas as $Fila) {
+        if ($Fila['Id'] !== null) { $Docentes[] = array_diff_key($Fila, $Quitar); }
+    }
     foreach ($Docentes as &$Docente) {
         foreach (['AsistenciaPct', 'PlaneacionesPct', 'CalificacionesPct'] as $Campo) {
             if ($Docente[$Campo] !== null) { $Docente[$Campo] = (float)$Docente[$Campo]; }
@@ -199,11 +217,17 @@ function SgceActividadCalificacionesSql(PDO $Pdo, int $CicloId, string $Hoy, arr
             )";
 }
 
-function SgceActividadPasesSql(): string {
-    return "SELECT A.MaestroId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
-    FROM Asistencias Asi INNER JOIN Asignaciones A ON A.Id = Asi.AsignacionId
-    WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
-    GROUP BY A.MaestroId, Asi.AsignacionId, Asi.FechaDia";
+function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Hasta): string {
+    $Tabla = SgceAsistenciaOrigenLectura($Pdo, $CicloId, Desde: $Desde, Hasta: $Hasta);
+    $Responsable = SgceAsignacionResponsableHistoricoSql('A', 'P.PrimerRegistro');
+    return "SELECT {$Responsable} AS MaestroId, P.AsignacionId, P.FechaDia, P.PrimerRegistro
+    FROM (
+        SELECT Asi.CicloId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
+        FROM {$Tabla} Asi
+        WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
+        GROUP BY Asi.CicloId, Asi.AsignacionId, Asi.FechaDia
+    ) P
+    INNER JOIN Asignaciones A ON A.Id = P.AsignacionId AND A.CicloId = P.CicloId";
 }
 
 function SgceActividadEntregasSql(): string {
@@ -225,20 +249,22 @@ function SgceActividadEntregasSql(): string {
 function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Tipo, string $Desde, string $Hasta): array {
     switch ($Tipo) {
         case 'asistencia':
-            $Pases = SgceActividadPasesSql();
+            $Pases = SgceActividadPasesSql($Pdo, $CicloId, $Desde, $Hasta);
             $Sql = "WITH Pases AS ({$Pases})
                 SELECT CONCAT_WS(' · ', G.Grado, G.Grupo, G.Turno) AS Contexto, A.MateriaNombre AS Materia,
                     P.FechaDia AS Referencia, DATE(P.PrimerRegistro) AS Fecha,
                     CASE WHEN P.FechaDia IS NULL THEN 'Sin pases en el rango'
+                         WHEN P.MaestroId IS NULL THEN 'Sin responsable histórico'
                          WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 'Registrado el mismo día'
                          ELSE 'Registrado en otra fecha' END AS Estado
                 FROM Asignaciones A
-                INNER JOIN Grupos G ON G.Id = A.GrupoId
+                INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId
                 LEFT JOIN Pases P ON P.AsignacionId = A.Id
-                WHERE A.MaestroId = ? AND (P.FechaDia IS NOT NULL OR (A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1))
+                    AND (P.MaestroId = ? OR (P.MaestroId IS NULL AND A.MaestroId = ?))
+                WHERE P.FechaDia IS NOT NULL OR (A.MaestroId = ? AND A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1)
                 ORDER BY CASE WHEN P.FechaDia IS NULL THEN 0 WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 2 ELSE 1 END,
                     P.FechaDia DESC, Contexto, Materia";
-            $Parametros = [$CicloId, $Desde, $Hasta, $MaestroId, $CicloId];
+            $Parametros = [$CicloId, $Desde, $Hasta, $MaestroId, $MaestroId, $MaestroId, $CicloId];
             break;
         case 'planeaciones':
             $Entregas = SgceActividadEntregasSql();

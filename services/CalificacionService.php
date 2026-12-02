@@ -29,7 +29,7 @@ function SgceCalificarObtenerAsignacionDocente(PDO $Pdo, int $AsignacionId, int 
 }
 
 function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $PeriodoId, int $GrupoId, int $CicloId, array $Notas): void {
-    SgceCalificacionesExigirCaptura($Pdo, $PeriodoId, $CicloId, $Pdo->inTransaction());
+    if (!$Pdo->inTransaction()) { throw new LogicException('La captura debe guardarse dentro de una transacción autorizada.'); }
     $StmtAlumnosValidos = $Pdo->prepare("\n        SELECT A.Id\n        FROM AlumnoInscripciones AI\n        INNER JOIN Alumnos A ON A.Id = AI.AlumnoId AND A.Activo = 1\n        WHERE AI.GrupoId = ?\n        AND AI.CicloId = ?\n        AND AI.Estado = 'INSCRITO'\n    ");
     $StmtAlumnosValidos->execute([$GrupoId, $CicloId]);
     $AlumnosValidos = array_flip(array_map('intval', $StmtAlumnosValidos->fetchAll(PDO::FETCH_COLUMN)));
@@ -44,8 +44,10 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
     $Eliminar = [];
     foreach ($Notas as $AlumnoId => $Calificacion) {
         $AlumnoId = (int)$AlumnoId;
+        if ($AlumnoId <= 0 || !isset($AlumnosValidos[$AlumnoId]) || !(is_string($Calificacion) || is_numeric($Calificacion))) {
+            throw new InvalidArgumentException('El formulario contiene una fila de calificación inválida.');
+        }
         $Calificacion = trim((string)$Calificacion);
-        if ($AlumnoId <= 0 || !isset($AlumnosValidos[$AlumnoId])) { continue; }
         if ($Calificacion === '') {
             $Eliminar[] = $AlumnoId;
             continue;
@@ -85,8 +87,6 @@ function SgceCalificarGuardarCalificaciones(PDO $Pdo, int $AsignacionId, int $Pe
         $Stmt = $Pdo->prepare("INSERT INTO Calificaciones (AlumnoId, AsignacionId, PeriodoId, Calificacion) VALUES {$Valores}");
         $Stmt->execute($Parametros);
     }
-    $StmtLimpiarDuplicados = $Pdo->prepare("\n        DELETE CalDuplicada\n        FROM Calificaciones CalDuplicada\n        INNER JOIN Calificaciones CalBase\n            ON CalBase.AlumnoId = CalDuplicada.AlumnoId\n            AND CalBase.AsignacionId = CalDuplicada.AsignacionId\n            AND CalBase.PeriodoId = CalDuplicada.PeriodoId\n            AND CalBase.Id > CalDuplicada.Id\n        WHERE CalDuplicada.AsignacionId = ?\n        AND CalDuplicada.PeriodoId = ?\n    ");
-    $StmtLimpiarDuplicados->execute([$AsignacionId, $PeriodoId]);
     SgceCumplimientoCalificacionesSincronizar($Pdo, $AsignacionId, $PeriodoId, false);
     if ($Notas) {
         SgceAvisoAcademicoIntentar(static fn() => SgceAvisoAcademicoCalificaciones($Pdo, $AsignacionId, $PeriodoId, $GrupoId, $CicloId));
@@ -102,11 +102,9 @@ function SgceCalificarAlumnosConCalificacion(PDO $Pdo, int $AsignacionId, int $P
 function SgceCalificarResumen(array $Alumnos): array {
     $Total = count($Alumnos);
     $Calificados = 0;
-    $Suma = 0.0;
     foreach ($Alumnos as $Alumno) {
         if ($Alumno['Calificacion'] !== null && $Alumno['Calificacion'] !== '') {
             $Calificados++;
-            $Suma += (float)$Alumno['Calificacion'];
         }
     }
     return [

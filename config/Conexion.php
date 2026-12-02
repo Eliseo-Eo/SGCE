@@ -8,7 +8,7 @@ error_reporting(E_ALL);
 
 
 $SgceBootstrap = dirname(__DIR__) . '/app/bootstrap.php';
-if (is_file($SgceBootstrap)) { require_once $SgceBootstrap; }
+require_once $SgceBootstrap;
 if (!defined('SGCE_VERSION')) {
     define('SGCE_VERSION', class_exists('Sgce\\Foundation\\Version') ? \Sgce\Foundation\Version::current() : '0.0.0');
 }
@@ -21,14 +21,21 @@ ini_set('session.cookie_httponly', '1');
 ini_set('session.cookie_samesite', 'Strict');
 ini_set('session.gc_maxlifetime', '86400');
 
-$Config = require __DIR__ . '/database.php';
+\Sgce\Foundation\Restauracion::admitir();
+try {
+    $Config = require __DIR__ . '/database.php';
+} catch (Throwable $ErrorConfiguracion) {
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, "SGCE no puede leer la configuración de la base.\n");
+        exit(1);
+    }
+    error_log('SGCE: configuración de base no disponible (' . get_class($ErrorConfiguracion) . ').');
+    \Sgce\Foundation\EstadoInstalacion::responder(\Sgce\Foundation\EstadoInstalacion::SIN_BASE);
+}
 date_default_timezone_set($Config['timezone'] ?? 'America/Mexico_City');
 
-$Host = $Config['host'];
-$Db = $Config['database'];
 $User = $Config['username'];
 $Pass = $Config['password'];
-$Charset = $Config['charset'] ?? 'utf8mb4';
 if (!defined('SGCE_BACKUP_DIR')) {
     define('SGCE_BACKUP_DIR', $Config['backup_dir'] ?? (class_exists('Sgce\Foundation\Path') ? \Sgce\Foundation\Path::backups() : dirname(__DIR__) . '/storage/backups'));
 }
@@ -49,24 +56,43 @@ if (!defined('SGCE_TRUSTED_PROXIES')) { define('SGCE_TRUSTED_PROXIES', trim((str
 if (!defined('SGCE_BACKUP_SIGNING_KEY')) { define('SGCE_BACKUP_SIGNING_KEY', trim((string)($Config['backup_signing_key'] ?? getenv('SGCE_BACKUP_SIGNING_KEY') ?: ''))); }
 if (!defined('SGCE_PRODUCTION')) { define('SGCE_PRODUCTION', (bool)($Config['production'] ?? true)); }
 require_once dirname(__DIR__) . '/includes/SGCE_ErrorHandler.php';
-$Dsn = "mysql:host={$Host};dbname={$Db};charset={$Charset}";
+require_once __DIR__ . '/Mysql.php';
 
 $Options = [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false,
+    PDO::ATTR_TIMEOUT => 5,
 ];
 
 try {
-    $Pdo = new PDO($Dsn, $User, $Pass, $Options);
-} catch (PDOException $E) {
-    $CodigoError = function_exists('SgceRegistrarErrorTecnico') ? SgceRegistrarErrorTecnico('CONEXION_BASE_DATOS', $E) : '';
-    if (function_exists('SgceMostrarErrorCliente')) { SgceMostrarErrorCliente($CodigoError); exit; }
-    http_response_code(500);
-    exit('No fue posible conectar con la base de datos.');
+    $Pdo = new PDO(SgceMysqlDsn($Config), $User, $Pass, $Options);
+    if (\Sgce\Foundation\EstadoInstalacion::pruebaSoloLectura()) {
+        $Pdo->exec('SET SESSION TRANSACTION READ ONLY');
+        define('SGCE_PRUEBA_SOLO_LECTURA', true);
+        header('X-SGCE-Prueba-Lectura: 1');
+    }
+    $SgceConfiguracionVerificada = null;
+    if (PHP_SAPI !== 'cli') {
+        $SgcePrecargarConfiguracion = !\Sgce\Foundation\EstadoInstalacion::esConsultaFamiliar();
+        $SgceVersionVerificada = \Sgce\Foundation\EstadoInstalacion::verificarVersion($Pdo, $SgcePrecargarConfiguracion);
+        if ($SgcePrecargarConfiguracion) {
+            $SgceConfiguracionVerificada = $SgceVersionVerificada;
+        }
+    }
+} catch (RuntimeException $E) {
+    error_log('SGCE: base no disponible (' . get_class($E) . ' / ' . $E->getCode() . ').');
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, "SGCE no puede conectar con la base.\n");
+        exit(1);
+    }
+    \Sgce\Foundation\EstadoInstalacion::responder(\Sgce\Foundation\EstadoInstalacion::SIN_BASE);
 }
 
 require_once dirname(__DIR__) . '/includes/SGCE_Helpers.php';
+if ($SgceConfiguracionVerificada !== null) {
+    $GLOBALS['SGCE_CONFIG_CACHE'] = SgceConfiguracionConValores($SgceConfiguracionVerificada);
+}
 require_once dirname(__DIR__) . '/includes/SGCE_SearchHelpers.php';
 require_once dirname(__DIR__) . '/includes/SGCE_ImportacionReportes.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Mantenimiento.php';

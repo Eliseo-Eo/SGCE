@@ -29,13 +29,82 @@ function SgceRepoReporteGrupos(PDO $Pdo, array $Entrada): array {
     $St=$Pdo->prepare($Sql);$St->execute($Params);return $St->fetchAll();
 }
 
-function SgceRepoReporteAlumnos(PDO $Pdo, array $Entrada): array {
-    $F=SgceRepoAlumnoFiltros($Entrada); $Params=[]; $Where=SgceRepoAlumnoWhere($Pdo,$F,$Params);
-    $Sql="SELECT A.Id,A.Matricula,A.NombreCompleto,G.Grado,G.Grupo,G.Turno,EA.Nombre AS EtapaNombre,EA.Orden AS EtapaOrden,C.Nombre AS CicloNombre
-          FROM AlumnoInscripciones AI INNER JOIN Alumnos A ON A.Id=AI.AlumnoId INNER JOIN Grupos G ON G.Id=AI.GrupoId AND G.CicloId=AI.CicloId
-          INNER JOIN CiclosEscolares C ON C.Id=AI.CicloId LEFT JOIN EtapasAcademicas EA ON EA.Id=G.EtapaId
-          WHERE {$Where} ORDER BY G.Turno,COALESCE(EA.Orden,CAST(G.Grado AS UNSIGNED)),G.Grado,G.Grupo,A.NombreCompleto,A.Id";
-    $St=$Pdo->prepare($Sql);$St->execute($Params);return $St->fetchAll();
+function SgceRepoReporteOpcionesAlumnos(PDO $Pdo, int $CicloId, string $Buscar, int $Limite, int $Offset): array {
+    if ($CicloId <= 0) { return []; }
+    $Where = ['AI.CicloId = ?'];
+    $Params = [$CicloId];
+    $Terminos = preg_split('/[^\p{L}\p{N}]+/u', $Buscar, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    foreach ($Terminos as $Termino) {
+        $Where[] = "CONCAT_WS(' ', Al.NombreCompleto, Al.Matricula, G.Grado, G.Grupo, G.Turno, AI.Estado) LIKE ? ESCAPE '!'";
+        $Params[] = SgceLikeContieneLiteral($Termino);
+    }
+    $Sql = "SELECT Al.Id, Al.NombreCompleto, AI.Estado, G.Grado, G.Grupo, G.Turno
+        FROM AlumnoInscripciones AI
+        INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId
+        INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId
+        WHERE " . implode(' AND ', $Where) . "
+        ORDER BY G.Turno, G.Grado, G.Grupo, Al.NombreCompleto, Al.Id
+        LIMIT ? OFFSET ?";
+    $Stmt = $Pdo->prepare($Sql);
+    foreach ($Params as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    SgceBindLimitOffset($Stmt, count($Params) + 1, $Limite, $Offset);
+    $Stmt->execute();
+    return $Stmt->fetchAll();
+}
+
+function SgceRepoReporteOpcionesAsignaciones(PDO $Pdo, int $CicloId, string $Buscar, int $Limite, int $Offset): array {
+    if ($CicloId <= 0) { return []; }
+    $Filtros = ['A.CicloId = ?', 'A.Activo = 1', 'G.Activo = 1', 'U.Activo = 1'];
+    $Parametros = [$CicloId];
+    $Terminos = preg_split('/[^\p{L}\p{N}]+/u', $Buscar, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    foreach ($Terminos as $Termino) {
+        $Filtros[] = "CONCAT_WS(' ', A.MateriaNombre, G.Grado, G.Grupo, G.Turno, U.NombreCompleto, CONCAT(REGEXP_SUBSTR(G.Grado, '^[0-9]+'), G.Grupo)) LIKE ? ESCAPE '!'";
+        $Parametros[] = SgceLikeContieneLiteral($Termino);
+    }
+
+    $Sql = "SELECT A.Id, A.MateriaNombre, G.Grado, G.Grupo, G.Turno, U.NombreCompleto AS Maestro
+        FROM Asignaciones A
+        INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId
+        INNER JOIN Usuarios U ON U.Id = A.MaestroId
+        WHERE " . implode(' AND ', $Filtros) . "
+        ORDER BY G.Turno, G.Grado, G.Grupo, A.MateriaNombre, A.Id
+        LIMIT ? OFFSET ?";
+    $Stmt = $Pdo->prepare($Sql);
+    foreach ($Parametros as $Indice => $Valor) { $Stmt->bindValue($Indice + 1, $Valor); }
+    SgceBindLimitOffset($Stmt, count($Parametros) + 1, $Limite, $Offset);
+    $Stmt->execute();
+    return $Stmt->fetchAll();
+}
+
+function SgceRepoReporteAlumnos(PDO $Pdo, array $Entrada): Generator {
+    $Filtros = SgceRepoAlumnoFiltros($Entrada);
+    $Params = [];
+    $Where = SgceRepoAlumnoWhere($Pdo, $Filtros, $Params);
+    $Sql = "SELECT A.Matricula, A.NombreCompleto AS Alumno, COALESCE(NULLIF(EA.Nombre,''), G.Grado) AS Etapa,
+                   G.Grupo, G.Turno
+            FROM AlumnoInscripciones AI
+            INNER JOIN Alumnos A ON A.Id = AI.AlumnoId
+            INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId
+            LEFT JOIN EtapasAcademicas EA ON EA.Id = G.EtapaId
+            WHERE {$Where}
+            ORDER BY G.Turno, COALESCE(EA.Orden, CAST(G.Grado AS UNSIGNED)), G.Grado, G.Grupo, A.NombreCompleto, A.Id, AI.Id";
+
+    $AtributoBuffer = class_exists(\Pdo\Mysql::class)
+        ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
+    $BufferAnterior = $Pdo->getAttribute($AtributoBuffer);
+    $Pdo->setAttribute($AtributoBuffer, false);
+    $Stmt = null;
+    try {
+        $Stmt = $Pdo->prepare($Sql);
+        $Stmt->execute($Params);
+        while ($Fila = $Stmt->fetch(PDO::FETCH_ASSOC)) {
+            $Fila['Matricula'] ??= '';
+            yield $Fila;
+        }
+    } finally {
+        if ($Stmt instanceof PDOStatement) { $Stmt->closeCursor(); }
+        $Pdo->setAttribute($AtributoBuffer, $BufferAnterior);
+    }
 }
 
 function SgceRepoReporteMaterias(PDO $Pdo, array $Entrada): array {

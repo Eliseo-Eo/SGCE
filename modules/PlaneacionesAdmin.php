@@ -213,11 +213,8 @@ $SqlPlaneacionesBase = ' FROM (' . $SqlCombosBase . ') C
     LEFT JOIN Usuarios R ON R.Id = P.RevisadoPor' . $SqlOuterWhere;
 $ParamsPlaneaciones = array_merge($Params, [$CicloId, $OfertaIdPlaneacionesAdmin], $OuterParams);
 
-$StmtConteo = $Pdo->prepare('SELECT COUNT(*)' . $SqlPlaneacionesBase);
-$StmtConteo->execute($ParamsPlaneaciones);
-$TotalFilas = (int)$StmtConteo->fetchColumn();
-
 $StmtStats = $Pdo->prepare("SELECT
+        COUNT(*) AS TotalFilas,
         SUM(CASE WHEN P.Id IS NOT NULL THEN 1 ELSE 0 END) AS TotalSubidas,
         SUM(CASE WHEN COALESCE(P.Estado, 'PENDIENTE') = 'PENDIENTE' THEN 1 ELSE 0 END) AS TotalPendientes,
         COUNT(DISTINCT CASE WHEN P.Id IS NOT NULL THEN C.MaestroId END) AS DocentesConEntrega,
@@ -227,6 +224,7 @@ $StmtStats = $Pdo->prepare("SELECT
     " . $SqlPlaneacionesBase);
 $StmtStats->execute($ParamsPlaneaciones);
 $StatsPlaneaciones = $StmtStats->fetch() ?: [];
+$TotalFilas = (int)($StatsPlaneaciones['TotalFilas'] ?? 0);
 $TotalSubidas = (int)($StatsPlaneaciones['TotalSubidas'] ?? 0);
 $TotalPendientes = (int)($StatsPlaneaciones['TotalPendientes'] ?? 0);
 
@@ -320,7 +318,7 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Planeaciones | SGCE', $Pdo, ['assets/css/planeaciones-botones-metalicos.css', 'assets/css/modules/planeaciones-admin-review-modal.css', 'assets/css/admin-paginacion-busqueda.css']) ?>
+<?php require_once dirname(__DIR__) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('Planeaciones | SGCE', $Pdo, ['assets/css/planeaciones-botones-metalicos.css', 'assets/css/modules/planeaciones-admin-review-modal.css', 'assets/css/admin-paginacion-busqueda.css'])) ?>
 </head>
 <body class="PlaneacionesAdminPage">
 <div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">

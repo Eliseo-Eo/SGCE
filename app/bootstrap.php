@@ -14,3 +14,7 @@ if (!defined('SGCE_APP_SRC')) { define('SGCE_APP_SRC', SGCE_APP_ROOT . '/src'); 
 if (!defined('SGCE_APP_STORAGE')) { define('SGCE_APP_STORAGE', SGCE_APP_ROOT . '/storage'); }
 
 require_once __DIR__ . '/autoload.php';
+
+if (defined('SGCE_APP') && !defined('SGCE_INSTALLER')) {
+    \Sgce\Foundation\EstadoInstalacion::verificarEntradaWeb();
+}

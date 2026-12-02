@@ -118,7 +118,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Migración de ciclo escolar | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css', 'assets/css/migracion-botones-metalicos.css']) ?>
+<?php require_once dirname(__DIR__) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('Migración de ciclo escolar | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css', 'assets/css/migracion-botones-metalicos.css'])) ?>
 <?= SgceLayoutCssTags(['assets/css/modules/migracion-admin.css']) ?>
 </head>
 <body class="SgceMigrationPage">
@@ -243,7 +243,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <input type="hidden" name="MigrarGrupoAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
                         <h3 class="SgceMigrationToneBlue"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">👩‍🏫</span><span>Migrar un grupo</span></h3>
-                        <p class="text-muted small fw-semibold">Ejemplo: 1A pasa a 2A, 2A pasa a 3A o la última etapa queda egresada según la estructura configurada.</p>
+                        <p class="text-muted SgceMigrationOptionDescription small fw-semibold">Ejemplo: 1A pasa a 2A, 2A pasa a 3A o la última etapa queda egresada según la estructura configurada.</p>
                         <div class="SgceMigrationControlBlock">
                             <label class="SgceFieldLabel">Grupo origen</label>
                             <select name="GrupoOrigenId" class="form-select FormControl" data-sgce-select="neutral" aria-label="Grupo origen" required <?= empty($GruposMigracion) ? 'disabled' : '' ?>>
@@ -265,8 +265,8 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                             </span>
                         </label>
                         <div class="mb-3">
-                            <label class="SgceFieldLabel">Escribe <?= HMigracion($ConfirmacionEsperada) ?> para confirmar</label>
-                            <input class="form-control FormControl" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
+                            <label class="SgceFieldLabel" for="SgceConfirmacionMigracionGrupo">Escribe <?= HMigracion($ConfirmacionEsperada) ?> para confirmar</label>
+                            <input class="form-control FormControl" id="SgceConfirmacionMigracionGrupo" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
                         </div>
                         <button class="SgceBtnDangerAction w-100" type="submit" <?= empty($GruposMigracion) || empty($CicloActivo['Id']) || !$CicloPuedeMigrar ? 'disabled' : '' ?> data-sgce-confirm="delete" data-sgce-confirm-title="CONFIRMAR MIGRACIÓN" data-sgce-confirm-subtitle="MIGRAR GRUPO" data-sgce-confirm-message="¿DESEAS MIGRAR ESTE GRUPO AL CICLO ACTIVO?" data-sgce-confirm-detail="Se generará respaldo automático, se congelará kardex y se validará que no existan duplicados." data-sgce-confirm-button="SÍ, MIGRAR GRUPO" data-sgce-confirm-loading="MIGRANDO..." data-sgce-confirm-icon="fa-rotate">
                             <i class="fa-solid fa-arrow-up-a-z me-2" aria-hidden="true"></i>Migrar grupo a la siguiente etapa
@@ -280,7 +280,7 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                         <input type="hidden" name="MigrarCicloAcademico" value="1">
                         <input type="hidden" name="CicloOrigenId" value="<?= (int)$CicloOrigenMigracionId ?>">
                         <h3 class="SgceMigrationToneTeal"><span class="SgceColorIcon SgceMigrationPictogram" aria-hidden="true">🏫</span><span>Migrar ciclo completo</span></h3>
-                        <p class="text-muted small fw-semibold">Procesa todos los grupos del ciclo origen seleccionado. Crea en el ciclo nuevo todos los grupos equivalentes; los de nuevo ingreso quedan vacíos, se promueven las etapas intermedias y la etapa terminal egresa.</p>
+                        <p class="text-muted SgceMigrationOptionDescription small fw-semibold">Procesa todos los grupos del ciclo origen seleccionado. Crea en el ciclo nuevo todos los grupos equivalentes; los de nuevo ingreso quedan vacíos, se promueven las etapas intermedias y la etapa terminal egresa.</p>
                         <div class="SgceMigrationControlBlock SgceMigrationDestinationBlock"><span class="SgceBadgeDestino">Destino activo: <?= HMigracion($CicloActivo['Nombre'] ?? 'SIN CICLO ACTIVO') ?></span></div>
                         <label class="SgceMigrationToggle mb-3" for="CopiarAsignacionesCiclo">
                             <input type="checkbox" name="CopiarAsignaciones" value="1" id="CopiarAsignacionesCiclo">
@@ -291,8 +291,8 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                             </span>
                         </label>
                         <div class="mb-3">
-                            <label class="SgceFieldLabel">Escribe <?= HMigracion($ConfirmacionEsperada) ?> para confirmar</label>
-                            <input class="form-control FormControl" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
+                            <label class="SgceFieldLabel" for="SgceConfirmacionMigracionCiclo">Escribe <?= HMigracion($ConfirmacionEsperada) ?> para confirmar</label>
+                            <input class="form-control FormControl" id="SgceConfirmacionMigracionCiclo" name="ConfirmacionMigracion" placeholder="<?= HMigracion($ConfirmacionEsperada) ?>" autocomplete="off">
                         </div>
                         <button class="SgceBtnDangerAction w-100" type="submit" <?= empty($GruposMigracion) || empty($CicloActivo['Id']) || !$CicloPuedeMigrar ? 'disabled' : '' ?> data-sgce-confirm="delete" data-sgce-confirm-title="CONFIRMAR MIGRACIÓN MASIVA" data-sgce-confirm-subtitle="MIGRAR CICLO COMPLETO" data-sgce-confirm-message="¿DESEAS MIGRAR TODOS LOS GRUPOS DEL CICLO CERRADO?" data-sgce-confirm-detail="Esta operación crea respaldo obligatorio, usa transacción completa y bloquea doble migración." data-sgce-confirm-button="SÍ, MIGRAR CICLO" data-sgce-confirm-loading="MIGRANDO CICLO..." data-sgce-confirm-icon="fa-school">
                             <i class="fa-solid fa-forward me-2" aria-hidden="true"></i>Migrar todos los grupos

@@ -17,7 +17,7 @@ function SgceCalificacionRepoObtenerAsignacionDocente(PDO $Pdo, int $AsignacionI
 
 function SgceCalificacionRepoAlumnosConCalificacion(PDO $Pdo, int $AsignacionId, int $PeriodoId, int $GrupoId, int $CicloId): array {
     $Stmt = $Pdo->prepare("
-        SELECT Al.Id AS AlumnoId, Al.NombreCompleto, C.Calificacion
+        SELECT Al.Id AS AlumnoId, Al.Matricula, Al.NombreCompleto, C.Calificacion
         FROM AlumnoInscripciones AI
         INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId
         LEFT JOIN (
@@ -28,7 +28,7 @@ function SgceCalificacionRepoAlumnosConCalificacion(PDO $Pdo, int $AsignacionId,
         ) CU ON CU.AlumnoId = Al.Id
         LEFT JOIN Calificaciones C ON C.Id = CU.UltimaCalificacionId
         WHERE AI.GrupoId = ? AND AI.CicloId = ? AND AI.Estado = 'INSCRITO' AND Al.Activo = 1
-        ORDER BY Al.NombreCompleto ASC
+        ORDER BY Al.NombreCompleto ASC, Al.Id ASC
     ");
     $Stmt->execute([$AsignacionId, $PeriodoId, $GrupoId, $CicloId]);
     return $Stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -8,8 +8,10 @@ if (PHP_SAPI !== 'cli') {
 
 define('SGCE_APP', true);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/SGCE_CronEstado.php';
 require_once dirname(__DIR__) . '/includes/SGCE_Configuracion.php';
 require_once dirname(__DIR__) . '/includes/SGCE_RecordatoriosAcademicos.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Archivos.php';
 
 $Root = dirname(__DIR__);
 $Checks = [];
@@ -52,6 +54,7 @@ foreach (['pdo','pdo_mysql','mbstring','zip','simplexml','fileinfo','iconv','jso
 try {
     $Config = require $Root . '/config/database.php';
     if (!is_array($Config)) { throw new RuntimeException('Configuración local inválida.'); }
+    date_default_timezone_set((string)($Config['timezone'] ?? 'America/Mexico_City'));
     $Dsn = 'mysql:host=' . (string)$Config['host'] . ';dbname=' . (string)$Config['database'] . ';charset=' . (string)($Config['charset'] ?? 'utf8mb4');
     $Pdo = new PDO($Dsn, (string)$Config['username'], (string)$Config['password'], [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -60,6 +63,18 @@ try {
         PDO::ATTR_TIMEOUT => 5,
     ]);
     $add('OK', 'Base de datos', 'Conexión correcta a ' . (string)$Config['database'] . '.');
+
+    $PermisosGlobales = false;
+    foreach ($Pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_COLUMN) as $Permiso) {
+        if (preg_match('/^GRANT (?!USAGE ON )[^\r\n]+ ON \*\.\* TO /i', (string)$Permiso)
+            || (stripos((string)$Permiso, ' ON *.* TO ') !== false && stripos((string)$Permiso, ' WITH GRANT OPTION') !== false)) {
+            $PermisosGlobales = true;
+            break;
+        }
+    }
+    $add($PermisosGlobales ? 'WARN' : 'OK', 'Privilegios MySQL directos', $PermisosGlobales
+        ? 'La cuenta tiene concesiones globales. Limita la cuenta de la aplicación al esquema de SGCE.'
+        : 'Sin concesiones globales directas. Revisa también los roles asignados en el servidor.');
 
     [$Motor, $Raw, $Num, $Min, $Compatible] = $versionMotor($Pdo);
     $add($Compatible ? 'OK' : 'ERROR', 'Motor BD', $Motor . ' ' . $Raw . ' (mínimo ' . $Min . ').');
@@ -108,6 +123,40 @@ try {
         $ExisteCron = is_file($Root . '/' . $RutaCron);
         $add($ExisteCron ? 'OK' : 'ERROR', $NombreCron, $ExisteCron ? 'Archivo disponible: ' . $RutaCron . '.' : 'Falta ' . $RutaCron . '.');
     }
+    $CronCatalogo = SgceCronCatalogo();
+    $DirRespaldos = rtrim((string)($Config['backup_dir'] ?? $Root . '/storage/backups'), DIRECTORY_SEPARATOR);
+    foreach (['backup_diario' => 'Diario', 'backup_semanal' => 'Semanal'] as $Proceso => $Frecuencia) {
+        $Def = $CronCatalogo[$Proceso];
+        $Estado = SgceCronEstadoLeerValor($ConfigSistema[$Def['Clave']] ?? null);
+        $Fin = strtotime((string)($Estado['Fin'] ?? ''));
+        $Reciente = ($Estado['Estado'] ?? '') === 'CORRECTO' && $Fin !== false && $Fin >= time() - $Def['MaxSegundos'];
+        $UltimoArchivo = 0;
+        foreach (glob($DirRespaldos . '/AutoBackup_' . $Frecuencia . '_*.sql') ?: [] as $Archivo) {
+            if (is_file($Archivo) && is_readable($Archivo) && filesize($Archivo) > 0) {
+                $UltimoArchivo = max($UltimoArchivo, (int)filemtime($Archivo));
+            }
+        }
+        $ArchivoReciente = $UltimoArchivo >= time() - $Def['MaxSegundos'];
+        $add($Reciente && $ArchivoReciente ? 'OK' : 'WARN', 'Ejecución de respaldo ' . strtolower($Frecuencia),
+            $Reciente && $ArchivoReciente ? 'Ejecución correcta y SQL reciente en el directorio configurado.'
+                : 'Falta una ejecución correcta reciente o su archivo SQL. Revisa el cron y el almacenamiento.');
+    }
+
+    $DirPlaneaciones = (string)($Config['planeaciones_dir'] ?? $Root . '/storage/planeaciones');
+    $Adjuntos = $Pdo->query('SELECT ArchivoGuardado FROM Planeaciones UNION SELECT ArchivoGuardado FROM PlaneacionesVersiones');
+    if (is_dir($DirPlaneaciones) && !defined('SGCE_PLANEACIONES_DIR')) {
+        define('SGCE_PLANEACIONES_DIR', $DirPlaneaciones);
+    }
+    $TotalAdjuntos = 0;
+    $AdjuntosFaltantes = 0;
+    while (($Referencia = $Adjuntos->fetchColumn()) !== false) {
+        $TotalAdjuntos++;
+        $RutaAdjunto = is_dir($DirPlaneaciones) ? SgceResolverRutaPlaneacion((string)$Referencia) : null;
+        if ($RutaAdjunto === null || !is_readable($RutaAdjunto)) { $AdjuntosFaltantes++; }
+    }
+    $add($AdjuntosFaltantes === 0 ? 'OK' : 'ERROR', 'Archivos de planeaciones',
+        $AdjuntosFaltantes . ' referencias faltantes o ilegibles de ' . $TotalAdjuntos . ' rutas distintas.');
+
     $DiasRecordatorios = implode(',', SgceRecordatoriosDias($ConfigSistema));
     $add($DiasRecordatorios === SGCE_DIAS_RECORDATORIOS_ACADEMICOS ? 'OK' : 'WARN', 'Momentos de aviso',
         'Calendario efectivo: ' . $DiasRecordatorios . '; esperado: ' . SGCE_DIAS_RECORDATORIOS_ACADEMICOS . '.');
@@ -172,28 +221,41 @@ try {
     $Key = trim((string)($Config['backup_signing_key'] ?? ''));
     $add(preg_match('/^[a-f0-9]{128}$/i', $Key) ? 'OK' : 'ERROR', 'Firma de respaldos', preg_match('/^[a-f0-9]{128}$/i', $Key) ? 'Clave HMAC válida.' : 'Clave HMAC ausente o inválida.');
 } catch (Throwable $E) {
-    $add('ERROR', 'Base de datos', 'No fue posible completar diagnóstico BD: ' . $E->getMessage());
-    $Config = [];
+    $add('ERROR', 'Base de datos', 'El diagnóstico de la base no pudo completarse. Revisa la conexión y el esquema.');
+    $Config = $Config ?? [];
 }
 
-foreach (['storage','storage/backups','storage/logs','storage/planeaciones','storage/tmp_uploads','storage/locks'] as $Rel) {
-    $Ruta = $Root . '/' . $Rel;
+$Directorios = [
+    'storage' => $Root . '/storage',
+    'respaldos' => $Config['backup_dir'] ?? $Root . '/storage/backups',
+    'logs' => $Config['log_dir'] ?? $Root . '/storage/logs',
+    'planeaciones' => $Config['planeaciones_dir'] ?? $Root . '/storage/planeaciones',
+    'storage/tmp_uploads' => $Root . '/storage/tmp_uploads',
+    'storage/locks' => $Root . '/storage/locks',
+];
+foreach ($Directorios as $Rel => $Ruta) {
     $add(is_dir($Ruta) && is_writable($Ruta) ? 'OK' : 'ERROR', 'Directorio ' . $Rel, is_dir($Ruta) ? (is_writable($Ruta) ? 'Existe y es escribible.' : 'Existe pero no es escribible.') : 'No existe.');
 }
 
-$ConfigLocal = $Root . '/config/database.local.php';
-if (is_file($ConfigLocal)) {
+$ConfigLocal = null;
+foreach ([trim((string)getenv('SGCE_CONFIG_FILE')), $Root . '/config/database.local.php', dirname($Root) . '/sgce_private/database.local.php'] as $Candidato) {
+    if ($Candidato !== '' && is_file($Candidato)) { $ConfigLocal = $Candidato; break; }
+}
+if ($ConfigLocal !== null) {
     $Perm = fileperms($ConfigLocal);
     $Modo = $Perm !== false ? substr(sprintf('%o', $Perm), -4) : '????';
     $Seguro = in_array($Modo, ['0600','0640'], true);
     $add($Seguro ? 'OK' : 'WARN', 'Permisos database.local.php', 'Modo ' . $Modo . ' (recomendado 0640 o 0600).');
 } else {
-    $add('ERROR', 'database.local.php', 'No existe configuración local instalada.');
+    $add($Config ? 'OK' : 'ERROR', 'Configuración de conexión', $Config
+        ? 'Configuración de base de datos por variables de entorno.'
+        : 'No se encontró configuración de conexión válida.');
 }
 
 $add(is_file($Root . '/storage/install.lock') ? 'OK' : 'ERROR', 'install.lock', is_file($Root . '/storage/install.lock') ? 'Presente.' : 'No existe.');
-$add(!is_dir($Root . '/install') ? 'OK' : 'WARN', 'Carpeta install', !is_dir($Root . '/install') ? 'Eliminada tras la instalación.' : 'Sigue presente; elimínala tras confirmar la instalación.');
-$add(!is_file($Root . '/Instalar.php') ? 'OK' : 'WARN', 'Instalar.php', !is_file($Root . '/Instalar.php') ? 'Eliminado tras la instalación.' : 'Sigue presente; el instalador intenta autoeliminarse al terminar.');
+$AsistenteDisponible = is_file($Root . '/Instalar.php');
+$add($AsistenteDisponible ? 'WARN' : 'OK', 'Asistente de instalación',
+    $AsistenteDisponible ? 'Está presente. Comprueba por HTTP que el bloqueo devuelve 403 o 404 tras instalar.' : 'No está incluido en este sitio.');
 
 $UserIni = $Root . '/.user.ini';
 if (is_file($UserIni)) {
@@ -202,7 +264,7 @@ if (is_file($UserIni)) {
     $Post = (string)($Ini['post_max_size'] ?? '0');
     $Memory = (string)($Ini['memory_limit'] ?? '0');
     $Execution = (int)($Ini['max_execution_time'] ?? 0);
-    $OkIni = $bytesIni($Upload) >= 80*1024*1024 && $bytesIni($Post) >= 82*1024*1024 && ($Memory === '-1' || $bytesIni($Memory) >= 192*1024*1024) && ($Execution === 0 || $Execution >= 180);
+    $OkIni = $bytesIni($Upload) >= 512*1024*1024 && $bytesIni($Post) >= 520*1024*1024 && ($Memory === '-1' || $bytesIni($Memory) >= 192*1024*1024) && ($Execution === 0 || $Execution >= 180);
     $add($OkIni ? 'OK' : 'ERROR', '.user.ini', 'upload=' . $Upload . ', post=' . $Post . ', memory=' . $Memory . ', execution=' . $Execution . 's.');
 } else {
     $add('WARN', '.user.ini', 'No existe; verifica límites en PHP-FPM manualmente.');

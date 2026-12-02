@@ -76,9 +76,12 @@ function SgceXlsxPartesVisibles($Valor, float $Ancho, int $LineasMaximas = 26): 
     return $Partes;
 }
 
-function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
+function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Hoja = 'Reporte', string $ColorHex = '#97051E', ?int $Total = null, ?callable $Progreso = null): void {
     if (!class_exists('ZipArchive')) { throw new RuntimeException('El servidor requiere la extensión PHP zip para generar archivos Excel .xlsx.'); }
     if (!$Columnas) { throw new RuntimeException('El reporte no contiene columnas para exportar.'); }
+    if ($Total !== null && $Total > 1048571) {
+        throw new OverflowException('El reporte supera el máximo de filas por hoja de Excel. Aplica más filtros.');
+    }
 
     $Color = strtoupper(ltrim(trim($ColorHex), '#'));
     if (!preg_match('/^[0-9A-F]{6}$/', $Color)) { $Color = '97051E'; }
@@ -132,7 +135,7 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
 
     $Styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        . '<fonts count="4">'
+        . '<numFmts count="1"><numFmt numFmtId="164" formatCode="0.0%"/></numFmts><fonts count="4">'
         . '<font><sz val="10"/><name val="Calibri"/><family val="2"/></font>'
         . '<font><b/><sz val="16"/><color rgb="' . $ColorArgb . '"/><name val="Calibri"/></font>'
         . '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
@@ -141,7 +144,7 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
         . '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="' . $ColorArgb . '"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/><bgColor indexed="64"/></patternFill></fill></fills>'
         . '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE5E7EB"/></left><right style="thin"><color rgb="FFE5E7EB"/></right><top style="thin"><color rgb="FFE5E7EB"/></top><bottom style="thin"><color rgb="FFE5E7EB"/></bottom><diagonal/></border></borders>'
         . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        . '<cellXfs count="7">'
+        . '<cellXfs count="11">'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
@@ -149,6 +152,10 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
         . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'
         . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" indent="1"/></xf>'
+        . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" indent="1"/></xf>'
+        . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+        . '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
         . '</cellXfs>'
         . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         . '</styleSheet>';
@@ -186,6 +193,8 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
     $Escribir('<row r="4"/><row r="5" ht="' . min(409, max(25, $LineasCabecera * 15 + 6)) . '" customHeight="1">' . $Celdas . '</row>');
     $R = $PrimeraData;
     $Style = 5;
+    $Procesadas = 0;
+    if ($Progreso !== null) { $Progreso('Generando filas del Excel', 0, $Total); }
     $Letras = array_map(static fn($I) => SgceXlsxColumnaLetra($I + 1), array_keys($Columnas));
     foreach ($Filas as $Fila) {
         $PartesFila = [];
@@ -197,17 +206,23 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
             $Cantidad = max($Cantidad, count($PartesFila[$CI]));
         }
         for ($Parte = 0; $Parte < $Cantidad; $Parte++, $R++) {
-            if ($R > 1048576) { throw new RuntimeException('El reporte supera el máximo de filas por hoja de Excel.'); }
+            if ($R > 1048576) { throw new OverflowException('El reporte supera el máximo de filas por hoja de Excel. Aplica más filtros.'); }
             $Celdas = '';
             $Lineas = 1;
             foreach ($PartesFila as $CI => $Partes) {
                 [$Valor, $LineasCelda] = $Partes[$Parte] ?? [null, 1];
                 $Lineas = max($Lineas, $LineasCelda);
-                $Celdas .= SgceXlsxCelda($Letras[$CI] . $R, $Valor, $Style);
+                $ConMargenNumerico = (is_int($Valor) || is_float($Valor)) && strlen((string)$Valor) + 3 <= $Anchos[$CI];
+                $Estilo = $ConMargenNumerico ? $Style + 2 : $Style;
+                if (!empty($Columnas[$CI]['excel_porcentaje']) && (is_int($Valor) || is_float($Valor))) {
+                    $Estilo = $Style + 4;
+                }
+                $Celdas .= SgceXlsxCelda($Letras[$CI] . $R, $Valor, $Estilo);
             }
             $Escribir('<row r="' . $R . '" ht="' . ($Lineas * 15 + 6) . '" customHeight="1">' . $Celdas . '</row>');
         }
         $Style = $Style === 5 ? 6 : 5;
+        if ($Progreso !== null) { $Progreso('Generando filas del Excel', ++$Procesadas, $Total); }
     }
 
     $Merge = $TotalColumnas > 1
@@ -236,18 +251,27 @@ function SgceXlsxCrearArchivo(string $Ruta, string $Titulo, string $Subtitulo, a
     }
     $Zip->addFromString('docProps/core.xml', $Core);
     $Zip->addFromString('docProps/app.xml', $App);
+    if ($Progreso !== null) {
+        $Progreso('Comprimiendo el archivo Excel…');
+        if (method_exists($Zip, 'registerProgressCallback')) {
+            $Zip->registerProgressCallback(0.02, static function (float $Fraccion) use ($Progreso): void {
+                $Progreso('Comprimiendo el archivo Excel', (int)floor($Fraccion * 1000), 1000);
+            });
+        }
+    }
     if (!$Zip->close()) { throw new RuntimeException('No se pudo cerrar el libro de Excel.'); }
+    if ($Progreso !== null) { $Progreso('Excel generado', 1, 1); }
     fclose($Temporal);
 }
 
-function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Hoja = 'Reporte', string $ColorHex = '#97051E'): void {
+function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Hoja = 'Reporte', string $ColorHex = '#97051E', ?int $Total = null, ?callable $Progreso = null): void {
     $Base = function_exists('SgcePdfArchivoSeguro') ? SgcePdfArchivoSeguro($Archivo) : preg_replace('/[^A-Za-z0-9_-]+/', '_', $Archivo);
     $Tmp = tempnam(sys_get_temp_dir(), 'sgce_xlsx_');
     if ($Tmp === false) { throw new RuntimeException('No se pudo reservar un archivo temporal para Excel.'); }
     $Ruta = $Tmp . '.xlsx';
     @unlink($Tmp);
     try {
-        SgceXlsxCrearArchivo($Ruta, $Titulo, $Subtitulo, $Columnas, $Filas, $Hoja, $ColorHex);
+        SgceXlsxCrearArchivo($Ruta, $Titulo, $Subtitulo, $Columnas, $Filas, $Hoja, $ColorHex, $Total, $Progreso);
         if (!is_file($Ruta) || filesize($Ruta) <= 0) { throw new RuntimeException('El archivo Excel no pudo generarse correctamente.'); }
         if (ob_get_length()) { ob_end_clean(); }
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -255,6 +279,10 @@ function SgceXlsxRespuestaTabla(string $Titulo, string $Subtitulo, array $Column
         header('Content-Length: ' . filesize($Ruta));
         header('Cache-Control: private, no-store');
         readfile($Ruta);
+    } catch (OverflowException $Error) {
+        http_response_code(413);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo $Error->getMessage();
     } finally {
         @unlink($Ruta);
     }

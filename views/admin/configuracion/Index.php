@@ -2,11 +2,11 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<?= SgceLayoutHeadBase('Configuración | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css']) ?>
+<?php require_once dirname(__DIR__, 3) . '/includes/SGCE_IconosPanel.php'; ?><?= SgceHeadConIconosPanel(SgceLayoutHeadBase('Configuración | SGCE', $Pdo, ['assets/css/configuracion-botones-metalicos.css'])) ?>
 <?= SgceLayoutCssTags(['assets/css/modules/cron-status.css']) ?>
 </head>
 <body class="SgceConfigPage">
-<div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4">
+<div class="SgcePageWrap SgceModuleWrap container-fluid px-4 py-4" role="main">
     <section class="SgceHero mb-4">
         <div class="SgceHeroInfo">
             <div class="SgceHeroIcon"><span class="SgceColorIcon" aria-hidden="true">🏫</span></div>
@@ -16,6 +16,7 @@
             </div>
         </div>
         <div class="SgceHeroActions">
+            <a href="ConfiguracionAdmin.php?DiagnosticoServidor=1" class="SgceBtnVolverInicio"><i class="fa-solid fa-stethoscope" aria-hidden="true"></i><span>Diagnóstico del servidor</span></a>
             <a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a>
         </div>
     </section>
@@ -67,7 +68,10 @@
                     'ATRASADO' => 'Atrasado',
                     default => 'Sin ejecuciones',
                 };
-                $CronFin = trim((string)($CronDatos['Fin'] ?? ''));
+                $CronFin = is_string($CronDatos['Fin'] ?? null) ? strtotime($CronDatos['Fin']) : false;
+                $CronInicio = is_string($CronDatos['Inicio'] ?? null) ? strtotime($CronDatos['Inicio']) : false;
+                $CronMostrarInicio = $CronFin === false && $CronInicio !== false;
+                $CronFecha = $CronMostrarInicio ? $CronInicio : $CronFin;
             ?>
                 <article class="SgceCronCard SgceCronCard--<?= HGlobal($CronId) ?> Is<?= HGlobal($CronVisual) ?>">
                     <div class="SgceCronCardTop">
@@ -77,12 +81,15 @@
                     <h3><?= HGlobal($CronEstado['Nombre']) ?></h3>
                     <dl>
                         <div><dt>Horario</dt><dd><?= HGlobal($CronHorariosCortos[$CronId] ?? $CronEstado['Horario']) ?></dd></div>
-                        <div><dt>Última ejecución</dt><dd><?= $CronFin !== '' ? HGlobal(date('d/m/Y H:i', strtotime($CronFin))) : 'Sin registro' ?></dd></div>
+                        <div>
+                            <dt><?= $CronMostrarInicio ? ($CronVisual === 'EJECUTANDO' ? 'Inició a las' : 'Último inicio') : 'Última ejecución' ?></dt>
+                            <dd><?php if ($CronFecha !== false): ?><time datetime="<?= HGlobal(date('c', $CronFecha)) ?>"><?= HGlobal(date('d/m/Y H:i', $CronFecha)) ?></time><?php else: ?>Sin registro<?php endif; ?></dd>
+                        </div>
                     </dl>
                     <details class="SgceCronDetails">
-                        <summary>Ver detalle</summary>
+                        <summary>Ver detalle<span class="visually-hidden"> de <?= HGlobal($CronEstado['Nombre']) ?></span></summary>
                         <p><?= HGlobal($CronEstado['Descripcion']) ?></p>
-                        <p><?= HGlobal($CronEstado['Horario']) ?><?php if ($CronFin !== ''): ?> · <?= HGlobal(date('H:i:s', strtotime($CronFin))) ?><?php endif; ?></p>
+                        <p><?= HGlobal($CronEstado['Horario']) ?><?php if ($CronFecha !== false): ?> · <?= HGlobal(date('H:i:s', $CronFecha)) ?><?php endif; ?></p>
                         <?php if (isset($CronDatos['DuracionMs'])): ?><p>Duración: <?= HGlobal(number_format(((int)$CronDatos['DuracionMs']) / 1000, 2)) ?> s</p><?php endif; ?>
                         <?php if (!empty($CronDatos['Mensaje'])): ?><div class="SgceCronMessage"><?= HGlobal($CronDatos['Mensaje']) ?></div><?php endif; ?>
                     </details>
@@ -109,7 +116,7 @@
                     <div><dt>Fallidos</dt><dd><?= $ResumenCorreo ? $FallidosCorreo : 'Sin registro' ?></dd></div>
                 </dl>
                 <details class="SgceCronDetails">
-                    <summary>Ver detalle</summary>
+                    <summary>Ver detalle<span class="visually-hidden"> de envíos de recordatorios</span></summary>
                     <?php if ($DesgloseCorreo): ?>
                         <div class="SgceCronMailSplit">
                             <?php foreach (['Planeaciones' => $ResumenPlan, 'Calificaciones' => $ResumenCal] as $TipoCorreo => $DatosCorreo): ?>
@@ -141,14 +148,14 @@
                 <div><h2>Datos de la escuela</h2><p>Esta información aparece en boletas, reportes y pantallas públicas.</p></div>
             </div>
             <div class="row g-3">
-                <div class="col-md-6"><label class="SgceFieldLabel">Nombre oficial</label><input class="form-control FormControl InputUpper" name="NombreEscuela" value="<?= HGlobal($Config['NombreEscuela']) ?>" required></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">CCT / Clave</label><input class="form-control FormControl InputUpper" name="ClaveCentroTrabajo" value="<?= HGlobal($Config['ClaveCentroTrabajo']) ?>"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Director(a)</label><input class="form-control FormControl InputUpper" name="DirectorNombre" value="<?= HGlobal($Config['DirectorNombre']) ?>"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Municipio y estado</label><input class="form-control FormControl InputUpper" name="MunicipioEstado" value="<?= HGlobal($Config['MunicipioEstado']) ?>"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Teléfono</label><input class="form-control FormControl InputDigits" name="TelefonoEscuela" value="<?= HGlobal($Config['TelefonoEscuela']) ?>" inputmode="numeric" maxlength="15" pattern="\d{0,15}"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Correo institucional</label><input class="form-control FormControl" type="email" name="CorreoEscuela" value="<?= HGlobal($Config['CorreoEscuela']) ?>" maxlength="120" required><small class="text-muted fw-semibold">Correo de contacto de la escuela para reportes y datos institucionales.</small></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Lema o leyenda inferior</label><input class="form-control FormControl" name="LemaInstitucional" value="<?= HGlobal($Config['LemaInstitucional']) ?>"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Color institucional</label><div class="SgceColorControl"><input class="form-control FormControl" type="color" name="ColorInstitucional" id="ColorInstitucional" value="<?= HGlobal(SgceNormalizarColorHex($Config['ColorInstitucional'] ?? '#97051E')) ?>"><span id="ColorInstitucionalTexto"><?= HGlobal(SgceNormalizarColorHex($Config['ColorInstitucional'] ?? '#97051E')) ?></span></div></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigNombreEscuela">Nombre oficial</label><input class="form-control FormControl InputUpper" name="NombreEscuela" id="SgceConfigNombreEscuela" value="<?= HGlobal($Config['NombreEscuela']) ?>" required></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigClaveCentroTrabajo">CCT / Clave</label><input class="form-control FormControl InputUpper" name="ClaveCentroTrabajo" id="SgceConfigClaveCentroTrabajo" value="<?= HGlobal($Config['ClaveCentroTrabajo']) ?>"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigDirectorNombre">Director(a)</label><input class="form-control FormControl InputUpper" name="DirectorNombre" id="SgceConfigDirectorNombre" value="<?= HGlobal($Config['DirectorNombre']) ?>"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigMunicipioEstado">Municipio y estado</label><input class="form-control FormControl InputUpper" name="MunicipioEstado" id="SgceConfigMunicipioEstado" value="<?= HGlobal($Config['MunicipioEstado']) ?>"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigTelefonoEscuela">Teléfono</label><input class="form-control FormControl InputDigits" name="TelefonoEscuela" id="SgceConfigTelefonoEscuela" value="<?= HGlobal($Config['TelefonoEscuela']) ?>" inputmode="numeric" maxlength="15" pattern="\d{0,15}"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigCorreoEscuela">Correo institucional</label><input class="form-control FormControl" type="email" name="CorreoEscuela" id="SgceConfigCorreoEscuela" value="<?= HGlobal($Config['CorreoEscuela']) ?>" maxlength="120" required><small class="text-muted fw-semibold">Correo de contacto de la escuela para reportes y datos institucionales.</small></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigLemaInstitucional">Lema o leyenda inferior</label><input class="form-control FormControl" name="LemaInstitucional" id="SgceConfigLemaInstitucional" value="<?= HGlobal($Config['LemaInstitucional']) ?>"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="ColorInstitucional">Color institucional</label><div class="SgceColorControl"><input class="form-control FormControl" type="color" name="ColorInstitucional" id="ColorInstitucional" value="<?= HGlobal(SgceNormalizarColorHex($Config['ColorInstitucional'] ?? '#97051E')) ?>"><span id="ColorInstitucionalTexto"><?= HGlobal(SgceNormalizarColorHex($Config['ColorInstitucional'] ?? '#97051E')) ?></span></div></div>
             </div>
         </section>
 
@@ -162,28 +169,28 @@
             </div>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label class="SgceFieldLabel">Nombre de la oferta educativa</label>
-                    <input class="form-control FormControl InputUpper" name="NombreOfertaAcademica" value="<?= HGlobal($Config['NombreOfertaAcademica'] ?? ($OfertaActivaConfig['Nombre'] ?? 'SECUNDARIA')) ?>" maxlength="140" required>
+                    <label class="SgceFieldLabel" for="SgceConfigNombreOfertaAcademica">Nombre de la oferta educativa</label>
+                    <input class="form-control FormControl InputUpper" name="NombreOfertaAcademica" id="SgceConfigNombreOfertaAcademica" value="<?= HGlobal($Config['NombreOfertaAcademica'] ?? ($OfertaActivaConfig['Nombre'] ?? 'SECUNDARIA')) ?>" maxlength="140" required>
                 </div>
                 <div class="col-md-6">
-                    <label class="SgceFieldLabel">Nivel educativo</label>
-                    <select name="NivelEducativo" class="form-select FormControl" data-sgce-select="neutral" aria-label="Nivel educativo" required>
+                    <label class="SgceFieldLabel" for="SgceConfigNivelEducativo">Nivel educativo</label>
+                    <select name="NivelEducativo" id="SgceConfigNivelEducativo" class="form-select FormControl" data-sgce-select="neutral" aria-label="Nivel educativo" required>
                         <?php foreach(SgceNivelEducativoOpciones() as $ClaveNivel => $TextoNivel): ?>
                             <option value="<?= HGlobal($ClaveNivel) ?>" <?= $NivelEducativoConfig === $ClaveNivel ? 'selected' : '' ?>><?= HGlobal($TextoNivel) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-6 SgceAcademicOrgField">
-                    <label class="SgceFieldLabel">Organización académica</label>
-                    <select name="TipoPeriodizacion" class="form-select FormControl" data-sgce-select="neutral" aria-label="Organización académica" required>
+                    <label class="SgceFieldLabel" for="SgceConfigTipoPeriodizacion">Organización académica</label>
+                    <select name="TipoPeriodizacion" id="SgceConfigTipoPeriodizacion" class="form-select FormControl" data-sgce-select="neutral" aria-label="Organización académica" required>
                         <?php foreach(SgceTipoPeriodizacionOpciones() as $ClaveTipo => $TextoTipo): ?>
                             <option value="<?= HGlobal($ClaveTipo) ?>" <?= $TipoPeriodizacionConfig === $ClaveTipo ? 'selected' : '' ?>><?= HGlobal($TextoTipo) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-6 SgceAcademicStagesField">
-                    <label class="SgceFieldLabel">Cantidad de <?= HGlobal($EtiquetaEtapaUiMinus) ?>s / etapas</label>
-                    <input class="form-control FormControl InputDigits" name="TotalEtapas" value="<?= HGlobal((string)$TotalEtapasConfig) ?>" min="1" max="20" maxlength="2" inputmode="numeric" required>
+                    <label class="SgceFieldLabel" for="SgceConfigTotalEtapas">Cantidad de <?= HGlobal($EtiquetaEtapaUiMinus) ?>s / etapas</label>
+                    <input class="form-control FormControl InputDigits" name="TotalEtapas" id="SgceConfigTotalEtapas" value="<?= HGlobal((string)$TotalEtapasConfig) ?>" min="1" max="20" maxlength="2" inputmode="numeric" required>
                 </div>
                 <div class="col-12 SgcePrettyCheckWrap SgceAcademicProgramsCheckFull">
                     <label class="SgcePrettyCheck SgcePrettyCheckHorizontal">
@@ -192,8 +199,8 @@
                     </label>
                 </div>
                 <div class="col-12 SgceProgramasTextareaWrap">
-                    <label class="SgceFieldLabel">Programas educativos iniciales opcionales</label>
-                    <textarea class="form-control FormControl InputUpper SgceProgramasDependiente" name="ProgramasIniciales" rows="2" placeholder="Ejemplo: INFORMÁTICA, CONTABILIDAD, ENFERMERÍA" <?= $UsaProgramasConfig ? '' : 'disabled' ?>><?php $ProgramasVisiblesConfig = array_values(array_filter(array_column($ProgramasConfig, 'Nombre'), static fn($P) => $P !== 'GENERAL')); if (!empty($ProgramasVisiblesConfig)) { echo HGlobal(implode(', ', $ProgramasVisiblesConfig)); } ?></textarea>
+                    <label class="SgceFieldLabel" for="SgceConfigProgramasIniciales">Programas educativos iniciales opcionales</label>
+                    <textarea class="form-control FormControl InputUpper SgceProgramasDependiente" name="ProgramasIniciales" id="SgceConfigProgramasIniciales" rows="2" placeholder="Ejemplo: INFORMÁTICA, CONTABILIDAD, ENFERMERÍA" <?= $UsaProgramasConfig ? '' : 'disabled' ?>><?php $ProgramasVisiblesConfig = array_values(array_filter(array_column($ProgramasConfig, 'Nombre'), static fn($P) => $P !== 'GENERAL')); if (!empty($ProgramasVisiblesConfig)) { echo HGlobal(implode(', ', $ProgramasVisiblesConfig)); } ?></textarea>
                     <small class="text-muted fw-semibold SgceProgramasHelp <?= $UsaProgramasConfig ? '' : 'SgceMuted' ?>">Activa “Usa programas educativos” para capturar programas. En primaria/secundaria puedes dejarlo desactivado.</small>
                 </div>
             </div>
@@ -235,16 +242,16 @@
                 <div><h2>Parámetros multinivel</h2><p>Turnos, escala de calificaciones y matrícula automática para adaptar SGCE a distintas instituciones.</p></div>
             </div>
             <div class="row g-3">
-                <div class="col-12"><label class="SgceFieldLabel">Turnos disponibles</label><textarea class="form-control FormControl InputUpper" name="TurnosDisponibles" rows="3" placeholder="MATUTINO
+                <div class="col-12"><label class="SgceFieldLabel" for="SgceConfigTurnosDisponibles">Turnos disponibles</label><textarea class="form-control FormControl InputUpper" name="TurnosDisponibles" id="SgceConfigTurnosDisponibles" rows="3" placeholder="MATUTINO
 VESPERTINO
 NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="text-muted fw-semibold">Un turno por línea. Ejemplo: MATUTINO, VESPERTINO, NOCTURNO, SABATINO, EN LÍNEA.</small></div>
-                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti">Calificación mínima</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionMinima" value="<?= HGlobal((string)$CalificacionConfigUi['Minima']) ?>"></div>
-                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti">Calificación aprobatoria</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionAprobatoria" value="<?= HGlobal((string)$CalificacionConfigUi['Aprobatoria']) ?>"></div>
-                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti">Calificación máxima</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionMaxima" value="<?= HGlobal((string)$CalificacionConfigUi['Maxima']) ?>"></div>
+                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti" for="SgceConfigCalificacionMinima">Calificación mínima</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionMinima" id="SgceConfigCalificacionMinima" value="<?= HGlobal((string)$CalificacionConfigUi['Minima']) ?>"></div>
+                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti" for="SgceConfigCalificacionAprobatoria">Calificación aprobatoria</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionAprobatoria" id="SgceConfigCalificacionAprobatoria" value="<?= HGlobal((string)$CalificacionConfigUi['Aprobatoria']) ?>"></div>
+                <div class="col-md-4"><label class="SgceFieldLabel SgceFieldLabelMulti" for="SgceConfigCalificacionMaxima">Calificación máxima</label><input class="form-control FormControl" type="number" step="0.01" min="0" max="100" name="CalificacionMaxima" id="SgceConfigCalificacionMaxima" value="<?= HGlobal((string)$CalificacionConfigUi['Maxima']) ?>"></div>
                 <div class="col-md-6"><label class="SgcePrettyCheck"><input class="form-check-input" type="checkbox" name="CalificacionDecimales" value="1" <?= !empty($CalificacionConfigUi['Decimales']) ? 'checked' : '' ?>><span><strong>Permitir decimales</strong><small>Ejemplo: 8.5 o 92.75</small></span></label></div>
                 <div class="col-md-6"><label class="SgcePrettyCheck"><input class="form-check-input" type="checkbox" name="MatriculaAutomatica" id="SgceConfigMatriculaAutomatica" value="1" <?= $MatriculaAutomaticaConfig ? 'checked' : '' ?>><span><strong>Matrícula automática</strong><small>Generar folio si no se captura manualmente</small></span></label></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Prefijo de matrícula</label><input class="form-control FormControl InputUpperAscii SgceMatriculaDependiente" name="MatriculaPrefijo" value="<?= HGlobal($MatriculaPrefijoConfig) ?>" maxlength="12" pattern="[A-Z0-9]{2,12}" placeholder="SGCE" data-sgce-matricula-campo="1"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Formato generado</label><input class="form-control FormControl SgceMatriculaDependiente" id="SgceConfigMatriculaEjemplo" value="<?= HGlobal($MatriculaPrefijoConfig . '-' . date('Y') . '-000001') ?>" readonly data-sgce-matricula-campo="1"><small class="text-muted fw-semibold SgceMatriculaHelp">Solo se usa si Matrícula automática está activada.</small></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigMatriculaPrefijo">Prefijo de matrícula</label><input class="form-control FormControl InputUpperAscii SgceMatriculaDependiente" name="MatriculaPrefijo" id="SgceConfigMatriculaPrefijo" value="<?= HGlobal($MatriculaPrefijoConfig) ?>" maxlength="12" pattern="[A-Z0-9]{2,12}" placeholder="SGCE" data-sgce-matricula-campo="1"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigMatriculaEjemplo">Formato generado</label><input class="form-control FormControl SgceMatriculaDependiente" id="SgceConfigMatriculaEjemplo" value="<?= HGlobal($MatriculaPrefijoConfig . '-' . date('Y') . '-000001') ?>" readonly data-sgce-matricula-campo="1"><small class="text-muted fw-semibold SgceMatriculaHelp">Solo se usa si Matrícula automática está activada.</small></div>
             </div>
         </section>
 
@@ -254,9 +261,9 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
                 <div><h2>Ciclo activo</h2><p>Rango usado para asistencias, reportes y estadísticas.</p></div>
             </div>
             <div class="row g-3">
-                <div class="col-12"><label class="SgceFieldLabel">Nombre del ciclo</label><input class="form-control FormControl InputUpper" name="CicloNombre" value="<?= HGlobal($CicloActivo['Nombre'] ?? '') ?>" maxlength="40" required></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Fecha inicio</label><input class="form-control FormControl" type="date" name="FechaInicio" value="<?= HGlobal($CicloActivo['FechaInicio'] ?? '') ?>" required></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Fecha fin</label><input class="form-control FormControl" type="date" name="FechaFin" value="<?= HGlobal($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                <div class="col-12"><label class="SgceFieldLabel" for="SgceConfigCicloNombre">Nombre del ciclo</label><input class="form-control FormControl InputUpper" name="CicloNombre" id="SgceConfigCicloNombre" value="<?= HGlobal($CicloActivo['Nombre'] ?? '') ?>" maxlength="40" required></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaInicio">Fecha inicio</label><input class="form-control FormControl" type="date" name="FechaInicio" id="SgceConfigFechaInicio" value="<?= HGlobal($CicloActivo['FechaInicio'] ?? '') ?>" required></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaFin">Fecha fin</label><input class="form-control FormControl" type="date" name="FechaFin" id="SgceConfigFechaFin" value="<?= HGlobal($CicloActivo['FechaFin'] ?? '') ?>" required></div>
             </div>
         </section>
 
@@ -266,13 +273,13 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
                 <div><h2>Periodos y planeaciones</h2><p>Los periodos ya no son fijos. SGCE los crea según la oferta educativa y el ciclo activo.</p></div>
             </div>
             <div class="row g-3">
-                <div class="col-md-6"><label class="SgceFieldLabel">Cantidad de periodos</label><input class="form-control FormControl InputDigits" name="PeriodosCantidad" value="<?= HGlobal((string)$PeriodosCantidadConfig) ?>" required min="1" max="12" maxlength="2" inputmode="numeric"></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Nombre base</label><input class="form-control FormControl InputUpper" name="PeriodosNombreBase" value="<?= HGlobal($PeriodosNombreBaseConfig) ?>" maxlength="60" required placeholder="PARCIAL / TRIMESTRE / UNIDAD"></div>
-                <div class="col-12"><label class="SgceFieldLabel">Modo de periodos</label><select class="form-select FormControl" name="PeriodosModo" id="SgceConfigPeriodosModo" data-sgce-select="neutral" aria-label="Modo de periodos"><option value="AUTOMATICO" <?= $PeriodosModoConfig === 'AUTOMATICO' ? 'selected' : '' ?>>Automático</option><option value="PERSONALIZADO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? 'selected' : '' ?>>Personalizado</option></select></div>
-                <div class="col-12"><label class="SgceFieldLabel">Periodos personalizados</label><textarea class="form-control FormControl InputUpper SgcePeriodosPersonalizadosDependiente" name="PeriodosPersonalizados" rows="3" placeholder="PARCIAL 1, PARCIAL 2, ORDINARIO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'disabled' ?>><?= HGlobal($PeriodosModoConfig === 'PERSONALIZADO' ? $PeriodosPersonalizadosConfig : '') ?></textarea><small class="text-muted fw-semibold SgcePeriodosPersonalizadosHelp <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'SgceMuted' ?>">Solo se captura cuando el modo de periodos está en personalizado.</small></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigPeriodosCantidad">Cantidad de periodos</label><input class="form-control FormControl InputDigits" name="PeriodosCantidad" id="SgceConfigPeriodosCantidad" value="<?= HGlobal((string)$PeriodosCantidadConfig) ?>" required min="1" max="12" maxlength="2" inputmode="numeric"></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigPeriodosNombreBase">Nombre base</label><input class="form-control FormControl InputUpper" name="PeriodosNombreBase" id="SgceConfigPeriodosNombreBase" value="<?= HGlobal($PeriodosNombreBaseConfig) ?>" maxlength="60" required placeholder="PARCIAL / TRIMESTRE / UNIDAD"></div>
+                <div class="col-12"><label class="SgceFieldLabel" for="SgceConfigPeriodosModo">Modo de periodos</label><select class="form-select FormControl" name="PeriodosModo" id="SgceConfigPeriodosModo" data-sgce-select="neutral" aria-label="Modo de periodos"><option value="AUTOMATICO" <?= $PeriodosModoConfig === 'AUTOMATICO' ? 'selected' : '' ?>>Automático</option><option value="PERSONALIZADO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? 'selected' : '' ?>>Personalizado</option></select></div>
+                <div class="col-12"><label class="SgceFieldLabel" for="SgceConfigPeriodosPersonalizados">Periodos personalizados</label><textarea class="form-control FormControl InputUpper SgcePeriodosPersonalizadosDependiente" name="PeriodosPersonalizados" id="SgceConfigPeriodosPersonalizados" rows="3" placeholder="PARCIAL 1, PARCIAL 2, ORDINARIO" <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'disabled' ?>><?= HGlobal($PeriodosModoConfig === 'PERSONALIZADO' ? $PeriodosPersonalizadosConfig : '') ?></textarea><small class="text-muted fw-semibold SgcePeriodosPersonalizadosHelp <?= $PeriodosModoConfig === 'PERSONALIZADO' ? '' : 'SgceMuted' ?>">Solo se captura cuando el modo de periodos está en personalizado.</small></div>
                 <div class="col-12"><label class="SgcePrettyCheck"><input class="form-check-input" type="checkbox" name="UsaPlaneaciones" value="1" <?= $UsaPlaneacionesConfig ? 'checked' : '' ?>><span><strong>La institución usa planeaciones</strong><small>Control de entregas por materia</small></span></label></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Tipo de planeación</label><select class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" data-sgce-select="neutral" aria-label="Tipo de planeación" <?= $UsaPlaneacionesConfig ? '' : 'disabled' ?>><option value="CICLO" <?= $TipoPlaneacionConfig === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= $TipoPlaneacionConfig === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= $TipoPlaneacionConfig === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= $TipoPlaneacionConfig === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
-                <div class="col-md-6"><label class="SgceFieldLabel">Planeaciones a entregar</label><input class="form-control FormControl InputDigits SgcePlaneacionesDependiente" name="PlaneacionesCantidad" value="<?= HGlobal((string)$PlaneacionesCantidad) ?>" <?= $UsaPlaneacionesConfig ? 'required' : 'disabled' ?> min="1" max="12" maxlength="2" inputmode="numeric"><small class="text-muted fw-semibold SgcePlaneacionesHelp <?= $UsaPlaneacionesConfig ? '' : 'SgceMuted' ?>">Se solicitará la cantidad configurada de planeaciones por materia durante el ciclo escolar.</small></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigTipoPlaneacion">Tipo de planeación</label><select class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" id="SgceConfigTipoPlaneacion" data-sgce-select="neutral" aria-label="Tipo de planeación" <?= $UsaPlaneacionesConfig ? '' : 'disabled' ?>><option value="CICLO" <?= $TipoPlaneacionConfig === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= $TipoPlaneacionConfig === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= $TipoPlaneacionConfig === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= $TipoPlaneacionConfig === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigPlaneacionesCantidad">Planeaciones a entregar</label><input class="form-control FormControl InputDigits SgcePlaneacionesDependiente" name="PlaneacionesCantidad" id="SgceConfigPlaneacionesCantidad" value="<?= HGlobal((string)$PlaneacionesCantidad) ?>" <?= $UsaPlaneacionesConfig ? 'required' : 'disabled' ?> min="1" max="12" maxlength="2" inputmode="numeric"><small class="text-muted fw-semibold SgcePlaneacionesHelp <?= $UsaPlaneacionesConfig ? '' : 'SgceMuted' ?>">Se solicitará la cantidad configurada de planeaciones por materia durante el ciclo escolar.</small></div>
             </div>
         </section>
         </div>

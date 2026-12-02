@@ -50,6 +50,22 @@ document.addEventListener('DOMContentLoaded', function(){
                     '</div>' +
                 '</div>' +
             '</div>';
+        Modal.addEventListener('keydown', function(Evento) {
+            if (Evento.key !== 'Tab' || !Modal.classList.contains('show')) return;
+            var Controles = Array.from(Modal.querySelectorAll(
+                'button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]'
+            )).filter(function(Control) {
+                return Control.tabIndex >= 0 && Control.getClientRects().length > 0
+                    && getComputedStyle(Control).visibility === 'visible' && !Control.closest('[inert]');
+            });
+            Evento.preventDefault();
+            if (!Controles.length) { Modal.focus(); return; }
+            var Indice = Controles.indexOf(document.activeElement);
+            var Incremento = Evento.shiftKey ? -1 : 1;
+            var Siguiente = Indice < 0 ? (Evento.shiftKey ? Controles.length - 1 : 0)
+                : (Indice + Incremento + Controles.length) % Controles.length;
+            Controles[Siguiente].focus({preventScroll: true});
+        });
         Modal.addEventListener('hide.bs.modal', function(Evento) {
             if (Modal.dataset.sgceOperacionActiva === '1') Evento.preventDefault();
         });
@@ -131,12 +147,7 @@ document.addEventListener('DOMContentLoaded', function(){
         }
         function Teclado(Evento) {
             if (Evento.key === 'Escape') { Evento.preventDefault(); Cerrar(); return; }
-            if (Evento.key !== 'Tab') return;
-            var Controles = Array.from(ModalElemento.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(function(Control){ return Control.getClientRects().length > 0; });
-            if (!Controles.length) { Evento.preventDefault(); ModalElemento.focus(); return; }
-            var Indice = Controles.indexOf(document.activeElement);
-            if (Evento.shiftKey && Indice <= 0) { Evento.preventDefault(); Controles[Controles.length - 1].focus(); }
-            else if (!Evento.shiftKey && (Indice < 0 || Indice === Controles.length - 1)) { Evento.preventDefault(); Controles[0].focus(); }
+
         }
         ModalElemento.addEventListener('click', Cancelar);
         ModalElemento.addEventListener('keydown', Teclado);

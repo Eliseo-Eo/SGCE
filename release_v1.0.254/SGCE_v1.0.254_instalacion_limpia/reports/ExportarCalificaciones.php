@@ -1,0 +1,174 @@
+<?php
+if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
+require_once dirname(__DIR__) . '/config/Conexion.php';
+require_once dirname(__DIR__) . '/includes/SGCE_Pdf.php';
+
+$UserSession = VerificarSesionCookie($Pdo);
+if (!$UserSession) { http_response_code(403); exit('Acceso denegado.'); }
+
+$AsignacionId = (int)($_GET['AsignacionId'] ?? 0);
+$GrupoId = (int)($_GET['GrupoId'] ?? 0);
+$Tipo = SgceReporteFormato($_GET['Formato'] ?? $_GET['Tipo'] ?? 'Excel');
+$PeriodoId = (int)($_GET['PeriodoId'] ?? 0);
+if ($PeriodoId <= 0) { $PeriodoId = SgcePeriodoActualId($Pdo, 0); }
+$TodosPeriodos = isset($_GET['TodosPeriodos']) && (string)$_GET['TodosPeriodos'] === '1';
+
+function ArchivoSeguroCal($Texto) { return SgcePdfArchivoSeguro((string)$Texto); }
+function FormatoCal($Valor) { return $Valor !== null && $Valor !== '' ? (float)$Valor : '-'; }
+@set_time_limit(180);
+
+$StmtPeriodo = $Pdo->prepare('SELECT P.Id, P.Nombre, P.CicloId, P.OfertaId, C.Nombre AS Ciclo FROM PeriodosEvaluacion P JOIN CiclosEscolares C ON P.CicloId = C.Id WHERE P.Id = ? AND P.Activo = 1 LIMIT 1');
+$StmtPeriodo->execute([$PeriodoId]);
+$Periodo = $StmtPeriodo->fetch();
+if (!$Periodo) { http_response_code(400); exit('Periodo no válido.'); }
+
+$Modo = 'General';
+if ($AsignacionId > 0) { $Modo = 'Asignacion'; }
+elseif ($GrupoId > 0) { $Modo = 'Grupo'; }
+
+if ($Modo === 'Grupo' || $Modo === 'General') {
+    if (!SgcePuedeAdministrarReportes($UserSession)) { http_response_code(403); exit('No tienes permiso.'); }
+}
+
+if ($Modo === 'General') {
+    $TituloArchivo = 'Calificaciones_General_' . ArchivoSeguroCal($Periodo['Ciclo'] . '_' . $Periodo['Nombre']);
+    $Sql = "SELECT G.Grado, G.Grupo, G.Turno, A.MateriaNombre, U.NombreCompleto AS Maestro,
+            COUNT(DISTINCT Al.Id) AS Alumnos,
+            COUNT(C.Calificacion) AS Capturadas,
+            ROUND(AVG(C.Calificacion), 2) AS Promedio
+        FROM Asignaciones A
+        INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId
+        INNER JOIN Usuarios U ON U.Id = A.MaestroId
+        LEFT JOIN AlumnoInscripciones AI ON AI.CicloId = A.CicloId AND AI.GrupoId = G.Id AND AI.Estado = 'INSCRITO'
+        LEFT JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
+        LEFT JOIN Calificaciones C ON C.AsignacionId = A.Id AND C.AlumnoId = Al.Id AND C.PeriodoId = ?
+        WHERE A.CicloId = ? AND G.OfertaId = ? AND A.Activo = 1 AND G.Activo = 1 AND U.Activo = 1
+        GROUP BY A.Id, G.Grado, G.Grupo, G.Turno, A.MateriaNombre, U.NombreCompleto
+        ORDER BY G.Turno, G.Grado, G.Grupo, A.MateriaNombre";
+    $Stmt = $Pdo->prepare($Sql);
+    $Stmt->execute([$PeriodoId, (int)$Periodo['CicloId'], (int)$Periodo['OfertaId']]);
+    $Rows = $Stmt->fetchAll();
+    $FilasPdf = [];
+    $Npdf = 1;
+    foreach ($Rows as $R) {
+        $FilasPdf[] = [$Npdf++, $R['Grado'] . $R['Grupo'] . ' ' . $R['Turno'], $R['MateriaNombre'], $R['Maestro'], (int)$R['Alumnos'], (int)$R['Capturadas'], FormatoCal($R['Promedio'])];
+    }
+    $SubtituloPdf = 'Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'] . ' | Resumen general por asignación';
+    SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte general de calificaciones', $SubtituloPdf, ['#', 'Grupo', 'Materia', 'Docente', 'Alumnos', 'Capturadas', 'Promedio'], $FilasPdf, $TituloArchivo, 'L', [34, 88, 160, 170, 70, 80, 80]);
+}
+
+if ($Modo === 'Grupo') {
+    $StmtGrupo = $Pdo->prepare('SELECT Id, CicloId, Grado, Grupo, Turno FROM Grupos WHERE Id = ? AND CicloId = ? AND OfertaId = ? AND Activo = 1 LIMIT 1');
+    $StmtGrupo->execute([$GrupoId, (int)$Periodo['CicloId'], (int)$Periodo['OfertaId']]);
+    $Grupo = $StmtGrupo->fetch();
+    if (!$Grupo) { http_response_code(404); exit('Grupo no encontrado.'); }
+
+    $StmtAsignaciones = $Pdo->prepare('SELECT A.Id, A.MateriaNombre, U.NombreCompleto AS Maestro FROM Asignaciones A JOIN Usuarios U ON A.MaestroId = U.Id WHERE A.CicloId = ? AND A.GrupoId = ? AND A.Activo = 1 AND U.Activo = 1 ORDER BY A.MateriaNombre ASC');
+    $StmtAsignaciones->execute([(int)$Periodo['CicloId'], $GrupoId]);
+    $Asignaciones = $StmtAsignaciones->fetchAll();
+
+    $StmtAlumnos = $Pdo->prepare("SELECT Al.Id, Al.NombreCompleto FROM AlumnoInscripciones AI INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1 WHERE AI.CicloId = ? AND AI.GrupoId = ? AND AI.Estado = 'INSCRITO' ORDER BY Al.NombreCompleto ASC");
+    $StmtAlumnos->execute([(int)$Periodo['CicloId'], $GrupoId]);
+    $Alumnos = $StmtAlumnos->fetchAll();
+
+    $Calificaciones = [];
+    if ($Asignaciones && $Alumnos) {
+        $StmtCal = $Pdo->prepare('SELECT AlumnoId, AsignacionId, Calificacion FROM Calificaciones WHERE PeriodoId = ? AND AsignacionId IN (SELECT Id FROM Asignaciones WHERE CicloId = ? AND GrupoId = ? AND Activo = 1)');
+        $StmtCal->execute([$PeriodoId, (int)$Periodo['CicloId'], $GrupoId]);
+        foreach ($StmtCal->fetchAll() as $Row) { $Calificaciones[(int)$Row['AlumnoId']][(int)$Row['AsignacionId']] = $Row['Calificacion']; }
+    }
+
+    $TituloArchivo = 'Calificaciones_Grupo_' . ArchivoSeguroCal($Grupo['Grado'].$Grupo['Grupo'].'_'.$Grupo['Turno']);
+    $ColumnasPdf = ['#', 'Alumno'];
+    foreach ($Asignaciones as $A) { $ColumnasPdf[] = $A['MateriaNombre']; }
+    $ColumnasPdf[] = 'Promedio';
+    $FilasPdf = [];
+    $Npdf = 1;
+    foreach ($Alumnos as $Al) {
+        $FilaPdf = [$Npdf++, $Al['NombreCompleto']];
+        $ValoresPromedio = [];
+        foreach ($Asignaciones as $A) {
+            $Val = $Calificaciones[(int)$Al['Id']][(int)$A['Id']] ?? null;
+            if ($Val !== null) { $ValoresPromedio[] = $Val; }
+            $FilaPdf[] = FormatoCal($Val);
+        }
+        $FilaPdf[] = SgcePromedioAcademico($ValoresPromedio, 2) ?? '-';
+        $FilasPdf[] = $FilaPdf;
+    }
+    $CantidadMaterias = count($Asignaciones);
+    [$AnchoNumero, $AnchoAlumno, $AnchoPromedio] = $CantidadMaterias > 7 ? [26, 148, 42] : [34, 190, 70];
+    $AnchoMateria = max(60, min(90, (720 - $AnchoNumero - $AnchoAlumno - $AnchoPromedio) / max(1, $CantidadMaterias)));
+    $AnchosPdf = array_merge([$AnchoNumero, $AnchoAlumno], array_fill(0, $CantidadMaterias, $AnchoMateria), [$AnchoPromedio]);
+    $SubtituloPdf = 'Grupo: ' . $Grupo['Grado'] . ' ' . $Grupo['Grupo'] . ' ' . $Grupo['Turno'] . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'];
+    SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte de calificaciones por grupo', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf, [0, 1]);
+}
+
+$Stmt = $Pdo->prepare('SELECT A.Id, A.CicloId, A.MateriaNombre, A.MaestroId, G.Grado, G.Grupo, G.Turno, G.Id AS GrupoId, U.NombreCompleto AS Maestro FROM Asignaciones A JOIN Grupos G ON A.GrupoId = G.Id AND G.CicloId = A.CicloId JOIN Usuarios U ON A.MaestroId = U.Id WHERE A.Id = ? AND A.CicloId = ? AND G.OfertaId = ? AND A.Activo = 1 AND G.Activo = 1 AND U.Activo = 1 LIMIT 1');
+$Stmt->execute([$AsignacionId, (int)$Periodo['CicloId'], (int)$Periodo['OfertaId']]);
+$Info = $Stmt->fetch();
+if (!$Info) { http_response_code(404); exit('Asignación no encontrada.'); }
+if (SgceTieneRol($UserSession, ['maestro'])) {
+    if ((int)$UserSession['Id'] !== (int)$Info['MaestroId']) { http_response_code(403); exit('No tienes permiso.'); }
+} elseif (!SgcePuedeAdministrarReportes($UserSession)) {
+    http_response_code(403); exit('No tienes permiso.');
+}
+
+if ($TodosPeriodos) {
+    $StmtPeriodos = $Pdo->prepare('SELECT Id, Nombre, Orden FROM PeriodosEvaluacion WHERE CicloId = ? AND OfertaId = ? AND Activo = 1 ORDER BY Orden ASC, Id ASC');
+    $StmtPeriodos->execute([(int)$Info['CicloId'], (int)$Periodo['OfertaId']]);
+    $PeriodosReporte = $StmtPeriodos->fetchAll();
+    if (!$PeriodosReporte) { $PeriodosReporte = [$Periodo]; }
+
+    $StmtAlumnos = $Pdo->prepare("SELECT Al.Id AS AlumnoId, Al.NombreCompleto FROM AlumnoInscripciones AI INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1 WHERE AI.CicloId = ? AND AI.GrupoId = ? AND AI.Estado = 'INSCRITO' ORDER BY Al.NombreCompleto ASC");
+    $StmtAlumnos->execute([(int)$Info['CicloId'], (int)$Info['GrupoId']]);
+    $Alumnos = $StmtAlumnos->fetchAll();
+
+    $CalificacionesPorAlumno = [];
+    if ($Alumnos && $PeriodosReporte) {
+        $PeriodoIds = array_map(static fn($PeriodoRow) => (int)$PeriodoRow['Id'], $PeriodosReporte);
+        $Marcadores = implode(',', array_fill(0, count($PeriodoIds), '?'));
+        $StmtCalificaciones = $Pdo->prepare("SELECT AlumnoId, PeriodoId, Calificacion FROM Calificaciones WHERE AsignacionId = ? AND PeriodoId IN ($Marcadores)");
+        $StmtCalificaciones->execute(array_merge([(int)$AsignacionId], $PeriodoIds));
+        foreach ($StmtCalificaciones->fetchAll() as $CalificacionRow) {
+            $CalificacionesPorAlumno[(int)$CalificacionRow['AlumnoId']][(int)$CalificacionRow['PeriodoId']] = $CalificacionRow['Calificacion'];
+        }
+    }
+
+    $TituloArchivo = 'Kardex_Calificaciones_' . ArchivoSeguroCal($Info['MateriaNombre'].'_'.$Info['Grado'].$Info['Grupo']);
+    $ColumnasPdf = ['#', 'Alumno'];
+    foreach ($PeriodosReporte as $PeriodoReporte) { $ColumnasPdf[] = $PeriodoReporte['Nombre']; }
+    $ColumnasPdf[] = 'Promedio';
+    $FilasPdf = [];
+    $Npdf = 1;
+    foreach ($Alumnos as $Al) {
+        $FilaPdf = [$Npdf++, $Al['NombreCompleto']];
+        $ValoresPromedio = [];
+        foreach ($PeriodosReporte as $PeriodoReporte) {
+            $Val = $CalificacionesPorAlumno[(int)$Al['AlumnoId']][(int)$PeriodoReporte['Id']] ?? null;
+            if ($Val !== null && $Val !== '') { $ValoresPromedio[] = $Val; }
+            $FilaPdf[] = $Val !== null && $Val !== '' ? FormatoCal($Val) : 'NC';
+        }
+        $FilaPdf[] = SgcePromedioAcademico($ValoresPromedio, 2) ?? 'NC';
+        $FilasPdf[] = $FilaPdf;
+    }
+    $DisponiblePdf = 720;
+    $AnchoAlumno = count($PeriodosReporte) > 8 ? 150 : 190;
+    $AnchoPromedio = 60;
+    $AnchoNumero = 30;
+    $AnchoPeriodo = min(85, max(40, floor(($DisponiblePdf - $AnchoNumero - $AnchoAlumno - $AnchoPromedio) / max(1, count($PeriodosReporte)))));
+    $AnchosPdf = [$AnchoNumero, $AnchoAlumno];
+    foreach ($PeriodosReporte as $_PeriodoReporte) { $AnchosPdf[] = $AnchoPeriodo; }
+    $AnchosPdf[] = $AnchoPromedio;
+    $SubtituloPdf = 'Materia: ' . $Info['MateriaNombre'] . ' | Grupo: ' . $Info['Grado'] . ' ' . $Info['Grupo'] . ' ' . $Info['Turno'] . ' | Docente: ' . $Info['Maestro'] . ' | Periodos del ciclo: ' . count($PeriodosReporte);
+    SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Kardex de calificaciones', $SubtituloPdf, $ColumnasPdf, $FilasPdf, $TituloArchivo, 'L', $AnchosPdf, [0, 1, count($ColumnasPdf) - 1]);
+}
+
+$StmtAlumnos = $Pdo->prepare("SELECT Al.NombreCompleto, C.Calificacion FROM AlumnoInscripciones AI INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1 LEFT JOIN Calificaciones C ON C.AlumnoId = Al.Id AND C.AsignacionId = ? AND C.PeriodoId = ? WHERE AI.CicloId = ? AND AI.GrupoId = ? AND AI.Estado = 'INSCRITO' ORDER BY Al.NombreCompleto ASC");
+$StmtAlumnos->execute([$AsignacionId, $PeriodoId, (int)$Periodo['CicloId'], $Info['GrupoId']]);
+$Alumnos = $StmtAlumnos->fetchAll();
+$TituloArchivo = 'Calificaciones_' . ArchivoSeguroCal($Info['MateriaNombre'].'_'.$Info['Grado'].$Info['Grupo']);
+$FilasPdf = [];
+$Npdf = 1;
+foreach ($Alumnos as $Al) { $FilasPdf[] = [$Npdf++, $Al['NombreCompleto'], FormatoCal($Al['Calificacion'])]; }
+$SubtituloPdf = 'Materia: ' . $Info['MateriaNombre'] . ' | Grupo: ' . $Info['Grado'] . ' ' . $Info['Grupo'] . ' ' . $Info['Turno'] . ' | Docente: ' . $Info['Maestro'] . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'];
+SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte de calificaciones', $SubtituloPdf, ['#', 'Alumno', 'Calificación'], $FilasPdf, $TituloArchivo, 'P', [45, 390, 100]);
