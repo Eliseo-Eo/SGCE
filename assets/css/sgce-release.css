@@ -2413,9 +2413,18 @@ html body #contenido-principal #alumnos #TableAlumnos :is(td:first-child > .badg
   overflow-wrap: anywhere;
 }
 html body #contenido-principal #alumnos #TableAlumnos .AlumnosGroupBadge {
+  width: 11.5rem;
+  overflow-wrap: break-word;
+}
+html body #contenido-principal #alumnos #TableAlumnos tr[data-turno="MATUTINO"] .AlumnosGroupBadge {
   --padron-etiqueta-borde: #bfdbfe;
   --padron-etiqueta-fondo: #eff6ff;
   --padron-etiqueta-texto: #1e40af;
+}
+html body #contenido-principal #alumnos #TableAlumnos tr[data-turno="VESPERTINO"] .AlumnosGroupBadge {
+  --padron-etiqueta-borde: #ddd6fe;
+  --padron-etiqueta-fondo: #ede9fe;
+  --padron-etiqueta-texto: #5b21b6;
 }
 
 @media (min-width: 1200px) {
@@ -2423,7 +2432,7 @@ html body #contenido-principal #alumnos #TableAlumnos .AlumnosGroupBadge {
     min-width: 10rem;
   }
   html body #contenido-principal #alumnos #TableAlumnos thead th:nth-child(3) {
-    min-width: 10.5rem;
+    min-width: 12.5rem;
   }
 }
 
@@ -2447,6 +2456,19 @@ html body #contenido-principal #alumnos #TableAlumnos .AlumnosActions {
   align-items: center !important;
   flex-wrap: nowrap !important;
   gap: 8px !important;
+}
+@media (min-width: 993px) and (max-width: 1279px) {
+  html body #contenido-principal #alumnos #TableAlumnos .AlumnosActions {
+    width: 108px !important;
+    min-width: 0 !important;
+    margin-inline: auto !important;
+    flex-wrap: wrap !important;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1279px) {
+  html body #contenido-principal #alumnos #TableAlumnos .AlumnosActions {
+    width: 224px !important;
+  }
 }
 html body #contenido-principal #alumnos #TableAlumnos .AlumnosActions .SgceAccionFila {
   box-sizing: border-box;
