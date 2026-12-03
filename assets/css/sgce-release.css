@@ -2392,6 +2392,41 @@ html body #PanelPeriodos .SgceAcademicCalendar::before {
 }
 
 /* Padrón y modales de Alumnos. */
+html body #contenido-principal #alumnos #TableAlumnos :is(td:first-child > .badge, .AlumnosGroupBadge) {
+  box-sizing: border-box;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 0 !important;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 3px 7px !important;
+  border: 1px solid var(--padron-etiqueta-borde, #cbd5e1) !important;
+  border-radius: 4px !important;
+  background: var(--padron-etiqueta-fondo, #f1f5f9) !important;
+  color: var(--padron-etiqueta-texto, #334155) !important;
+  font-size: .75rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html body #contenido-principal #alumnos #TableAlumnos .AlumnosGroupBadge {
+  --padron-etiqueta-borde: #bfdbfe;
+  --padron-etiqueta-fondo: #eff6ff;
+  --padron-etiqueta-texto: #1e40af;
+}
+
+@media (min-width: 1200px) {
+  html body #contenido-principal #alumnos #TableAlumnos thead th:first-child {
+    min-width: 10rem;
+  }
+  html body #contenido-principal #alumnos #TableAlumnos thead th:nth-child(3) {
+    min-width: 10.5rem;
+  }
+}
+
 html body #contenido-principal #alumnos #TableAlumnos tbody td:nth-child(2).searchable {
   font-size: 14px !important;
   font-weight: 400 !important;
