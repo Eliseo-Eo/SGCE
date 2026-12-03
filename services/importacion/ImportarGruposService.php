@@ -8,15 +8,11 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
         }
 
         try {
-            $Filas = LeerFilasImportacionSubida($_FILES['CsvGrupos'], ['Grupos', 'Grado y Grupo', 'Grados y Grupos']);
+            $Filas = SgcePrepararFilasImportacionSubida($_FILES['CsvGrupos'], ['Grupos', 'Grado y Grupo', 'Grados y Grupos'],
+                'SgceValidarImportacionGruposPrevia', 'Procesando filas de grupos');
         } catch (Exception $E) {
             error_log('SGCE importación grupos: ' . $E->getMessage());
             RedirectAdminImportar('grupos', $E->getMessage(), true);
-        }
-
-        $ErrorFormatoPrevio = SgceValidarImportacionGruposPrevia($Filas);
-        if ($ErrorFormatoPrevio !== '') {
-            RedirectAdminImportar('grupos', $ErrorFormatoPrevio, true);
         }
 
         $Insertados = 0;
@@ -44,10 +40,11 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
         try {
             $Pdo->beginTransaction();
 
-            $TotalFilas = count($Filas);
+            $TotalFilas = is_array($Filas) ? count($Filas) : null;
             $Leidas = 0;
+            $Programas = [];
             foreach ($Filas as $NumeroFila => $Data) {
-                SgcePublicarProgreso('Procesando filas de grupos', $Leidas++, $TotalFilas);
+                if ($TotalFilas !== null) { SgcePublicarProgreso('Procesando filas de grupos', $Leidas++, $TotalFilas); }
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
 
                 if (EsFilaVacia($Data)) { continue; }
@@ -74,9 +71,10 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
                 if (!empty($OfertaImportacion['UsaProgramas'])) {
                     $ProgramaNombre = SgceNormalizarPrograma($Data[3] ?? '');
                     if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                    $ProgramaId = SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
                 } else {
-                    $ProgramaId = SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
+                    $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                 }
 
                 $EtapaId = 0;

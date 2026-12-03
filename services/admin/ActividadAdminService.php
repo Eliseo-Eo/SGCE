@@ -1,7 +1,7 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $Consulta, bool $Exportar = false): array {
+function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $Consulta, bool $Exportar = false, bool $SoloDetalle = false): array {
     $Hoy = date('Y-m-d');
     if (!SgceFechaYmdValida($Hasta) || $Hasta > $Hoy) { $Hasta = $Hoy; }
     if (!SgceFechaYmdValida($Desde) || $Desde > $Hasta || strtotime($Desde) < strtotime($Hasta . ' -366 days')) {
@@ -162,6 +162,9 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
         }
     }
     unset($Docente);
+    if ($SoloDetalle) {
+        return compact('Desde', 'Hasta', 'Ciclo', 'Docentes');
+    }
     $Filtrados = $Exportar ? $Docentes : [];
     $ConteosGlobales = SgceActividadConteosActuales($Pdo);
     $EnLinea = (int)$ConteosGlobales['EnLinea'];

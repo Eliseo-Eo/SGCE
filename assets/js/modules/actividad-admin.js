@@ -100,9 +100,10 @@
         const Url = new URL(Enlace.href);
         Url.hash = '';
         Url.searchParams.set('VistaDetalle', 'fragmento');
-        Titulo.textContent = 'Detalle docente';
-        Contexto.hidden = true;
-        Contexto.textContent = '';
+        Titulo.textContent = Enlace.dataset.categoria || 'Detalle docente';
+        Contexto.textContent = Enlace.dataset.docente || '';
+        Contexto.hidden = false;
+        Cuerpo.setAttribute('aria-busy', 'true');
         Icono.textContent = Iconos[Enlace.dataset.abrirDetalleActividad] ?? '📋';
         Estado.textContent = 'Cargando detalle…';
         Cuerpo.replaceChildren();
@@ -125,7 +126,7 @@
             Contexto.hidden = false;
             Encabezado.remove();
             Cuerpo.replaceChildren(Contenido);
-            Cuerpo.scrollTop = 0;
+            Cuerpo.parentElement.scrollTop = 0;
             Estado.textContent = '';
             EnlacesExportacion.forEach(function (EnlaceExportacion) {
                 const Destino = new URL(EnlaceExportacion.href);
@@ -138,6 +139,8 @@
             if (Solicitud === Control && Modal.open && !Cerrando) {
                 Estado.textContent = 'No se pudo cargar el detalle. Cierra la ventana y vuelve a abrirlo.';
             }
+        } finally {
+            if (Solicitud === Control) Cuerpo.removeAttribute('aria-busy');
         }
     }
 
@@ -159,6 +162,7 @@
         Modal.classList.remove('activity-detail-closing');
         Solicitud?.abort();
         Solicitud = null;
+        Cuerpo.removeAttribute('aria-busy');
         Cuerpo.replaceChildren();
         Exportacion.hidden = true;
         Estado.textContent = '';

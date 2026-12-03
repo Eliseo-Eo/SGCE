@@ -5,7 +5,7 @@ if (!defined('SGCE256_ACTUALIZADOR')) { http_response_code(404); exit; }
 
 const SGCE256_PREFIJO_ZIP = '<?php http_response_code(404); exit; __halt_compiler();';
 const SGCE256_DIRECTORIOS_PRESERVADOS = ['storage', '.well-known'];
-const SGCE256_CONFIG_PRESERVADA = ['config/database.php', 'config/database.local.php', 'config/backup_signing.local.php'];
+const SGCE256_CONFIG_PRESERVADA = ['config/database.php', 'config/database.local.php', 'config/backup_signing.local.php', 'php.ini'];
 
 function Sgce256Ruta(string $raiz, string $relativa): string
 {
@@ -80,19 +80,33 @@ function Sgce256AbrirPaquete(): array
     if (!class_exists(ZipArchive::class)) { throw new RuntimeException('La extensión ZIP de PHP es necesaria.'); }
     $payload = __DIR__ . '/paquete.php';
     $suma = require __DIR__ . '/integridad.php';
+    $maximo = 64 * 1024 ** 2;
     if (!is_string($suma) || !preg_match('/\A[a-f0-9]{64}\z/D', $suma)
-        || !is_file($payload) || filesize($payload) > 64 * 1024 ** 2) {
+        || !is_file($payload) || filesize($payload) > $maximo) {
         throw new RuntimeException('El paquete interno no es válido o excede 64 MiB.');
     }
-    $datos = file_get_contents($payload);
-    if ($datos === false || !str_starts_with($datos, SGCE256_PREFIJO_ZIP)) {
-        throw new RuntimeException('La cabecera del paquete interno no es válida.');
-    }
-    $datos = substr($datos, strlen(SGCE256_PREFIJO_ZIP));
-    if (!hash_equals($suma, hash('sha256', $datos))) { throw new RuntimeException('La huella general del paquete difiere.'); }
     $tmp = tmpfile();
-    if ($tmp === false || fwrite($tmp, $datos) !== strlen($datos) || !fflush($tmp)) {
-        throw new RuntimeException('No se pudo leer temporalmente el paquete.');
+    $entrada = fopen($payload, 'rb');
+    if ($tmp === false || $entrada === false) { throw new RuntimeException('No se pudo abrir el paquete temporalmente.'); }
+    $prefijo = strlen(SGCE256_PREFIJO_ZIP);
+    $hash = hash_init('sha256');
+    $leidos = $prefijo;
+    try {
+        if (fread($entrada, $prefijo) !== SGCE256_PREFIJO_ZIP) {
+            throw new RuntimeException('La cabecera del paquete interno no es válida.');
+        }
+        while (!feof($entrada)) {
+            $bloque = fread($entrada, 1024 * 1024);
+            if ($bloque === false || ($leidos += strlen($bloque)) > $maximo
+                || fwrite($tmp, $bloque) !== strlen($bloque)) {
+                throw new RuntimeException('No se pudo verificar y copiar el paquete temporalmente.');
+            }
+            hash_update($hash, $bloque);
+        }
+        if (!hash_equals($suma, hash_final($hash))) { throw new RuntimeException('La huella general del paquete difiere.'); }
+        if (!fflush($tmp)) { throw new RuntimeException('No se pudo grabar el paquete temporal.'); }
+    } finally {
+        fclose($entrada);
     }
     $zip = new ZipArchive();
     if ($zip->open(stream_get_meta_data($tmp)['uri'], ZipArchive::RDONLY) !== true || $zip->numFiles > 2500) {
@@ -204,16 +218,43 @@ function Sgce256ArchivosLocales(string $raiz): array
     return $archivos;
 }
 
-function Sgce256Perfil(array $plan, string $versionBd, array $local): array
+function Sgce256SufijoHtaccess(string $datos, string $esperada): ?string
+{
+    if (hash_equals($esperada, hash('sha256', $datos))) { return ''; }
+    // Solo se traslada contenido añadido después del bloque oficial completo.
+    $hash = hash_init('sha256');
+    $inicio = 0;
+    while (($linea = strpos($datos, "\n", $inicio)) !== false) {
+        $fin = $linea + 1;
+        hash_update($hash, substr($datos, $inicio, $fin - $inicio));
+        if (hash_equals($esperada, hash_final(hash_copy($hash)))) { return substr($datos, $fin); }
+        $inicio = $fin;
+    }
+    return null;
+}
+
+function Sgce256Perfil(array $plan, string $versionBd, array $local, string $htaccess): array
 {
     $candidatos = [];
     $mejor = null;
+    if (($local['.user.ini'] ?? null) !== '!no-regular') { unset($local['.user.ini']); }
+    $huellaHtaccess = hash('sha256', $htaccess);
+    $sufijos = [];
     foreach ($plan['origenes'] as $indice => $perfil) {
         if ($perfil['origen'] !== $versionBd) { continue; }
         $esperado = $perfil['archivos'];
-        $faltantes = array_keys(array_diff_key($esperado, $local));
-        $extras = array_keys(array_diff_key($local, $esperado));
-        $modificados = array_keys(array_diff_assoc(array_intersect_key($local, $esperado), $esperado));
+        unset($esperado['.user.ini']);
+        $observado = $local;
+        $huellaOrigen = $esperado['.htaccess'] ?? '';
+        if (($local['.htaccess'] ?? null) === $huellaHtaccess) {
+            if (!array_key_exists($huellaOrigen, $sufijos)) {
+                $sufijos[$huellaOrigen] = Sgce256SufijoHtaccess($htaccess, $huellaOrigen);
+            }
+            if ($sufijos[$huellaOrigen] !== null) { $observado['.htaccess'] = $huellaOrigen; }
+        }
+        $faltantes = array_keys(array_diff_key($esperado, $observado));
+        $extras = array_keys(array_diff_key($observado, $esperado));
+        $modificados = array_keys(array_diff_assoc(array_intersect_key($observado, $esperado), $esperado));
         $total = count($faltantes) + count($extras) + count($modificados);
         if ($total === 0) { $candidatos[] = $indice; }
         if ($mejor === null || $total < $mejor['total']) {
@@ -225,7 +266,16 @@ function Sgce256Perfil(array $plan, string $versionBd, array $local): array
     return [null, $mejor];
 }
 
-function Sgce256Objetivo(array $plan, int $indice): array
+function Sgce256HuellasConfiguracion(array $archivos, array $ajustes): array
+{
+    foreach ($ajustes as $ruta => $huella) {
+        if ($huella === null) { unset($archivos[$ruta]); }
+        else { $archivos[$ruta] = $huella; }
+    }
+    return $archivos;
+}
+
+function Sgce256Objetivo(array $plan, int $indice, array $ajustes = []): array
 {
     $perfil = $plan['origenes'][$indice];
     $objetivo = $plan['objetivo'];
@@ -235,6 +285,7 @@ function Sgce256Objetivo(array $plan, int $indice): array
             $objetivo[$ruta] = $perfil['archivos'][$ruta];
         } else { unset($objetivo[$ruta]); }
     }
+    $objetivo = Sgce256HuellasConfiguracion($objetivo, $ajustes);
     ksort($objetivo, SORT_STRING);
     $manifiesto = '';
     foreach ($objetivo as $ruta => $sha) { $manifiesto .= $sha . '  ' . $ruta . "\n"; }

@@ -12,8 +12,28 @@ if (!$UserSession) { header('Location: index.php'); exit; }
 SgceExigirPermiso($UserSession, 'reportes', 'No tienes permiso para consultar expedientes de alumnos.');
 
 $AlumnoId = intval($_GET['AlumnoId'] ?? 0);
-$PeriodoId = SgcePeriodoActualId($Pdo, $_GET['PeriodoId'] ?? 0);
-$PeriodoInfo = SgcePeriodoInfo($Pdo, $PeriodoId);
+if ($AlumnoId <= 0) {
+    SgceSalirConError('Alumno inválido.', 400);
+}
+$StmtAlumno = $Pdo->prepare("
+    SELECT Al.Id, Al.NombreCompleto, AI.CicloId, AI.GrupoId,
+           G.Grado, G.Grupo, G.Turno, G.OfertaId
+    FROM AlumnoInscripciones AI
+    INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1
+    INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId
+    INNER JOIN CiclosEscolares C ON C.Id = AI.CicloId AND C.Activo = 1
+    WHERE AI.AlumnoId = ?
+    ORDER BY C.FechaInicio DESC, C.Id DESC
+    LIMIT 1
+");
+$StmtAlumno->execute([$AlumnoId]);
+$Alumno = $StmtAlumno->fetch();
+if (!$Alumno) {
+    SgceSalirConError('El alumno no tiene inscripción registrada en el ciclo escolar activo.', 404);
+}
+$OfertaId = (int)$Alumno['OfertaId'];
+$PeriodoId = SgcePeriodoActualId($Pdo, $_GET['PeriodoId'] ?? 0, $OfertaId);
+$PeriodoInfo = SgcePeriodoInfo($Pdo, $PeriodoId, $OfertaId);
 if (!$PeriodoInfo) {
     $CicloActivoSinPeriodo = SgceCicloActivo($Pdo);
     http_response_code(400);
@@ -53,10 +73,7 @@ if (!$PeriodoInfo) {
 }
 $FechaInicioCiclo = $PeriodoInfo['FechaInicio'];
 $FechaFinCiclo = $PeriodoInfo['FechaFin'];
-$PeriodosDisponibles = SgcePeriodosDisponibles($Pdo);
-if ($AlumnoId <= 0) {
-    SgceSalirConError('Alumno inválido.', 400);
-}
+$PeriodosDisponibles = SgcePeriodosDisponibles($Pdo, $OfertaId);
 
 function H($Texto) {
     return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8');
@@ -75,14 +92,6 @@ function MenuExportarExpediente(string $Ruta, array $Parametros, string $Etiquet
 
 $CicloConsultaId = (int)$PeriodoInfo['CicloId'];
 
-$StmtAlumno = $Pdo->prepare("\n    SELECT Al.Id, Al.NombreCompleto, AI.CicloId, AI.GrupoId, AI.Estado AS EstadoInscripcion,\n           G.Grado, G.Grupo, G.Turno, G.OfertaId, G.ProgramaId, C.Nombre AS CicloNombre\n    FROM AlumnoInscripciones AI\n    INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1\n    INNER JOIN Grupos G ON G.Id = AI.GrupoId AND G.CicloId = AI.CicloId\n    INNER JOIN CiclosEscolares C ON C.Id = AI.CicloId\n    WHERE AI.AlumnoId = ?\n      AND AI.CicloId = ?\n    LIMIT 1\n");
-$StmtAlumno->execute([$AlumnoId, $CicloConsultaId]);
-$Alumno = $StmtAlumno->fetch();
-
-if (!$Alumno) {
-    SgceSalirConError('El alumno no tiene inscripción registrada en el ciclo escolar seleccionado.', 404);
-}
-
 $TablaAsistenciaHistorial = SgceAsistenciaOrigenLectura($Pdo, $CicloConsultaId, AlumnoId: $AlumnoId, Desde: $FechaInicioCiclo, Hasta: $FechaFinCiclo);
 $StmtResumenAsis = $Pdo->prepare("\n    SELECT Asis.Estado, COUNT(*) AS Total\n    FROM {$TablaAsistenciaHistorial} Asis\n    INNER JOIN Asignaciones Asg ON Asg.Id = Asis.AsignacionId AND Asg.CicloId = Asis.CicloId\n    INNER JOIN Usuarios U ON U.Id = Asg.MaestroId\n    WHERE Asis.AlumnoId = ?\n      AND Asis.CicloId = ?\n      AND Asg.GrupoId = ?\n      AND Asis.FechaDia BETWEEN ? AND ?\n    GROUP BY Asis.Estado\n");
 $StmtResumenAsis->execute([$AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId'], $FechaInicioCiclo, $FechaFinCiclo]);
@@ -93,24 +102,12 @@ foreach ($StmtResumenAsis->fetchAll() as $Fila) {
     }
 }
 
-$StmtPromedio = $Pdo->prepare("
-    SELECT C.Calificacion
-    FROM Calificaciones C
-    INNER JOIN PeriodosEvaluacion P ON P.Id = C.PeriodoId AND P.OfertaId = ?
-    INNER JOIN Asignaciones Asg ON Asg.Id = C.AsignacionId AND Asg.CicloId = P.CicloId
-    WHERE C.AlumnoId = ?
-      AND P.CicloId = ?
-      AND Asg.GrupoId = ?
-");
-$StmtPromedio->execute([(int)($Alumno['OfertaId'] ?? 0), $AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId']]);
-$PromedioValor = SgcePromedioAcademico($StmtPromedio->fetchAll(PDO::FETCH_COLUMN), 1);
-$Promedio = $PromedioValor !== null ? number_format($PromedioValor, 1) : '0.0';
-
-$StmtCalificaciones = $Pdo->prepare("\n    SELECT Asg.MateriaNombre, U.NombreCompleto AS Maestro, P.Nombre AS PeriodoNombre, C.Calificacion, C.FechaActualizacion\n    FROM Calificaciones C\n    JOIN PeriodosEvaluacion P ON P.Id = C.PeriodoId AND P.OfertaId = ?\n    JOIN Asignaciones Asg ON C.AsignacionId = Asg.Id AND Asg.CicloId = P.CicloId\n    JOIN Usuarios U ON Asg.MaestroId = U.Id\n    WHERE C.AlumnoId = ? AND P.CicloId = ? AND Asg.GrupoId = ?\n    ORDER BY P.Orden ASC, Asg.MateriaNombre ASC\n");
-$StmtCalificaciones->execute([(int)($Alumno['OfertaId'] ?? 0), $AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId']]);
+$StmtCalificaciones = $Pdo->prepare("\n    SELECT Asg.MateriaNombre, U.NombreCompleto AS Maestro, P.Nombre AS PeriodoNombre, C.Calificacion, C.FechaActualizacion\n    FROM Calificaciones C\n    JOIN PeriodosEvaluacion P ON P.Id = C.PeriodoId AND P.OfertaId = ?\n    JOIN Asignaciones Asg ON C.AsignacionId = Asg.Id AND Asg.CicloId = P.CicloId\n    JOIN Usuarios U ON Asg.MaestroId = U.Id\n    WHERE C.AlumnoId = ? AND P.Id = ? AND P.CicloId = ? AND Asg.GrupoId = ?\n    ORDER BY P.Orden ASC, Asg.MateriaNombre ASC\n");
+$StmtCalificaciones->execute([$OfertaId, $AlumnoId, $PeriodoId, $CicloConsultaId, (int)$Alumno['GrupoId']]);
 $Calificaciones = $StmtCalificaciones->fetchAll();
+$Promedio = SgceFormatoPromedioAcademico(SgcePromedioDesdeFilas($Calificaciones, 'Calificacion', 1), 1, '—');
 
-$AsistenciasPorPagina = 10;
+$AsistenciasPorPagina = SGCE_FILAS_POR_PAGINA_ADMIN;
 $ParametrosAsistencias = [$AlumnoId, $CicloConsultaId, (int)$Alumno['GrupoId'], $FechaInicioCiclo, $FechaFinCiclo];
 $TotalAsistencias = array_sum($Conteos);
 $PaginasAsistencias = max(1, (int)ceil($TotalAsistencias / $AsistenciasPorPagina));
@@ -129,7 +126,7 @@ if ($CursorAsis !== null && !$Asistencias) {
 
 $ResumenConductaAlumno = SgceConductaResumenAlumno($Pdo, $AlumnoId, $CicloConsultaId);
 $TotalConducta = (int)($ResumenConductaAlumno['Total'] ?? 0);
-$ConductaPorPagina = 10;
+$ConductaPorPagina = SGCE_FILAS_POR_PAGINA_ADMIN;
 $PaginasConducta = max(1, (int)ceil($TotalConducta / $ConductaPorPagina));
 $PaginaConducta = min($PaginasConducta, max(1, (int)($_GET['PagConducta'] ?? 1)));
 $CursorCond = SgceCursorHistorialLeer($_GET['CursorConducta'] ?? null, $ContextoHistorial, $PaginaConducta);
@@ -181,8 +178,8 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         <form method="get" class="ExpedienteAlumnoFilterForm">
             <input type="hidden" name="AlumnoId" value="<?= (int)$AlumnoId ?>">
             <div class="ExpedienteAlumnoFilterField">
-                <label>Ciclo y parcial</label>
-                <select name="PeriodoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar ciclo o parcial...">
+                <label for="ExpedientePeriodo">Ciclo y parcial</label>
+                <select id="ExpedientePeriodo" name="PeriodoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar ciclo o parcial...">
                     <?php foreach($PeriodosDisponibles as $P): ?>
                         <option value="<?= (int)$P['Id'] ?>" <?= (int)$P['Id']===(int)$PeriodoId?'selected':'' ?>><?= H($P['CicloNombre'].' - '.$P['Nombre']) ?></option>
                     <?php endforeach; ?>
@@ -195,10 +192,11 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         </form>
     </section>
 
+    <p class="ExpedienteFootnote">Promedio y calificaciones de <?= H($PeriodoInfo['Nombre']) ?>. Asistencia y conducta acumuladas del ciclo <?= H($PeriodoInfo['CicloNombre']) ?>.</p>
     <section class="ExpedienteMetricGrid" aria-label="Resumen del alumno">
         <article class="ExpedienteMetricCard MetricPromedio">
             <span class="MetricIcon"><span class="SgceColorIcon" aria-hidden="true">📈</span></span>
-            <small>Promedio</small>
+            <small>Promedio del parcial</small>
             <strong><?= H($Promedio) ?></strong>
         </article>
         <article class="ExpedienteMetricCard MetricAsistencias">
@@ -267,7 +265,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
                                 <td colspan="4">
                                     <div class="ExpedienteEmptyState">
                                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                                        <span>Sin calificaciones capturadas en el ciclo seleccionado.</span>
+                                        <span>Sin calificaciones en el parcial seleccionado.</span>
                                     </div>
                                 </td>
                             </tr>
@@ -281,7 +279,7 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
             <div class="ExpedientePanelHeader">
                 <div>
                     <span class="PanelKicker"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Seguimiento</span>
-                    <h3>Últimas asistencias</h3>
+                    <h3>Asistencias del ciclo</h3>
                 </div>
                 <div class="ExpedientePanelActions"><span class="PanelCount"><?= $TotalAsistencias ?> registros</span><?php if (SgcePuedeAdministrarReportes($UserSession) && SgceFechaYmdValida($FechaInicioCiclo) && SgceFechaYmdValida($FechaFinCiclo) && SgceValidarRangoFechaYmd($FechaInicioCiclo, $FechaFinCiclo, 370)): ?><?= MenuExportarExpediente('ExportarAsistenciaIndividual.php', ['AlumnoId'=>$AlumnoId, 'CicloId'=>$CicloConsultaId, 'FechaInicio'=>$FechaInicioCiclo, 'FechaFin'=>$FechaFinCiclo], 'Exportar asistencias') ?><?php endif; ?></div>
             </div>
@@ -319,14 +317,14 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
             </div>
             <?= SgceRenderPager('PagAsistencias', $PaginaAsistencias, $TotalAsistencias, $AsistenciasPorPagina, ['AlumnoId'=>$AlumnoId, 'PeriodoId'=>$PeriodoId, 'PagConducta'=>$PaginaConducta, 'CursorAsistencias'=>null,
                 'CursorConducta'=>$CursorCond !== null ? $_GET['CursorConducta'] : null], true, $EnlacesAsistencias) ?>
-            <p class="ExpedienteFootnote">Las asistencias y el resumen corresponden al ciclo escolar seleccionado; el parcial se usa para la boleta PDF.</p>
+            <p class="ExpedienteFootnote">Las asistencias corresponden al ciclo escolar completo.</p>
         </article>
 
         <article id="conducta" class="Card ExpedienteAlumnoPanel ExpedienteConductaPanel">
             <div class="ExpedientePanelHeader">
                 <div>
                     <span class="PanelKicker"><i class="fa-solid fa-compass" aria-hidden="true"></i> Conducta</span>
-                    <h3>Conducta y disciplina</h3>
+                    <h3>Conducta y disciplina del ciclo</h3>
                 </div>
                 <div class="ExpedientePanelActions"><span class="PanelCount"><?= $TotalConducta ?> reportes</span><?= MenuExportarExpediente('ExportarConductaAlumno.php', ['AlumnoId'=>$AlumnoId, 'CicloId'=>$CicloConsultaId], 'Exportar conducta') ?></div>
             </div>

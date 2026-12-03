@@ -32,14 +32,21 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
         <section class="SgceLoginAccess" aria-labelledby="SgceLoginTitle">
             <div class="SgceLoginAccessHeading">
                 <span class="SgceLoginWelcomeIcon" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></span>
-                <p class="SgceLoginAccessKicker">BIENVENIDO A SGCE</p>
-                <h2 id="SgceLoginTitle">Iniciar sesión</h2>
-                <p>Ingresa con tu cuenta de la escuela.</p>
+                <p class="SgceLoginAccessKicker"><?= $RecuperarServicio ? 'MANTENIMIENTO' : 'BIENVENIDO A SGCE' ?></p>
+                <h2 id="SgceLoginTitle"><?= $ConfirmarRecuperacion ? 'Reabrir SGCE' : ($RecuperarServicio ? 'Acceso administrativo' : 'Iniciar sesión') ?></h2>
+                <p><?= $ConfirmarRecuperacion ? 'Confirma que concluyó la revisión de datos y que el servicio puede volver a recibir usuarios.' : ($RecuperarServicio ? 'Valida tu cuenta de administrador para reabrir el servicio.' : 'Ingresa con tu cuenta de la escuela.') ?></p>
             </div>
             <?php if ($Error !== ''): ?>
                 <div class="SgceLoginError" id="SgceLoginError" role="alert" tabindex="-1"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span><?= HGlobal($Error) ?></span></div>
             <?php endif; ?>
-            <form class="SgceLoginForm" method="POST">
+            <?php if ($ConfirmarRecuperacion): ?>
+                <form class="SgceLoginForm" method="post" action="index.php?RecuperarServicio=1">
+                    <?= CampoCsrf() ?>
+                    <button type="submit" name="ReabrirServicio" value="1" class="SgceLoginSubmit"><i class="fa-solid fa-unlock" aria-hidden="true"></i><span>Confirmar y reabrir SGCE</span></button>
+                </form>
+                <div class="SgceLoginRecovery"><a href="index.php">Volver al estado del servicio</a></div>
+            <?php else: ?>
+            <form class="SgceLoginForm" method="post" action="<?= $RecuperarServicio ? 'index.php?RecuperarServicio=1' : 'index.php' ?>">
                 <?= CampoCsrf() ?>
                 <div class="SgceLoginField">
                     <label for="SgceLoginUsername">Usuario</label>
@@ -56,9 +63,11 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <button type="button" class="SgceLoginPasswordToggle" id="TogglePasswordLogin" hidden aria-controls="PasswordLogin" aria-pressed="false" aria-label="Mostrar contraseña" title="Mostrar contraseña"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="SgceLoginRecovery"><a href="RecuperarPassword.php">¿Olvidaste tu contraseña?</a></div>
-                <button type="submit" class="SgceLoginSubmit"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i><span>Iniciar sesión</span></button>
+                <div class="SgceLoginRecovery"><a href="<?= $RecuperarServicio ? 'index.php' : 'RecuperarPassword.php' ?>"><?= $RecuperarServicio ? 'Volver al estado del servicio' : '¿Olvidaste tu contraseña?' ?></a></div>
+                <button type="submit" class="SgceLoginSubmit"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i><span><?= $RecuperarServicio ? 'Validar cuenta' : 'Iniciar sesión' ?></span></button>
             </form>
+            <?php endif; ?>
+            <?php if (!$RecuperarServicio): ?>
             <section class="SgceLoginFamily" aria-labelledby="SgceLoginFamilyTitle">
                 <div class="SgceLoginDivider" aria-hidden="true"></div>
                 <div class="SgceLoginFamilyHeading"><span class="SgceLoginFamilyIcon" aria-hidden="true"><i class="fa-solid fa-people-roof"></i></span><div><h3 id="SgceLoginFamilyTitle">Consulta para familias</h3><p>Revisa la información académica de tu alumno.</p></div></div>
@@ -67,6 +76,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                     <a class="SgceLoginFamilyButton SgceLoginFamilyButton--grades" href="ConsultaCalificaciones.php"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Calificaciones</span><i class="fa-solid fa-arrow-right SgceLoginFamilyArrow" aria-hidden="true"></i></a>
                 </div>
             </section>
+            <?php endif; ?>
             <p class="SgceLoginFoot"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Plataforma de gestión escolar</p>
         </section>
     </div>

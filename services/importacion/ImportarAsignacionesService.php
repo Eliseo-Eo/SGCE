@@ -16,11 +16,10 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
     if ($ErrorArchivo !== '') { RedirectAdminImportar('asignaciones', $ErrorArchivo, true); }
 
     try {
-        $Filas = LeerFilasImportacionSubida($_FILES['CsvAsignaciones'], ['Asignaciones', 'Carga Academica', 'Cargas Academicas']);
-        $ErrorFormato = SgceValidarImportacionAsignacionesPrevia($Filas);
-        if ($ErrorFormato !== '') { RedirectAdminImportar('asignaciones', $ErrorFormato, true); }
+        $Filas = SgcePrepararFilasImportacionSubida($_FILES['CsvAsignaciones'], ['Asignaciones', 'Carga Academica', 'Cargas Academicas'],
+            'SgceValidarImportacionAsignacionesPrevia', 'Leyendo filas de asignaciones');
         $Datos = SgceImportacionAsignacionesExtraerDatos($Filas);
-        if (count($Datos) > 5000) { RedirectAdminImportar('asignaciones', 'El archivo supera el máximo de 5000 asignaciones por operación.', true); }
+        unset($Filas);
         $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso');
 
         $NombreArchivo = basename((string)($_FILES['CsvAsignaciones']['name'] ?? 'archivo'));

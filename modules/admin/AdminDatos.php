@@ -1,13 +1,13 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-$PageSizeMaestros = 9;
-$PageSizeGrupos = 7;
-$PageSizeExpedientes = 7;
-$PageSizeAlumnos = SgcePageSizeSeguro($_GET['PageSizeAlumnos'] ?? 7, 7, 7, 100);
-$PageSizeMaterias = SgcePageSizeSeguro($_GET['PageSizeMaterias'] ?? 7, 7, 7, 100);
-$PageSizeAsignaciones = SgcePageSizeSeguro($_GET['PageSizeAsignaciones'] ?? 11, 11, 11, 100);
-$PageSizeBitacora = SgcePageSizeSeguro($_GET['PageSizeBitacora'] ?? 10, 10, 10, 100);
+$PageSizeMaestros = SGCE_FILAS_POR_PAGINA_ADMIN;
+$PageSizeGrupos = SGCE_FILAS_POR_PAGINA_ADMIN;
+$PageSizeExpedientes = SGCE_FILAS_POR_PAGINA_ADMIN;
+$PageSizeAlumnos = SgcePageSizeSeguro($_GET['PageSizeAlumnos'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 7, 100);
+$PageSizeMaterias = SgcePageSizeSeguro($_GET['PageSizeMaterias'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 7, 100);
+$PageSizeAsignaciones = SgcePageSizeSeguro($_GET['PageSizeAsignaciones'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 11, 100);
+$PageSizeBitacora = SgcePageSizeSeguro($_GET['PageSizeBitacora'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 10, 100);
 $BuscarMaestros = SgceParametroBusqueda($_GET, 'BuscarMaestros');
 $BuscarExpedientes = SgceParametroBusqueda($_GET, 'BuscarExpedientes');
 $FiltroGrupos = SgceGrupoFiltrosListado($_GET);

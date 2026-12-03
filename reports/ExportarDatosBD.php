@@ -62,6 +62,7 @@ $AtributoBuffer = class_exists(\Pdo\Mysql::class)
     ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
 try {
     $LecturaPropia = SgceIniciarLecturaRespaldo($Pdo);
+    $PresupuestoLote = SgcePresupuestoLoteRespaldo($Pdo);
     EscribirSqlExport("-- ============================================================\n");
     EscribirSqlExport("-- RESPALDO SGCE SOLO DATOS\n");
     EscribirSqlExport("-- GENERADO: " . date('Y-m-d H:i:s') . "\n");
@@ -121,7 +122,7 @@ try {
                 }
                 $Tupla = '(' . implode(',', $Valores) . ')';
                 $Largo = strlen($Tupla);
-                if ($Lote && (count($Lote) >= 200 || $Bytes + 1 + $Largo > 1024 * 1024)) {
+                if ($Lote && (count($Lote) >= 200 || $Bytes + 1 + $Largo > $PresupuestoLote)) {
                     EscribirSqlExport($Prefijo . implode(',', $Lote) . $Sufijo);
                     $Lote = [];
                     $Bytes = $BaseBytes;

@@ -6,6 +6,27 @@ namespace Sgce\Foundation;
 final class Restauracion
 {
     private static $candado;
+    private static bool $recuperacion = false;
+
+    public static function recuperacionActiva(): bool
+    {
+        return self::$recuperacion;
+    }
+
+    public static function identidadVentana(): ?string
+    {
+        $marca = self::marca();
+        if (!self::activo() || is_link($marca)) {
+            return null;
+        }
+        $identidad = @file_get_contents($marca, false, null, 0, 32);
+        if (is_string($identidad) && preg_match('/^[a-f0-9]{32}$/D', $identidad)) {
+            return $identidad;
+        }
+        // Compatibilidad con ventanas abiertas por la revisión anterior.
+        $datos = $identidad === '' ? @stat($marca) : false;
+        return $datos ? hash('sha256', $datos['dev'] . ':' . $datos['ino'] . ':' . $datos['ctime']) : null;
+    }
 
     public static function activo(): bool
     {
@@ -38,8 +59,14 @@ final class Restauracion
         }
         // La referencia vive hasta el fin de la solicitud, incluidos los callbacks de cierre.
         self::$candado = $archivo;
-        $esPantallaRestauracion = PHP_SAPI !== 'cli' && basename($entrada) === 'RestaurarBD.php';
-        if (self::activo() && !$esPantallaRestauracion) {
+        if (!self::activo()) {
+            return;
+        }
+        $ruta = realpath($entrada);
+        $raiz = Path::root();
+        self::$recuperacion = !$esCron && $ruta === $raiz . '/index.php'
+            && ($_GET['RecuperarServicio'] ?? null) === '1';
+        if (!self::$recuperacion && !in_array($ruta, [$raiz . '/RestaurarBD.php', $raiz . '/MigracionAdmin.php'], true)) {
             self::responderOcupado();
         }
     }
@@ -54,27 +81,46 @@ final class Restauracion
         return @flock(self::$candado, LOCK_EX | LOCK_NB) && self::activo();
     }
 
-    public static function cambiarVentana(bool $activar): void
+    public static function cambiarVentana(bool $activar, ?string $identidad = null): bool
     {
         $marca = self::marca();
         if (is_link($marca)) {
             throw new \RuntimeException('La marca de mantenimiento no es un archivo válido.');
         }
         if ($activar) {
-            if (!self::activo()) {
-                $archivo = @fopen($marca, 'x');
-                if ($archivo === false && !self::activo()) {
-                    throw new \RuntimeException('No se pudo abrir la ventana de mantenimiento.');
-                }
-                if (is_resource($archivo)) {
-                    fclose($archivo);
-                }
+            if (self::activo()) {
+                return false;
             }
-            return;
+            $nuevaIdentidad = bin2hex(random_bytes(16));
+            $temporal = @tempnam(dirname($marca), '.sgce-ventana-');
+            if ($temporal === false) {
+                throw new \RuntimeException('No se pudo preparar la ventana de mantenimiento.');
+            }
+            try {
+                if (@file_put_contents($temporal, $nuevaIdentidad) !== strlen($nuevaIdentidad)) {
+                    throw new \RuntimeException('No se pudo registrar la ventana de mantenimiento.');
+                }
+                if (@link($temporal, $marca)) {
+                    return true;
+                }
+                if (self::activo()) {
+                    return false;
+                }
+                throw new \RuntimeException('No se pudo abrir la ventana de mantenimiento.');
+            } finally {
+                @unlink($temporal);
+            }
         }
-        if (self::activo() && (!self::reservar() || !@unlink($marca))) {
-            throw new \RuntimeException('Espera a que terminen las solicitudes antes de reabrir SGCE.');
+        if (!self::reservar()) {
+            throw new \RuntimeException('Espera a que terminen las solicitudes y vuelve a intentar.');
         }
+        if ($identidad !== null && $identidad !== self::identidadVentana()) {
+            throw new \RuntimeException('La ventana de mantenimiento cambió. Vuelve a autenticarte.');
+        }
+        if (!@unlink($marca)) {
+            throw new \RuntimeException('No se pudo retirar la marca de mantenimiento. Verifica los permisos de almacenamiento.');
+        }
+        return true;
     }
 
     private static function responderOcupado(): void
@@ -84,6 +130,8 @@ final class Restauracion
             fwrite(STDERR, $mensaje . PHP_EOL);
             exit(75);
         }
-        EstadoInstalacion::responder(EstadoInstalacion::MANTENIMIENTO);
+        EstadoInstalacion::responder(EstadoInstalacion::MANTENIMIENTO, 503, [
+            'accesoAdministrativo' => self::activo() && !EstadoInstalacion::mantenimientoActivo(),
+        ]);
     }
 }

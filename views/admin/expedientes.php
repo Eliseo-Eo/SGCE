@@ -18,7 +18,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                     <form method="GET" action="Admin.php" class="ExpedientesFilterForm">
                         <input type="hidden" name="Tab" value="expedientes">
-                        <div class="ExpedientesFilterGrid <?= $ExpedienteGrupoId > 0 ? 'HasCleanButton' : '' ?>">
+                        <div class="ExpedientesFilterGrid HasCleanButton">
                             <div class="ExpedientesGroupField">
                                 <label for="ExpedientesGrupo"><?= htmlspecialchars($EtiquetaEtapaAdmin, ENT_QUOTES, 'UTF-8') ?> / Grupo / Turno</label>
                                 <select id="ExpedientesGrupo" name="ExpGrupoId" class="form-select" data-sgce-select="neutral" data-sgce-search-placeholder="Buscar grupo..." required>
@@ -38,47 +38,43 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </button>
                             </div>
 
-                            <?php if($ExpedienteGrupoId > 0): ?>
                             <div class="ExpedientesActionField">
                                 <label>Restablecer</label>
-                                <a href="Admin.php?Tab=expedientes" class="ActionBtn BtnExpedienteClean SgceClearFiltersBtn" data-sgce-full-navigation>
-                                    <i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span>
-                                </a>
+                                <?php if ($ExpedienteGrupoId > 0): ?>
+                                    <a href="Admin.php?Tab=expedientes" class="ActionBtn BtnExpedienteClean SgceClearFiltersBtn" data-sgce-full-navigation>
+                                        <i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span>
+                                    </a>
+                                <?php else: ?>
+                                    <button type="button" class="ActionBtn BtnExpedienteClean SgceClearFiltersBtn" disabled>
+                                        <i class="fa-solid fa-eraser" aria-hidden="true"></i><span>Limpiar</span>
+                                    </button>
+                                <?php endif; ?>
                             </div>
-                            <?php endif; ?>
                         </div>
                     </form>
 
-                    <?php if($ExpedienteGrupoId <= 0): ?>
+                    <div class="ExpedientesTools">
+                        <div class="ExpedientesSelectedGroup">
+                            <i class="fa-solid fa-users" aria-hidden="true"></i>
+                            <span>Grupo seleccionado:</span>
+                            <strong><?= $GrupoExpedienteSeleccionado ? HGlobal(SgceGrupoNombreVisual($GrupoExpedienteSeleccionado, $TipoPeriodizacionAdmin)) : 'Ninguno' ?></strong>
+                        </div>
+                        <form method="get" action="Admin.php" class="input-group search-container ExpedientesSearch" data-sgce-server-filter="1">
+                            <input type="hidden" name="Tab" value="expedientes">
+                            <input type="hidden" name="ExpGrupoId" value="<?= (int)$ExpedienteGrupoId ?>">
+                            <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                            <input type="text" id="SearchExpedientes" name="BuscarExpedientes" class="form-control"
+                                aria-label="Buscar expediente por alumno o matrícula" placeholder="Buscar expediente..."
+                                value="<?= HGlobal($BuscarExpedientes) ?>" data-sgce-min-length="1" <?= $ExpedienteGrupoId <= 0 ? 'disabled' : '' ?>>
+                        </form>
+                    </div>
+
+                    <?php if ($ExpedienteGrupoId <= 0): ?>
                         <div class="ExpedientesEmptyState">
                             <span><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
-                            <div>
-                                <strong>Selecciona un grupo para cargar expedientes.</strong>
-                                <p>Así el sistema evita consultar todos los alumnos y mantiene la pantalla rápida y ordenada.</p>
-                            </div>
+                            <strong>Selecciona un grupo para cargar expedientes.</strong>
                         </div>
                     <?php else: ?>
-                        <div class="ExpedientesTools">
-                            <div class="ExpedientesSelectedGroup">
-                                <i class="fa-solid fa-users" aria-hidden="true"></i>
-                                <span>Grupo seleccionado:</span>
-                                <strong>
-                                    <?= $GrupoExpedienteSeleccionado
-                                        ? htmlspecialchars(SgceGrupoNombreVisual($GrupoExpedienteSeleccionado, $TipoPeriodizacionAdmin), ENT_QUOTES, 'UTF-8')
-                                        : 'NO DISPONIBLE' ?>
-                                </strong>
-                            </div>
-
-                            <form method="get" action="Admin.php" class="input-group search-container ExpedientesSearch" data-sgce-server-filter="1">
-                                <input type="hidden" name="Tab" value="expedientes">
-                                <input type="hidden" name="ExpGrupoId" value="<?= (int)$ExpedienteGrupoId ?>">
-                                <span class="input-group-text"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-                                <input type="text" id="SearchExpedientes" name="BuscarExpedientes" class="form-control"
-                                    aria-label="Buscar expediente por alumno o matrícula" placeholder="Buscar expediente..."
-                                    value="<?= HGlobal($BuscarExpedientes) ?>" data-sgce-min-length="1">
-                            </form>
-                        </div>
-
                         <div class="table-responsive ExpedientesTableWrap" tabindex="0" role="region" aria-label="Tabla de expedientes">
                             <table class="table table-hover align-middle" id="TableExpedientes" data-sgce-server-paged="1">
                                 <thead>
@@ -93,8 +89,8 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             </table>
                         </div>
 
-                        <div id="PagerExpedientes" class="ExpedientesPager" data-sgce-partial-pager><?php require __DIR__ . '/partials/expedientes_pager.php'; ?></div>
                     <?php endif; ?>
+                    <div id="PagerExpedientes" class="ExpedientesPager" data-sgce-partial-pager><?php require __DIR__ . '/partials/expedientes_pager.php'; ?></div>
                 </div>
             </div>
         </div>

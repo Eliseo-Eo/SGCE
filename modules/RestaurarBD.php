@@ -1,4 +1,6 @@
 <?php
+
+use Sgce\Foundation\CapacidadesServidor;
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
@@ -15,19 +17,9 @@ unset($_SESSION['MensajeRestaurarBD'], $_SESSION['TipoRestaurarBD']);
 
 function HRest($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8'); }
 
-function InfoServidorSubidasRestaurar() {
-    $UploadTmp = trim((string)ini_get('upload_tmp_dir'));
-    $SysTmp = function_exists('sys_get_temp_dir') ? trim((string)sys_get_temp_dir()) : '';
-    $TmpDetectado = $UploadTmp !== '' ? $UploadTmp : $SysTmp;
-    $Existe = $TmpDetectado !== '' && is_dir($TmpDetectado) ? 'sí' : 'no';
-    $Escribible = $TmpDetectado !== '' && is_writable($TmpDetectado) ? 'sí' : 'no';
-
-    return 'Temporal detectado: ' . ($TmpDetectado !== '' ? $TmpDetectado : 'sin definir') .
-        ' | Existe: ' . $Existe .
-        ' | Escribible: ' . $Escribible .
-        ' | upload_tmp_dir: ' . ($UploadTmp !== '' ? $UploadTmp : 'usa temporal del sistema') .
-        ' | upload_max_filesize: ' . (string)ini_get('upload_max_filesize') .
-        ' | post_max_size: ' . (string)ini_get('post_max_size');
+function InfoServidorSubidasRestaurar(): string {
+    return 'PHP informa upload_max_filesize=' . (string)ini_get('upload_max_filesize') .
+        ' y post_max_size=' . (string)ini_get('post_max_size') . '.';
 }
 
 function MensajeErrorSubidaRest($CodigoError) {
@@ -173,12 +165,10 @@ function SgceRestValidarRelaciones(PDO $Pdo): void {
     }
 }
 
-function SgceRestLeerSqlSinFirma($Handle): string {
-    $PrimeraLinea = fgets($Handle);
-    if (!is_string($PrimeraLinea) || !preg_match('/^-- SGCE_HMAC=[a-f0-9]{64}\R?$/i', $PrimeraLinea)) {
-        throw new Exception('El archivo no tiene encabezado de firma SGCE válido.');
+function SgceRestLeerSqlSinFirma($Handle): void {
+    if (SgceLeerCabeceraFirmaRespaldo($Handle) === null) {
+        throw new RuntimeException('El archivo no tiene encabezado de firma SGCE válido.');
     }
-    return '';
 }
 
 function SentenciaSetPermitidaRest($Sql): bool {
@@ -202,61 +192,61 @@ function SentenciaPermitidaRest($Sql) {
 
 function SgceRestAgregarChunkAParser(string $Chunk, array &$Estado, callable $AlCompletarSentencia): void {
     $Len = strlen($Chunk);
-    for ($I = 0; $I < $Len; $I++) {
-        $Ch = $Chunk[$I];
-        $Next = ($I + 1 < $Len) ? $Chunk[$I + 1] : '';
-
+    for ($I = 0; $I < $Len;) {
         if ($Estado['ComentarioBloque']) {
-            if ($Ch === '*' && $Next === '/') {
-                $Estado['ComentarioBloque'] = false;
-                $I++;
-            }
-            continue;
-        }
-
-        if ($Estado['Comilla'] === null && $Ch === '-' && $Next === '-') {
-            while ($I < $Len && $Chunk[$I] !== "\n") { $I++; }
-            continue;
-        }
-        if ($Estado['Comilla'] === null && $Ch === '#') {
-            while ($I < $Len && $Chunk[$I] !== "\n") { $I++; }
-            continue;
-        }
-        if ($Estado['Comilla'] === null && $Ch === '/' && $Next === '*') {
-            $Estado['ComentarioBloque'] = true;
-            $Estado['Actual'] .= ' ';
-            $I++;
+            $Fin = strpos($Chunk, '*/', $I);
+            if ($Fin === false) { return; }
+            $Estado['ComentarioBloque'] = false;
+            $I = $Fin + 2;
             continue;
         }
 
         if ($Estado['Comilla'] !== null) {
-            $Estado['Actual'] .= $Ch;
-            if (strlen($Estado['Actual']) > $Estado['MaxSentenciaBytes']) {
-                throw new Exception('Una sentencia SQL del respaldo supera el tamaño máximo permitido.');
+            if ($Estado['Escape']) {
+                $Largo = 1;
+                $Estado['Escape'] = false;
+            } else {
+                $Largo = strcspn($Chunk, $Estado['Comilla'] . '\\', $I);
+                if ($I + $Largo < $Len) {
+                    $Fin = $Chunk[$I + $Largo];
+                    $Largo++;
+                    if ($Fin === '\\') { $Estado['Escape'] = true; }
+                    else { $Estado['Comilla'] = null; }
+                }
             }
-            if ($Estado['Escape']) { $Estado['Escape'] = false; continue; }
-            if ($Ch === '\\') { $Estado['Escape'] = true; continue; }
-            if ($Ch === $Estado['Comilla']) { $Estado['Comilla'] = null; }
-            continue;
+        } else {
+            $Largo = strcspn($Chunk, "-#/'\"`;", $I);
+            if ($Largo === 0) {
+                $Ch = $Chunk[$I];
+                $Next = $Chunk[$I + 1] ?? '';
+                if (($Ch === '-' && $Next === '-') || $Ch === '#') {
+                    $Salto = strpos($Chunk, "\n", $I);
+                    if ($Salto === false) { return; }
+                    $I = $Salto + 1;
+                    continue;
+                }
+                if ($Ch === ';') {
+                    $Sentencia = trim($Estado['Actual']);
+                    $Estado['Actual'] = '';
+                    if ($Sentencia !== '') { $AlCompletarSentencia($Sentencia); }
+                    $I++;
+                    continue;
+                }
+                if ($Ch === '/' && $Next === '*') {
+                    $Estado['ComentarioBloque'] = true;
+                    $Estado['Actual'] .= ' ';
+                    $I += 2;
+                    continue;
+                }
+                if ($Ch === "'" || $Ch === '"' || $Ch === '`') { $Estado['Comilla'] = $Ch; }
+                $Largo = 1;
+            }
         }
-
-        if ($Ch === "'" || $Ch === '"' || $Ch === '`') {
-            $Estado['Comilla'] = $Ch;
-            $Estado['Actual'] .= $Ch;
-            continue;
+        if ($Largo > $Estado['MaxSentenciaBytes'] - strlen($Estado['Actual'])) {
+            throw new RuntimeException('Una sentencia SQL del respaldo supera el tamaño máximo permitido.');
         }
-
-        if ($Ch === ';') {
-            $Sentencia = trim($Estado['Actual']);
-            $Estado['Actual'] = '';
-            if ($Sentencia !== '') { $AlCompletarSentencia($Sentencia); }
-            continue;
-        }
-
-        $Estado['Actual'] .= $Ch;
-        if (strlen($Estado['Actual']) > $Estado['MaxSentenciaBytes']) {
-            throw new Exception('Una sentencia SQL del respaldo supera el tamaño máximo permitido.');
-        }
+        $Estado['Actual'] .= substr($Chunk, $I, $Largo);
+        $I += $Largo;
     }
 }
 
@@ -291,8 +281,6 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
 
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { throw new Exception('No se pudo leer el respaldo SQL.'); }
-    SgceRestLeerSqlSinFirma($Handle);
-
     $Contador = 0;
     $Validador = static function (string $Sentencia) use (&$Contador, $MaxSentencias): void {
         $Contador++;
@@ -305,11 +293,15 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
     $TotalBytes = (int)(fstat($Handle)['size'] ?? 0);
     SgcePublicarProgreso('Validando el contenido SQL', 0, $TotalBytes);
     try {
+        SgceRestLeerSqlSinFirma($Handle);
         SgceRestLeerSentencias($Handle, $Validador, static function (int $Leidos) use ($TotalBytes): void {
             SgcePublicarProgreso('Validando el contenido SQL', $Leidos, $TotalBytes);
         });
     } finally {
         fclose($Handle);
+    }
+    if ($Contador === 0) {
+        throw new RuntimeException('El respaldo no contiene sentencias SQL.');
     }
     return $Contador;
 }
@@ -317,8 +309,6 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
 function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias, bool $ConservarCuentas): int {
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { throw new Exception('No se pudo abrir el respaldo SQL para importación.'); }
-    SgceRestLeerSqlSinFirma($Handle);
-
     $Ejecutadas = 0;
     $Procesadas = 0;
     SgcePublicarProgreso('Procesando sentencias SQL', 0, $TotalSentencias);
@@ -334,6 +324,7 @@ function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias,
     };
 
     try {
+        SgceRestLeerSqlSinFirma($Handle);
         SgceRestLeerSentencias($Handle, $Ejecutar);
     } finally {
         fclose($Handle);
@@ -342,17 +333,33 @@ function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias,
 }
 
 
+$SubidaPhp = CapacidadesServidor::subidaPhp();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // PHP descarta todos los campos, incluido el CSRF, si el cuerpo supera post_max_size.
+    // En esta rama solo se comunica el error y no se ejecuta ninguna acción.
+    $PostBytes = $SubidaPhp['post_bytes'];
+    if ($PostBytes !== null && !$_POST && !$_FILES
+        && str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data')
+        && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $PostBytes) {
+        http_response_code(413);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('El cuerpo de la solicitud supera el tamaño POST permitido por PHP. ' . InfoServidorSubidasRestaurar());
+    }
     RequerirCsrfPost();
 
     if (isset($_POST['VentanaRestauracion'])) {
-        $Accion = $_POST['VentanaRestauracion'];
-        if (!in_array($Accion, ['abrir', 'cerrar'], true)) {
+        if ($_POST['VentanaRestauracion'] !== 'abrir') {
             RedirectRestaurar('Acción de mantenimiento no reconocida.', 'danger');
         }
         try {
-            \Sgce\Foundation\Restauracion::cambiarVentana($Accion === 'abrir');
-            RedirectRestaurar($Accion === 'abrir' ? 'Ventana de mantenimiento abierta.' : 'SGCE vuelve a aceptar solicitudes.');
+            if (\Sgce\Foundation\Restauracion::cambiarVentana(true)) {
+                RegistrarBitacora($Pdo, $UserSession, 'ABRIR_MANTENIMIENTO', 'SISTEMA', null, 'SERVICIO SUSPENDIDO PARA OPERACIONES CRÍTICAS');
+            }
+            if (isset($_POST['RegresarMigracion']) && SgcePuedeMigrarCicloEscolar($UserSession)) {
+                header('Location: MigracionAdmin.php', true, 303);
+                exit;
+            }
+            RedirectRestaurar('Ventana de mantenimiento abierta.');
         } catch (RuntimeException $Error) {
             RedirectRestaurar($Error->getMessage(), 'danger');
         }
@@ -387,7 +394,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             RedirectRestaurar(MensajeErrorSubidaRest(UPLOAD_ERR_NO_FILE), 'danger');
         }
 
-        $CodigoErrorSubida = (int)($ArchivoSql['error'] ?? UPLOAD_ERR_NO_FILE);
+        $CodigoErrorSubida = $ArchivoSql['error'] ?? UPLOAD_ERR_NO_FILE;
+        if (!is_int($CodigoErrorSubida) || !is_string($ArchivoSql['tmp_name'] ?? null)) {
+            RedirectRestaurar('Selecciona un solo archivo de respaldo SQL.', 'danger');
+        }
         if ($CodigoErrorSubida !== UPLOAD_ERR_OK) {
             RedirectRestaurar(MensajeErrorSubidaRest($CodigoErrorSubida), 'danger');
         }
@@ -396,14 +406,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             RedirectRestaurar('No se pudo validar el archivo temporal. Selecciona nuevamente el respaldo SQL e intenta otra vez.', 'danger');
         }
 
-        if ((int)$ArchivoSql['size'] <= 0 || (int)$ArchivoSql['size'] > 512 * 1024 * 1024) {
-            RedirectRestaurar('El archivo está vacío o supera el máximo permitido de 512 MB.', 'danger');
+        if ((int)$ArchivoSql['size'] <= 0) {
+            RedirectRestaurar('El archivo de respaldo está vacío.', 'danger');
         }
         $Nombre = (string)($ArchivoSql['name'] ?? '');
         if (strtolower(pathinfo($Nombre, PATHINFO_EXTENSION)) !== 'sql') {
             RedirectRestaurar('El archivo debe tener extensión .sql.', 'danger');
         }
-        if (function_exists('finfo_open')) {
+        if (function_exists('finfo_open') && function_exists('finfo_file')) {
             $Finfo = finfo_open(FILEINFO_MIME_TYPE);
             $Mime = $Finfo ? (string)finfo_file($Finfo, $ArchivoSql['tmp_name']) : '';
             $MimesSql = ['text/plain', 'text/x-sql', 'application/sql', 'application/octet-stream'];
@@ -415,13 +425,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($Modo, ['fusionar','reemplazar_escolar','reemplazar_todo'], true)) {
             $Modo = 'fusionar';
         }
+        BloquearEnvioDuranteRestauracion($Pdo);
         try {
             $TotalSentencias = SgceRestValidarArchivoSqlSeguro((string)$ArchivoSql['tmp_name']);
         } catch (Exception $E) {
             RedirectRestaurar($E->getMessage(), 'danger');
         }
 
-        BloquearEnvioDuranteRestauracion($Pdo);
         try {
             $Pdo->beginTransaction();
             $VersionInstalada = SgceRestBloquearVersion($Pdo);
@@ -450,7 +460,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $DetalleCuentas = $ConservarCuentas ? ' Las cuentas actuales se conservaron.' : '';
             RedirectRestaurar('Importación terminada correctamente. Sentencias ejecutadas: ' . $Ejecutadas . '.' . $DetalleCuentas, 'success');
         } catch (Throwable $E) {
-            if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+            try {
+                if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
+            } catch (Throwable $ErrorRollback) {
+                SgceRegistrarErrorTecnico('RESTAURAR_BD_ROLLBACK', $ErrorRollback);
+            }
             try { $Pdo->exec('SET FOREIGN_KEY_CHECKS=1'); } catch (Throwable $Ex) {}
             $CodigoError = SgceRegistrarErrorTecnico('RESTAURAR_BD_IMPORTAR', $E);
             RedirectRestaurar('No se pudo importar el respaldo. Código de seguimiento: ' . $CodigoError, 'danger');
@@ -470,18 +484,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="SgceHeroActions"><a href="Admin.php?Tab=inicio" class="SgceBtnVolverInicio" title="Volver al inicio" aria-label="Volver al inicio"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Volver al inicio</span></a></div>
     </section>
 
-    <?php $VentanaRestauracionActiva = \Sgce\Foundation\Restauracion::activo(); ?>
-    <div class="alert alert-<?= $VentanaRestauracionActiva ? 'warning' : 'info' ?> d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <p class="mb-0" role="status"><?= $VentanaRestauracionActiva
-            ? 'Mantenimiento activo. Reabre el sistema al terminar de comprobar la restauración.'
-            : 'La restauración requiere una ventana de mantenimiento para detener nuevas escrituras.' ?></p>
-        <form method="post" class="m-0">
-            <?= CampoCsrf() ?>
-            <button type="submit" name="VentanaRestauracion" value="<?= $VentanaRestauracionActiva ? 'cerrar' : 'abrir' ?>" class="btn btn-outline-primary">
-                <?= $VentanaRestauracionActiva ? 'Reabrir el sistema' : 'Abrir mantenimiento' ?>
-            </button>
-        </form>
-    </div>
+    <?php
+    $PanelMigracion = false;
+    require dirname(__DIR__) . '/views/admin/partials/mantenimiento.php';
+    ?>
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HRest($TipoMensaje) ?> border-0 shadow-sm rounded-4 fw-semibold"><?= HRest($Mensaje) ?></div>
@@ -506,8 +512,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form method="POST" enctype="multipart/form-data" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="IMPORTAR RESPALDO" data-sgce-confirm-message="¿REALMENTE DESEAS IMPORTAR ESTE RESPALDO?" data-sgce-confirm-detail="Esta acción puede fusionar, reemplazar datos escolares o reemplazar todo según el modo seleccionado. Revisa el archivo SQL y el modo antes de continuar." data-sgce-confirm-button="SÍ, IMPORTAR RESPALDO" data-sgce-confirm-loading="IMPORTANDO RESPALDO..." data-sgce-confirm-icon="fa-database">
                     <?= CampoCsrf() ?>
                     <div class="mb-3">
-                        <label class="fw-bold mb-2">Archivo SQL</label>
-                        <input type="file" name="ArchivoSql" accept=".sql" class="form-control FormControl" required>
+                        <label class="fw-bold mb-2" for="ArchivoSql">Archivo SQL</label>
+                        <input type="file" name="ArchivoSql" id="ArchivoSql" accept=".sql" class="form-control FormControl" aria-describedby="CapacidadRespaldoSql" required>
+                        <p id="CapacidadRespaldoSql" class="form-text mb-0">
+                            <?php if (!$SubidaPhp['habilitada']): ?>
+                                Las subidas están deshabilitadas en PHP.
+                            <?php elseif ($SubidaPhp['limite_bytes'] !== null): ?>
+                                Tope informado por PHP: <?= HRest(CapacidadesServidor::formatoBytes($SubidaPhp['limite_bytes'])) ?>.
+                                El formulario necesita espacio adicional en el POST. El servidor web o el proxy pueden reducir el tamaño admitido.
+                            <?php else: ?>
+                                El servidor web, el proxy y el almacenamiento temporal pueden limitar el tamaño admitido.
+                            <?php endif; ?>
+                        </p>
                     </div>
                     <div class="mb-3">
                         <label class="fw-bold mb-2">Modo de importación</label>

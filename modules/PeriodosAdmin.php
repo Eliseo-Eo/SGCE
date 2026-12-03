@@ -147,7 +147,7 @@ $OfertasPeriodos->execute([(int)($PeriodoEdit['OfertaId'] ?? 0)]);
 $OfertasPeriodos = $OfertasPeriodos->fetchAll();
 
 $PaginaCiclos = SgcePaginaActual('PagCiclos', 1);
-$PorPaginaCiclos = 4;
+$PorPaginaCiclos = SGCE_FILAS_POR_PAGINA_ADMIN;
 $TotalCiclos = (int)$Pdo->query("SELECT COUNT(*) FROM CiclosEscolares")->fetchColumn();
 $PaginaCiclos = SgcePaginaAcotada($PaginaCiclos, $TotalCiclos, $PorPaginaCiclos);
 [$OffsetCiclos, $LimitCiclos] = SgceLimitOffset($PaginaCiclos, $PorPaginaCiclos);
@@ -156,7 +156,7 @@ $StmtCiclos->execute();
 $Ciclos = $StmtCiclos->fetchAll();
 
 $PaginaPeriodos = SgcePaginaActual('PagPeriodos', 1);
-$PorPaginaPeriodos = 3;
+$PorPaginaPeriodos = SGCE_FILAS_POR_PAGINA_ADMIN;
 $TotalPeriodos = (int)$Pdo->query("SELECT COUNT(*) FROM PeriodosEvaluacion")->fetchColumn();
 $PaginaPeriodos = SgcePaginaAcotada($PaginaPeriodos, $TotalPeriodos, $PorPaginaPeriodos);
 [$OffsetPeriodos, $LimitPeriodos] = SgceLimitOffset($PaginaPeriodos, $PorPaginaPeriodos);

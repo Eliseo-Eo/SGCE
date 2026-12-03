@@ -7,6 +7,16 @@ $UserSession = VerificarSesionCookie($Pdo);
 if (!$UserSession) { header('Location: index.php'); exit; }
 SgceExigirPermiso($UserSession, 'migracion', 'Solo el administrador principal puede ejecutar migraciones de ciclo escolar.');
 RequerirCsrfPost();
+$OperacionCritica = $_SERVER['REQUEST_METHOD'] === 'POST' && (
+    isset($_POST['CopiarPeriodosDestino']) || isset($_POST['MigrarGrupoAcademico']) || isset($_POST['MigrarCicloAcademico'])
+);
+if ($OperacionCritica && !\Sgce\Foundation\Restauracion::reservar()) {
+    SgceMigracionRedirigir(
+        'Abre el mantenimiento y espera a que terminen las solicitudes activas antes de ejecutar la migración.',
+        'warning',
+        max(0, (int)($_POST['CicloOrigenId'] ?? 0))
+    );
+}
 SgceMigracionAsegurarTabla($Pdo);
 
 function HMigracion($Texto) { return htmlspecialchars((string)$Texto, ENT_QUOTES, 'UTF-8'); }
@@ -143,6 +153,11 @@ $DestinoSinPeriodos = is_array($DiagnosticoCiclo) ? ($DiagnosticoCiclo['DestinoS
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         <?php endif; ?>
+
+        <?php
+        $PanelMigracion = true;
+        require dirname(__DIR__) . '/views/admin/partials/mantenimiento.php';
+        ?>
 
         <h2 id="pasos-migracion" class="SgceMigrationToolsHeading">Pasos de migración</h2>
         <ol class="SgceMigrationSteps" role="list" aria-labelledby="pasos-migracion">

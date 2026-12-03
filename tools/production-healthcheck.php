@@ -21,17 +21,6 @@ $add = static function (string $Nivel, string $Clave, string $Detalle) use (&$Ch
     $Checks[] = ['nivel' => $Nivel, 'clave' => $Clave, 'detalle' => $Detalle];
 };
 
-$bytesIni = static function (string $Valor): int {
-    $Valor = trim($Valor);
-    if ($Valor === '-1') { return PHP_INT_MAX; }
-    if (!preg_match('/^([0-9]+(?:\.[0-9]+)?)\s*([KMGTP]?)(?:B)?$/i', $Valor, $M)) { return (int)$Valor; }
-    $Potencias = [''=>0,'K'=>1,'M'=>2,'G'=>3,'T'=>4,'P'=>5];
-    $Numero = (float)$M[1];
-    $Potencia = $Potencias[strtoupper((string)($M[2] ?? ''))] ?? 0;
-    $Bytes = $Numero * (1024 ** $Potencia);
-    return $Bytes >= PHP_INT_MAX ? PHP_INT_MAX : (int)round($Bytes);
-};
-
 $versionMotor = static function (PDO $Pdo): array {
     $Raw = trim((string)$Pdo->query('SELECT VERSION()')->fetchColumn());
     $Comentario = '';
@@ -259,15 +248,18 @@ $add($AsistenteDisponible ? 'WARN' : 'OK', 'Asistente de instalación',
 
 $UserIni = $Root . '/.user.ini';
 if (is_file($UserIni)) {
-    $Ini = parse_ini_file($UserIni, false, INI_SCANNER_RAW) ?: [];
-    $Upload = (string)($Ini['upload_max_filesize'] ?? '0');
-    $Post = (string)($Ini['post_max_size'] ?? '0');
-    $Memory = (string)($Ini['memory_limit'] ?? '0');
-    $Execution = (int)($Ini['max_execution_time'] ?? 0);
-    $OkIni = $bytesIni($Upload) >= 512*1024*1024 && $bytesIni($Post) >= 520*1024*1024 && ($Memory === '-1' || $bytesIni($Memory) >= 192*1024*1024) && ($Execution === 0 || $Execution >= 180);
-    $add($OkIni ? 'OK' : 'ERROR', '.user.ini', 'upload=' . $Upload . ', post=' . $Post . ', memory=' . $Memory . ', execution=' . $Execution . 's.');
+    $Ini = @parse_ini_file($UserIni, false, INI_SCANNER_RAW);
+    if ($Ini === false) {
+        $add('ERROR', '.user.ini', 'El archivo no pudo leerse como INI.');
+    } else {
+        $Recursos = ['upload_max_filesize', 'post_max_size', 'memory_limit', 'max_execution_time', 'max_input_time', 'max_file_uploads'];
+        $Locales = array_values(array_intersect($Recursos, array_keys($Ini)));
+        $add($Locales ? 'WARN' : 'OK', '.user.ini', $Locales
+            ? 'Parámetros locales de recursos: ' . implode(', ', $Locales) . '. Confirma su efecto en el diagnóstico web.'
+            : 'Sin parámetros de recursos propios. Verifica los valores efectivos desde el diagnóstico web.');
+    }
 } else {
-    $add('WARN', '.user.ini', 'No existe; verifica límites en PHP-FPM manualmente.');
+    $add('WARN', '.user.ini', 'Sin archivo local. Verifica la seguridad de sesiones y los parámetros de recursos desde PHP web.');
 }
 
 $add('WARN', 'Nginx/Hestia', 'Prueba externa obligatoria: /storage/, /config/, /includes/, /modules/, /services/, /repositories/, /views/, /app/, /src/ y /tools/ deben responder 403/404. Aplica docs/nginx/sgce-production.conf.');

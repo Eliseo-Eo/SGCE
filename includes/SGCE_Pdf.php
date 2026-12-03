@@ -396,6 +396,15 @@ function SgcePdfBloquesColumnas(array $Anchos, float $Disponible, array $Columna
     }, $Bloques);
 }
 
+function SgceReporteDistribuirColumnas(array $Anchos, float $Disponible, array $Fijas): array {
+    $Suma = array_sum($Anchos);
+    if (count($Anchos) <= 8 && $Suma > $Disponible) {
+        $Factor = $Disponible / $Suma;
+        $Anchos = array_map(static fn($Ancho) => $Ancho * $Factor, $Anchos);
+    }
+    return [$Anchos, SgcePdfBloquesColumnas($Anchos, $Disponible, $Fijas ?: [0])];
+}
+
 function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, array $Columnas, iterable $Filas, string $Archivo, string $Orientacion = 'P', array $Anchos = [], array $ColumnasFijas = [], bool $HojaAdaptable = false, ?int $Total = null, ?callable $Progreso = null): void {
     $Config = SgceObtenerConfiguracion($Pdo);
     $Color = SgceColorInstitucional($Pdo);
@@ -403,24 +412,23 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
     $Escuela = (string)($Config['NombreEscuela'] ?? '');
     $Disponible = $Pdf->Width() - ($Pdf->Margin() * 2);
     $Anchos = SgcePdfAnchosColumnas($Columnas, $Anchos);
-    if (count($Anchos) <= 8 && array_sum($Anchos) > $Disponible) {
-        $Proporcion = $Disponible / array_sum($Anchos);
-        $Anchos = array_map(static fn($Ancho) => $Ancho * $Proporcion, $Anchos);
-    }
-    $Bloques = SgcePdfBloquesColumnas($Anchos, $Disponible, $ColumnasFijas);
+    [$Anchos, $Bloques] = SgceReporteDistribuirColumnas($Anchos, $Disponible, $ColumnasFijas);
     $Opciones = ['font_size' => 8, 'fill_width' => true];
     if ($Progreso !== null) { $Progreso('Preparando el diseño del PDF…'); }
+    $TemporalFilas = null;
     if (count($Bloques) > 1 && !is_array($Filas)) {
-        if ($Progreso === null) {
-            $Filas = iterator_to_array($Filas, false);
-        } else {
-            $Progreso('Recopilando filas del PDF', 0, $Total);
-            $FilasPreparadas = [];
-            foreach ($Filas as $Fila) {
-                $FilasPreparadas[] = $Fila;
-                $Progreso('Recopilando filas del PDF', count($FilasPreparadas), $Total);
+        // Reutiliza las filas en todos los bloques sin conservar el reporte en memoria.
+        $TemporalFilas = tmpfile();
+        if ($TemporalFilas === false) { throw new RuntimeException('No se pudo preparar el temporal de filas del PDF.'); }
+        $Recopiladas = 0;
+        if ($Progreso !== null) { $Progreso('Recopilando filas del PDF', 0, $Total); }
+        foreach ($Filas as $Fila) {
+            $Linea = base64_encode(serialize($Fila)) . "\n";
+            if (fwrite($TemporalFilas, $Linea) !== strlen($Linea)) {
+                throw new RuntimeException('No se pudieron guardar todas las filas del PDF.');
             }
-            $Filas = $FilasPreparadas;
+            $Recopiladas++;
+            if ($Progreso !== null) { $Progreso('Recopilando filas del PDF', $Recopiladas, $Total); }
         }
     }
     $TotalBloques = count($Bloques);
@@ -449,12 +457,22 @@ function SgcePdfRespuestaTabla(PDO $Pdo, string $Titulo, string $Subtitulo, arra
             $Encabezado();
             $TitulosBloque = array_map(static fn($J) => $Columnas[$J], $Bloque);
             $AnchosBloque = array_map(static fn($J) => $Anchos[$J], $Bloque);
-            $FilasBloque = (static function () use ($Filas, $Bloque): Generator {
-                foreach ($Filas as $Fila) { yield array_map(static fn($J) => $Fila[$J] ?? '', $Bloque); }
+            $FilasBloque = (static function () use ($Filas, $Bloque, $TemporalFilas): Generator {
+                if ($TemporalFilas === null) {
+                    foreach ($Filas as $Fila) { yield array_map(static fn($J) => $Fila[$J] ?? '', $Bloque); }
+                    return;
+                }
+                if (!rewind($TemporalFilas)) { throw new RuntimeException('No se pudo abrir el temporal de filas del PDF.'); }
+                while (($Linea = fgets($TemporalFilas)) !== false) {
+                    $Fila = unserialize(base64_decode($Linea), ['allowed_classes' => false]);
+                    yield array_map(static fn($J) => $Fila[$J] ?? '', $Bloque);
+                }
+                if (!feof($TemporalFilas)) { throw new RuntimeException('No se pudieron leer todas las filas del PDF.'); }
             })();
             $Pdf->Table($TitulosBloque, $FilasBloque, $AnchosBloque, $Color, $Opciones + ['fill_width' => true, 'page_header' => $Encabezado]);
         }
     }
+    if ($TemporalFilas !== null) { fclose($TemporalFilas); }
     if ($Progreso !== null) { $Progreso('Preparando la entrega del PDF…'); }
     $Pdf->Output(SgcePdfArchivoSeguro($Archivo) . '.pdf');
 }

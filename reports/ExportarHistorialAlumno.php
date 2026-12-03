@@ -65,7 +65,7 @@ if ($UsaKardex) {
             trim($R['Grado'].' '.$R['Grupo'].' '.$R['Turno']),
             (string)$R['MateriaNombre'],
             $Evaluaciones,
-            $R['Promedio'] !== null ? number_format((float)$R['Promedio'], 2) : '-',
+            $R['Promedio'] !== null ? (float)$R['Promedio'] : '-',
         ];
     }
     if ($Cuenta > 0) {
@@ -96,7 +96,7 @@ if ($UsaKardex) {
             trim($R['Grado'].' '.$R['Grupo'].' '.$R['Turno']),
             (string)$R['MateriaNombre'],
             (string)($R['Evaluaciones'] ?? '-'),
-            $R['Promedio'] !== null ? number_format((float)$R['Promedio'], 2) : '-',
+            $R['Promedio'] !== null ? (float)$R['Promedio'] : '-',
         ];
     }
 }
@@ -105,10 +105,6 @@ $Promedio = SgceFormatoPromedioAcademico(SgcePromedioAcademico($PromediosHistori
 $Fuente = $UsaKardex ? 'KARDEX CONGELADO' : 'CÁLCULO DINÁMICO';
 $Subtitulo = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Promedio general histórico: ' . $Promedio . ' | Fuente: ' . $Fuente;
 RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_HISTORIAL_ALUMNO', 'Alumnos', $AlumnoId, 'HISTORIAL ACADÉMICO COMPLETO GENERADO');
-if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
-    $CabecerasExport = ['Ciclo','Grupo','Materia','Evaluaciones','Promedio'];
-    $ColumnasExport = [];
-    foreach ($CabecerasExport as $Indice => $Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
-    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Historial académico completo', $Subtitulo, $ColumnasExport, $FilasPdf, 'Historial_' . $Alumno['NombreCompleto'], 'L');
-}
-SgcePdfRespuestaTabla($Pdo, 'Historial académico completo', $Subtitulo, ['Ciclo', 'Grupo', 'Materia', 'Evaluaciones', 'Promedio'], $FilasPdf, 'Historial_' . $Alumno['NombreCompleto'], 'L', [90, 70, 160, 260, 60]);
+$Formato = SgceReporteFormato($_GET['Formato'] ?? 'Pdf');
+$Columnas = SgceReporteColumnasPosicionales(['Ciclo', 'Grupo', 'Materia', 'Evaluaciones', 'Promedio'], [90, 70, 160, 260, 60]);
+SgceReporteSalida($Pdo, $Formato, 'Historial académico completo', $Subtitulo, $Columnas, $FilasPdf, 'Historial_' . $Alumno['NombreCompleto'], 'L');

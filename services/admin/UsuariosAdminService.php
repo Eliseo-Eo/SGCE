@@ -15,7 +15,21 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
         RequerirCsrfPost();
         $Accion = (string)($_POST['Accion'] ?? '');
 
+        $CambioProtegido = in_array($Accion, ['EditarUsuario', 'DesactivarUsuario', 'ReactivarUsuario'], true);
         try {
+            if ($CambioProtegido) {
+                // Todas las bajas y cambios de rol pasan por la misma fila de control.
+                $Pdo->beginTransaction();
+                $VersionBloqueada = $Pdo->query("SELECT Valor FROM ConfiguracionSistema WHERE Clave = 'VersionSistema' FOR UPDATE")->fetchColumn();
+                if ($VersionBloqueada === false) {
+                    throw new RuntimeException('La versión del sistema no está registrada. Vuelve a cargar la página.');
+                }
+                $AdminsActivos = $Pdo->query("SELECT Id FROM Usuarios WHERE Rol = 'admin' AND Activo = 1")->fetchAll(PDO::FETCH_COLUMN);
+                if (!in_array((int)$UserSession['Id'], array_map('intval', $AdminsActivos), true)) {
+                    $Pdo->rollBack();
+                    SgceDenegarAcceso('Tu cuenta ya no tiene permiso para gestionar usuarios.');
+                }
+            }
             if ($Accion === 'CrearUsuario') {
                 $NombreCompleto = SgceNormalizarTextoUsuarios($_POST['NombreCompleto'] ?? '');
                 $Username = trim((string)($_POST['Username'] ?? ''));
@@ -77,7 +91,6 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $NombreCompleto = SgceNormalizarTextoUsuarios($_POST['NombreCompleto'] ?? '');
                 $Username = trim((string)($_POST['Username'] ?? ''));
                 $Rol = SgceNormalizarRolSistema($_POST['Rol'] ?? '');
-                $Activo = isset($_POST['Activo']) ? 1 : 0;
 
                 if ($Id <= 0 || $NombreCompleto === '' || SgceLongitudTexto($NombreCompleto) > 140 || $Username === '' || !SgceValidarRolUsuario($Rol, $Roles)) {
                     throw new Exception('Datos incompletos o rol inválido. El nombre no debe superar 140 caracteres.');
@@ -91,12 +104,13 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 $StmtActual->execute([$Id]);
                 $Actual = $StmtActual->fetch();
                 if (!$Actual) { throw new Exception('El usuario no existe.'); }
+                $Activo = (int)$Actual['Activo'];
 
-                if ((int)$Id === (int)$UserSession['Id'] && ($Activo === 0 || $Rol !== 'admin')) {
+                if ($Id === (int)$UserSession['Id'] && $Rol !== 'admin') {
                     throw new Exception('No puedes quitarte a ti mismo el acceso de administrador ni desactivarte.');
                 }
 
-                if ($Actual['Rol'] === 'admin' && ($Rol !== 'admin' || $Activo === 0) && SgceContarAdminsActivos($Pdo) <= 1) {
+                if ($Actual['Rol'] === 'admin' && $Activo === 1 && $Rol !== 'admin' && count($AdminsActivos) <= 1) {
                     throw new Exception('Debe existir al menos un administrador activo.');
                 }
 
@@ -118,11 +132,12 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                     || ((string)$Actual['Rol'] !== $Rol)
                     || ($Activo === 0);
                 $SessionSql = $DebeCerrarSesiones ? ', SessionToken = NULL, SessionTokenExpira = NULL' : '';
-                $Params = [$Username, $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol, $Activo, $Id];
-                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Username = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ?, Activo = ? $SessionSql WHERE Id = ?");
+                $Params = [$Username, $NombreCompleto, SgceTextoBusquedaNormalizado($NombreCompleto), $Rol, $Id];
+                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Username = ?, NombreCompleto = ?, NombreBusqueda = ?, Rol = ? $SessionSql WHERE Id = ?");
                 $Stmt->execute($Params);
                 if ($DebeCerrarSesiones && SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
                 RegistrarBitacora($Pdo, $UserSession, 'EDITAR_USUARIO', 'Usuarios', $Id, 'EDICIÓN DE USUARIO. ROL: ' . strtoupper($Rol));
+                $Pdo->commit();
                 header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario actualizado correctamente'));
                 exit;
             }
@@ -140,37 +155,46 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
                 exit;
             }
 
-            if ($Accion === 'DesactivarUsuario') {
+            if (in_array($Accion, ['DesactivarUsuario', 'ReactivarUsuario'], true)) {
                 $Id = (int)($_POST['Id'] ?? 0);
                 if ($Id <= 0) { throw new Exception('Usuario inválido.'); }
-                if ((int)$Id === (int)$UserSession['Id']) { throw new Exception('No puedes desactivar tu propio usuario.'); }
 
-                $StmtActual = $Pdo->prepare("SELECT Rol FROM Usuarios WHERE Id = ? LIMIT 1");
-                $StmtActual->execute([$Id]);
-                $RolActual = (string)$StmtActual->fetchColumn();
-                if ($RolActual === '') { throw new Exception('El usuario no existe.'); }
-                if ($RolActual === 'admin' && SgceContarAdminsActivos($Pdo) <= 1) {
-                    throw new Exception('Debe existir al menos un administrador activo.');
+                $Activar = $Accion === 'ReactivarUsuario';
+                if (!$Activar && $Id === (int)$UserSession['Id']) {
+                    throw new Exception('No puedes desactivar tu propio usuario.');
                 }
+                $StmtActual = $Pdo->prepare('SELECT Username, Rol, Activo FROM Usuarios WHERE Id = ? FOR UPDATE');
+                $StmtActual->execute([$Id]);
+                $Actual = $StmtActual->fetch();
+                if (!$Actual) { throw new Exception('El usuario no existe.'); }
 
-                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Activo = 0, SessionToken = NULL, SessionTokenExpira = NULL WHERE Id = ?");
-                $Stmt->execute([$Id]);
-                if (SgceCuentaSeguridadEsquemaDisponible($Pdo)) { SgceCuentaInvalidarTokensUsuario($Pdo, $Id); }
-                RegistrarBitacora($Pdo, $UserSession, 'DESACTIVAR_USUARIO', 'Usuarios', $Id, 'USUARIO DESACTIVADO; SESIÓN Y ENLACES DE SEGURIDAD INVALIDADOS');
-                header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario desactivado correctamente'));
+                if ((bool)$Actual['Activo'] !== $Activar) {
+                    if (!$Activar && $Actual['Rol'] === 'admin' && count($AdminsActivos) <= 1) {
+                        throw new Exception('Debe existir al menos un administrador activo.');
+                    }
+                    $SesionSql = $Activar ? '' : ', SessionToken = NULL, SessionTokenExpira = NULL';
+                    $Pdo->prepare("UPDATE Usuarios SET Activo = ? {$SesionSql} WHERE Id = ?")->execute([(int)$Activar, $Id]);
+                    if (!$Activar && SgceCuentaSeguridadEsquemaDisponible($Pdo)) {
+                        SgceCuentaInvalidarTokensUsuario($Pdo, $Id);
+                    }
+                    RegistrarBitacora($Pdo, $UserSession, $Activar ? 'REACTIVAR_USUARIO' : 'DESACTIVAR_USUARIO', 'Usuarios', $Id,
+                        $Activar ? 'USUARIO ACTIVADO DESDE MÓDULO DE USUARIOS' : 'USUARIO DESACTIVADO; SESIÓN Y ENLACES DE SEGURIDAD INVALIDADOS');
+                }
+                $Pdo->commit();
+                $Destino = http_build_query([
+                    'Estado' => 'todos',
+                    'UsuarioActualizado' => $Id,
+                    'M' => $Activar ? 'Usuario activo' : 'Usuario inactivo',
+                ]);
+                header('Location: UsuariosAdmin.php?' . $Destino . '#usuario-' . $Id, true, 303);
                 exit;
             }
-
-            if ($Accion === 'ReactivarUsuario') {
-                $Id = (int)($_POST['Id'] ?? 0);
-                if ($Id <= 0) { throw new Exception('Usuario inválido.'); }
-                $Stmt = $Pdo->prepare("UPDATE Usuarios SET Activo = 1 WHERE Id = ?");
-                $Stmt->execute([$Id]);
-                RegistrarBitacora($Pdo, $UserSession, 'REACTIVAR_USUARIO', 'Usuarios', $Id, 'USUARIO REACTIVADO DESDE MÓDULO DE USUARIOS');
-                header('Location: UsuariosAdmin.php?M=' . urlencode('Usuario reactivado correctamente'));
-                exit;
-            }
+        } catch (PDOException $E) {
+            if ($CambioProtegido && $Pdo->inTransaction()) { $Pdo->rollBack(); }
+            $Codigo = SgceRegistrarErrorTecnico('USUARIOS_ADMIN', $E);
+            $Error = 'No se pudo guardar la operación. Código de seguimiento: ' . $Codigo;
         } catch (Exception $E) {
+            if ($CambioProtegido && $Pdo->inTransaction()) { $Pdo->rollBack(); }
             $Error = $E->getMessage();
         }
     }
@@ -179,7 +203,7 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
     $FiltroEstado = trim((string)($_GET['Estado'] ?? 'activos'));
     $Buscar = trim((string)($_GET['Buscar'] ?? ''));
     $Pagina = SgcePaginaActual('PagUsuarios', 1);
-    $PorPagina = 7;
+    $PorPagina = SGCE_FILAS_POR_PAGINA_ADMIN;
 
     $Where = [];
     $Params = [];
@@ -191,6 +215,11 @@ function SgceUsuariosAdminPreparar(PDO $Pdo, array $UserSession): array {
         $Params[] = '%' . $Buscar . '%';
         $Params[] = '%' . $Buscar . '%';
         $Params[] = '%' . $Buscar . '%';
+    }
+    $UsuarioActualizado = (int)($_GET['UsuarioActualizado'] ?? 0);
+    if ($UsuarioActualizado > 0) {
+        $Where[] = 'Id = ?';
+        $Params[] = $UsuarioActualizado;
     }
     $WhereSql = $Where ? ('WHERE ' . implode(' AND ', $Where)) : '';
 

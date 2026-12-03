@@ -1,4 +1,6 @@
 <?php
+
+use Sgce\Foundation\CapacidadesServidor;
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 require_once dirname(__DIR__) . '/config/Conexion.php';
@@ -21,7 +23,6 @@ if ($TmpSql === false || $TmpZip === false) {
     http_response_code(500);
     exit('No se pudo preparar el respaldo temporal.');
 }
-@unlink($TmpZip); // ZipArchive crea el archivo.
 
 $Zip = null;
 $LecturaPropia = false;
@@ -51,6 +52,8 @@ try {
     $BasePlaneaciones = realpath(SgceCarpetaPlaneaciones());
     $Archivos = 0;
     $Bytes = 0;
+    $BytesAlmacenados = 0;
+    $LibreTemporal = CapacidadesServidor::espacioLibre(dirname($TmpZip));
     if ($BasePlaneaciones && is_dir($BasePlaneaciones)) {
         $Iterador = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($BasePlaneaciones, FilesystemIterator::SKIP_DOTS),
@@ -75,6 +78,16 @@ try {
             $Huella = hash_file('sha256', $Ruta);
             if ($Huella === false || !$Zip->addFile($Ruta, $RutaZip)) {
                 throw new RuntimeException('No se pudo agregar un documento al respaldo completo.');
+            }
+            // OOXML contiene un ZIP. Almacenarlo directamente evita comprimirlo de nuevo.
+            if (in_array(strtolower($Info->getExtension()), ['docx', 'xlsx', 'pptx'], true)) {
+                $BytesAlmacenados += max(0, $Tamano);
+                if ($LibreTemporal !== null && $BytesAlmacenados >= $LibreTemporal) {
+                    throw new RuntimeException('El espacio temporal no alcanza para guardar los documentos del respaldo ZIP.');
+                }
+                if (!$Zip->setCompressionName($RutaZip, ZipArchive::CM_STORE)) {
+                    throw new RuntimeException('No se pudo configurar el almacenamiento de un documento en el ZIP.');
+                }
             }
             $Huellas[$RutaZip] = $Huella;
         }

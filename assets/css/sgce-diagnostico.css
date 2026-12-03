@@ -1,25 +1,59 @@
-.SgceDiagnosticoGrupos {
+.SgceDiagnosticoGrupos,
+.SgceDiagnosticoResumen {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
-    align-items: start;
+}
+
+.SgceDiagnosticoResumen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.SgceDiagnosticoResumen li {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border: 1px solid #dce5ef;
+    border-top: 3px solid var(--SgceGuinda, #97051e);
+    border-radius: .75rem;
+    font-size: .875rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.SgceDiagnosticoResumen strong {
+    font-size: 1.45rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
 }
 
 .SgceDiagnosticoGrupo {
     min-width: 0;
-    padding: 1rem;
+    padding: 1rem 1.125rem;
     border: 1px solid #dce5ef;
+    border-top: 4px solid var(--SgceGuinda, #97051e);
     border-radius: 1rem;
     background: #fff;
 }
 
-.SgceDiagnosticoGrupo h2 {
+.SgceDiagnosticoGrupo h2,
+.SgceDiagnosticoGrupo h3,
+.SgceDiagnosticoSeccion {
     margin: 0 0 .5rem;
     color: #182d4a;
     font-size: 1.05rem;
+    font-weight: 750;
 }
 
-.SgceDiagnosticoGrupo dl {
+.SgceDiagnosticoSeccion {
+    margin: 1.375rem 0 .75rem;
+}
+
+.SgceDiagnosticoLista {
     margin: 0;
     color: #33465f;
     font-size: .875rem;
@@ -29,7 +63,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: .15rem .75rem;
-    padding: .65rem 0;
+    padding: .55rem 0;
     border-top: 1px solid #edf1f6;
     overflow-wrap: anywhere;
 }
@@ -39,7 +73,7 @@
 }
 
 .SgceDiagnosticoFila dt,
-.SgceDiagnosticoFila dd:not(.SgceDiagnosticoEstado) {
+.SgceDiagnosticoResultado {
     grid-column: 1;
 }
 
@@ -47,36 +81,93 @@
     grid-area: 1 / 2 / span 2;
     align-self: start;
     max-width: 8rem;
-    border-radius: .35rem;
+    border-radius: .4rem;
     padding: .2rem .45rem;
-    background: #edf1f6;
-    color: #475569;
-    font-size: .78rem;
-    font-weight: 650;
+    font-size: .75rem;
+    font-weight: 700;
 }
 
-.SgceDiagnosticoEstado--verde {
-    background: #def7eb;
-    color: #14563a;
+.SgceDiagnosticoEstado--optimo { background: #c9efd9; color: #12472d; }
+.SgceDiagnosticoEstado--verde { background: #def7eb; color: #14563a; }
+.SgceDiagnosticoEstado--amarillo { background: #fff2cf; color: #714509; }
+.SgceDiagnosticoEstado--rojo { background: #fce8ed; color: #8a1d38; }
+.SgceDiagnosticoEstado--neutro { background: #f1f5f9; color: #334155; }
+.SgceDiagnosticoEstado--gris { background: #edf1f6; color: #475569; }
+
+.SgceDiagnosticoExtensiones {
+    margin-top: .5rem;
+    border-top: 1px solid #dce5ef;
 }
 
-.SgceDiagnosticoEstado--amarillo {
-    background: #fff2cf;
-    color: #714509;
+.SgceDiagnosticoExtensiones summary {
+    padding: .6rem 0;
+    color: #1e40af;
+    font-size: .875rem;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-.SgceDiagnosticoEstado--rojo {
-    background: #fce8ed;
-    color: #8a1d38;
+.SgceDiagnosticoExtensiones .SgceDiagnosticoLista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    column-gap: 1rem;
+}
+
+.SgceDiagnosticoAcciones {
+    flex-wrap: wrap;
+}
+
+.SgceDiagnosticoExportar {
+    position: relative;
+    z-index: 2;
+}
+
+.SgceDiagnosticoExportar summary {
+    list-style: none;
+    cursor: pointer;
+}
+.SgceDiagnosticoExportar summary::-webkit-details-marker { display: none; }
+
+.SgceDiagnosticoMenu {
+    position: absolute;
+    top: calc(100% + .375rem);
+    inset-inline-end: 0;
+    display: grid;
+    gap: 4px;
+    min-width: 13rem;
+    margin: 0;
+    padding: .375rem;
+    border: 1px solid #dce5ef;
+    border-radius: .75rem;
+    background: #fff;
+    box-shadow: 0 10px 24px #182d4a26;
+    list-style: none;
+}
+
+.SgceDiagnosticoMenu .SgceReportExportJson {
+    --export-opt-fondo: #eff6ff;
+    --export-opt-borde: #bfdbfe;
+    --export-opt-texto: #1e40af;
+    --export-opt-hover: #dbeafe;
+}
+
+.SgceDiagnosticoMenu .SgceReportExportOption {
+    text-decoration: none;
+}
+
+.SgceDiagnosticoMenu .SgceReportExportOption:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+    .SgceDiagnosticoGrupos { grid-template-columns: minmax(0, 1fr); }
+    .SgceDiagnosticoResumen { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+    .SgceDiagnosticoResumen li { gap: .5rem; padding: .6rem .75rem; }
+    .SgceDiagnosticoMenu { inset-inline: 0 auto; }
 }
 
 @media (max-width: 25rem) {
-    .SgceDiagnosticoFila {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .SgceDiagnosticoEstado {
-        max-width: 100%;
-    }
+    .SgceDiagnosticoFila { display: flex; flex-direction: column; }
+    .SgceDiagnosticoEstado { max-width: 100%; }
 }

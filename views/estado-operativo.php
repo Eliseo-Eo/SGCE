@@ -23,6 +23,9 @@ $Escapar = static fn(string $Valor): string => htmlspecialchars($Valor, ENT_QUOT
     </header>
     <section class="SgceEstadoContenido">
         <p><?= $Escapar($mensaje) ?></p>
+        <?php if ($estado === \Sgce\Foundation\EstadoInstalacion::MANTENIMIENTO): ?>
+            <p class="SgceEstadoEspera"><span aria-hidden="true">◷</span> Servicio temporalmente suspendido</p>
+        <?php endif; ?>
         <?php if ($estado === \Sgce\Foundation\EstadoInstalacion::REPARACION): ?>
             <?php if (isset($recuperacion['csrf'])): ?>
                 <p>Restaura la configuración y la base desde una copia verificada si faltan datos. Esta pantalla comprueba la base y recupera la marca de una instalación completa.</p>
@@ -54,6 +57,9 @@ $Escapar = static fn(string $Valor): string => htmlspecialchars($Valor, ENT_QUOT
             \Sgce\Foundation\EstadoInstalacion::INSTALADA,
         ], true)): ?>
             <a class="SgceEstadoAccion" href="<?= $Escapar($inicio) ?>"><?= $estado === \Sgce\Foundation\EstadoInstalacion::INSTALADA ? 'Ir al acceso' : 'Reintentar acceso' ?></a>
+        <?php endif; ?>
+        <?php if ($accesoAdministrativo !== null): ?>
+            <p class="SgceEstadoAccesoAdmin"><a href="<?= $Escapar($accesoAdministrativo) ?>">Acceso administrativo</a></p>
         <?php endif; ?>
     </section>
 </main>

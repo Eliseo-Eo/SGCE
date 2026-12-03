@@ -106,7 +106,7 @@ function SgceAvisosAdminPreparar(PDO $Pdo, array $UserSession): array {
         }
     }
 
-    $PorPaginaAvisos = 8;
+    $PorPaginaAvisos = SGCE_FILAS_POR_PAGINA_ADMIN;
     $TotalAvisos = (int)$Pdo->query('SELECT COUNT(*) FROM Avisos')->fetchColumn();
     $UltimaPagina = max(1, (int)ceil($TotalAvisos / $PorPaginaAvisos));
     if ($PaginaAvisos > $UltimaPagina) {

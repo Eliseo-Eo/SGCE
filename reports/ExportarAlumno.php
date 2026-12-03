@@ -45,27 +45,16 @@ foreach ($StmtAsis->fetchAll() as $Fila) {
 
 RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_BOLETA', 'Alumnos', $AlumnoId, 'BOLETA INDIVIDUAL GENERADA POR CICLO');
 
-function SgcePdfValidarBoletaIndividualLigera(array $Filas): void {
-    if (count($Filas) <= 80) { return; }
-    http_response_code(413);
-    exit('La boleta individual tiene demasiadas materias para PDF. Revisa la configuración del grupo o exporta el historial.');
-}
-
 $FilasPdf = [];
 foreach ($Calificaciones as $C) {
     $FilasPdf[] = [
         (string)$C['MateriaNombre'],
         (string)$C['Maestro'],
-        $C['Calificacion'] !== null ? number_format((float)$C['Calificacion'], 2) : '-'
+        $C['Calificacion'] !== null ? (float)$C['Calificacion'] : '-'
     ];
 }
-SgcePdfValidarBoletaIndividualLigera($FilasPdf);
 $GrupoTexto = trim(($Alumno['Grado'] ?? '') . ' ' . ($Alumno['Grupo'] ?? '') . ' ' . ($Alumno['Turno'] ?? ''));
 $SubtituloPdf = 'Alumno: ' . $Alumno['NombreCompleto'] . ' | Grupo: ' . $GrupoTexto . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'] . ' | Promedio: ' . ($Promedio !== null ? number_format($Promedio, 2) : '-') . ' | Asistencia: A ' . $Conteos['A'] . ' / F ' . $Conteos['F'] . ' / R ' . $Conteos['R'] . ' / J ' . $Conteos['J'];
-if (isset($_GET['Formato']) && SgceReporteFormato($_GET['Formato']) !== 'Pdf') {
-    $CabecerasExport = ['Materia','Docente','Calificación'];
-    $ColumnasExport = [];
-    foreach ($CabecerasExport as $Indice => $Nombre) { $ColumnasExport[] = ['key'=>(string)$Indice, 'label'=>$Nombre]; }
-    SgceReporteResponder($Pdo, $UserSession, $_GET['Formato'], 'Boleta individual', $SubtituloPdf, $ColumnasExport, $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'P');
-}
-SgcePdfRespuestaTabla($Pdo, 'Boleta individual', $SubtituloPdf, ['Materia', 'Docente', 'Calificación'], $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'P', [245, 210, 85]);
+$Formato = SgceReporteFormato($_GET['Formato'] ?? 'Pdf');
+$Columnas = SgceReporteColumnasPosicionales(['Materia', 'Docente', 'Calificación'], [245, 210, 85]);
+SgceReporteSalida($Pdo, $Formato, 'Boleta individual', $SubtituloPdf, $Columnas, $FilasPdf, 'Boleta_' . $Alumno['NombreCompleto'], 'P');

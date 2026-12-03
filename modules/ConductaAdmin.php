@@ -97,7 +97,7 @@ $AlumnoFiltro = $CicloId > 0 && $AlumnoFiltroId > 0
     ? (SgceConductaRepoAlumnosActivos($Pdo, $CicloId, '', 0, $AlumnoFiltroId, 1)[0] ?? null)
     : null;
 $Pagina = SgcePaginaActual('PagConducta', 1);
-$PorPagina = SgcePageSizeSeguro($_GET['PageSizeConducta'] ?? 5, 5, 5, 50);
+$PorPagina = SgcePageSizeSeguro($_GET['PageSizeConducta'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 5, 50);
 $TotalConducta = SgceConductaContar($Pdo, $CicloId, $Filtro);
 $Pagina = SgcePaginaAcotada($Pagina, $TotalConducta, $PorPagina);
 [$Offset, $Limite] = SgceLimitOffset($Pagina, $PorPagina);
@@ -215,8 +215,6 @@ $QueryExportar = http_build_query(array_filter([
     </section>
 
     <?php
-    $InicioPagina = $TotalConducta > 0 ? ($Offset + 1) : 0;
-    $FinPagina = min($Offset + $PorPagina, $TotalConducta);
     ?>
     <section class="card border-0 shadow-sm rounded-4 ConductaTableCard">
         <div class="ConductaListHead">
@@ -282,14 +280,10 @@ $QueryExportar = http_build_query(array_filter([
             </table>
         </div>
         <div class="ConductaTableFooter">
-            <div class="ConductaPageInfo">
-                <i class="fa-solid fa-list-check" aria-hidden="true"></i>
-                Mostrando <?= (int)$InicioPagina ?>-<?= (int)$FinPagina ?> de <?= (int)$TotalConducta ?> registro(s).
-            </div>
             <?= SgceRenderPager('PagConducta', $Pagina, $TotalConducta, $PorPagina, [
                 'FechaInicio' => $Filtro['FechaInicio'], 'FechaFin' => $Filtro['FechaFin'],
                 'PageSizeConducta' => $PorPagina, 'CursorConducta' => null,
-            ], false, $EnlacesConducta) ?>
+            ], ParametrosPagina: $EnlacesConducta) ?>
         </div>
     </section>
 

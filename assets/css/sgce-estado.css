@@ -121,3 +121,21 @@
     outline: 2px solid #1d4ed8;
     outline-offset: 3px;
 }
+
+.SgceEstadoEspera {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .85rem 1rem;
+    border: 1px solid #f3d699;
+    border-radius: 10px;
+    background: #fff9e8;
+    color: #77430c;
+    font-weight: 650;
+}
+
+.SgceEstadoEspera span { font-size: 1.25rem; line-height: 1; }
+
+.SgceEstadoAccesoAdmin { margin: 1.25rem 0 0; font-size: .875rem; }
+.SgceEstadoAccesoAdmin a { color: #475569; text-underline-offset: 3px; }
+.SgceEstadoAccesoAdmin a:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }

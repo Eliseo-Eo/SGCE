@@ -77,6 +77,27 @@ function Sgce256Htaccess(string $sitio): string
     return $datos;
 }
 
+function Sgce256AjustesServidor(array $paquete, int $perfil, array $local, string $htaccess): array
+{
+    $plan = $paquete['plan'];
+    $origen = $plan['origenes'][$perfil]['archivos'];
+    $sufijo = Sgce256SufijoHtaccess($htaccess, $origen['.htaccess']);
+    if ($sufijo === null || hash('sha256', $htaccess) !== $local['.htaccess']) {
+        throw new RuntimeException('La configuración de Apache cambió desde la verificación.');
+    }
+    $destino = Sgce256Entrada($paquete['zip'], 'Produccion/.htaccess', $plan['objetivo']['.htaccess']) . $sufijo;
+    $ini = $local['.user.ini'] ?? null;
+    $personalizado = $ini !== ($origen['.user.ini'] ?? null);
+    return [
+        'origen' => ['.htaccess' => $local['.htaccess'], '.user.ini' => $ini],
+        'objetivo' => ['.htaccess' => hash('sha256', $destino),
+            '.user.ini' => $personalizado ? $ini : ($plan['objetivo']['.user.ini'] ?? null)],
+        'htaccess' => $destino,
+        'conservar' => array_merge($sufijo !== '' ? ['Reglas locales añadidas a .htaccess'] : [],
+            $personalizado ? ['.user.ini local, incluida su ausencia'] : []),
+    ];
+}
+
 function Sgce256OtroMantenimiento(string $sitio): bool
 {
     $personalizado = trim((string)getenv('SGCE_MAINTENANCE_FILE'));
@@ -140,7 +161,9 @@ function Sgce256Iniciar(PDO $pdo, string $sitio, string $privado, string $servid
     if (($_POST['crons'] ?? '') !== '1') {
         throw new DomainException('Confirma que pausaste los cinco crons de SGCE desde el panel y que concluyeron las tareas activas.', 400);
     }
-    [$perfil] = Sgce256Perfil($paquete['plan'], $base['version'], Sgce256ArchivosLocales($sitio));
+    $local = Sgce256ArchivosLocales($sitio);
+    $original = Sgce256Htaccess($sitio);
+    [$perfil] = Sgce256Perfil($paquete['plan'], $base['version'], $local, $original);
     if ($perfil === null || ($base['version'] !== '1.0.253' && !$base['cola'])) {
         throw new DomainException('La base y los archivos deben corresponder a un origen conocido. Revisa la simulación.', 409);
     }
@@ -157,15 +180,18 @@ function Sgce256Iniciar(PDO $pdo, string $sitio, string $privado, string $servid
         && (!function_exists('opcache_invalidate') || !@opcache_get_status(false)) && PHP_SAPI !== 'cli-server') {
         throw new RuntimeException('PHP no permite validar e invalidar OPcache durante el cambio de código.');
     }
+    $ajustes = Sgce256AjustesServidor($paquete, $perfil, $local, $original);
     $id = bin2hex(random_bytes(16));
     $dir = $privado . '/' . $id;
     if (!mkdir($dir, 0700) || !mkdir($dir . '/archivos', 0700) || !mkdir($dir . '/base', 0700)
         || !mkdir($dir . '/configuracion', 0700)) {
         throw new RuntimeException('No se pudo preparar el respaldo privado.');
     }
-    $original = Sgce256Htaccess($sitio);
     Sgce256Escribir($dir . '/htaccess-origen', $original, 0600);
-    if (!hash_equals($paquete['plan']['origenes'][$perfil]['archivos']['.htaccess'], (string)Sgce256Huella($dir . '/htaccess-origen'))) {
+    Sgce256Escribir($dir . '/htaccess-objetivo', $ajustes['htaccess'], 0600);
+    if (Sgce256Huella($dir . '/htaccess-origen') !== $ajustes['origen']['.htaccess']
+        || Sgce256Huella($dir . '/htaccess-objetivo') !== $ajustes['objetivo']['.htaccess']
+        || Sgce256Htaccess($sitio) !== $original) {
         throw new RuntimeException('El archivo de configuración del servidor cambió durante el inicio.');
     }
     $configuraciones = array_map(static fn(string $ruta): string => $sitio . '/' . $ruta, SGCE256_CONFIG_PRESERVADA);
@@ -183,12 +209,13 @@ function Sgce256Iniciar(PDO $pdo, string $sitio, string $privado, string $servid
         $huellas[$ruta] = $huella;
     }
     $marca = Sgce256Ruta($sitio, 'storage/install.lock');
-    $archivosOrigen = $paquete['plan']['origenes'][$perfil]['archivos'];
-    [$archivosObjetivo] = Sgce256Objetivo($paquete['plan'], $perfil);
+    $archivosOrigen = Sgce256HuellasConfiguracion($paquete['plan']['origenes'][$perfil]['archivos'], $ajustes['origen']);
+    [$archivosObjetivo] = Sgce256Objetivo($paquete['plan'], $perfil, $ajustes['objetivo']);
     $estado = ['id' => $id, 'perfil' => $perfil, 'paquete' => $paquete['sha'], 'servidor' => $servidor,
         'version_origen' => $base['version'], 'cola_original' => $base['cola'], 'inicio' => time(),
         'corte' => bin2hex(random_bytes(24)), 'smoke' => bin2hex(random_bytes(24)), 'historial' => [],
-        'config' => $huellas, 'modo_htaccess' => fileperms($sitio . '/.htaccess') & 0777,
+        'config' => $huellas, 'config_origen' => $ajustes['origen'], 'config_objetivo' => $ajustes['objetivo'],
+        'modo_htaccess' => fileperms($sitio . '/.htaccess') & 0777,
         'marca_previa' => Sgce256Huella($marca), 'cursor' => 0, 'bd' => null, 'modos' => [], 'abierto' => false,
         'archivos_origen' => count($archivosOrigen), 'archivos_objetivo' => count($archivosObjetivo),
         'archivos_union' => count($archivosOrigen + $archivosObjetivo),
@@ -287,6 +314,8 @@ function Sgce256PublicarArchivos(string $sitio, string $dir, array $anterior, ar
             } else {
                 if ($revertir) {
                     $datos = file_get_contents(Sgce256Ruta($dir . '/archivos', $ruta));
+                } elseif ($ruta === '.htaccess' && isset($estado['config_objetivo'])) {
+                    $datos = file_get_contents(Sgce256Ruta($dir, 'htaccess-objetivo'));
                 } else {
                     $datos = $ruta === 'CHECKSUMS.sha256' ? $manifesto : Sgce256Entrada($paquete['zip'], 'Produccion/' . $ruta, $a);
                 }

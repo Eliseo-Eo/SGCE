@@ -1,4 +1,6 @@
 <?php
+
+use Sgce\Foundation\CapacidadesServidor;
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 function SgceContenidoHtaccessDenegacion() {
@@ -281,19 +283,38 @@ function SgceIniciarLecturaRespaldo(PDO $Pdo): bool {
     return true;
 }
 
+function SgcePresupuestoLoteRespaldo(PDO $Pdo): int {
+    $Paquete = (int)$Pdo->query('SELECT @@session.max_allowed_packet')->fetchColumn();
+    $Memoria = CapacidadesServidor::memoriaProcesoDisponible();
+    return max(1, min(1048576, $Paquete > 0 ? $Paquete - 1024 : 1048576,
+        $Memoria === null ? 1048576 : intdiv($Memoria, 8)));
+}
+
 function SgceCrearRespaldoSql($Pdo, $RutaArchivo, $SoloDatos = false, ?callable $Progreso = null) {
     SgcePrepararDirectoriosSeguros();
-    $Tmp = $RutaArchivo . '.tmp.' . bin2hex(random_bytes(4));
-    $Handle = fopen($Tmp, 'wb');
-    if (!$Handle) { return false; }
+    $Directorio = realpath(dirname($RutaArchivo));
+    if ($Directorio === false) { return false; }
+    $Tmp = @tempnam($Directorio, '.sgce-respaldo-');
+    if ($Tmp === false) { return false; }
+    // tempnam puede usar el directorio global como respaldo. La publicación requiere el mismo directorio.
+    if (dirname($Tmp) !== $Directorio) { @unlink($Tmp); return false; }
+    $Handle = fopen($Tmp, 'r+b');
+    if (!$Handle) { @unlink($Tmp); return false; }
 
     $LecturaPropia = false;
-    $Firmado = null;
     $AtributoBuffer = class_exists(\Pdo\Mysql::class)
         ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
     try {
+        $Ctx = hash_init('sha256', HASH_HMAC, SgceBackupSigningKey());
+        $Cabecera = '-- SGCE_HMAC=';
+        SgceEscribirRespaldo($Handle, $Cabecera . str_repeat('0', 64) . "\n");
+        $Escribir = static function (string $Texto) use ($Handle, $Ctx): void {
+            SgceEscribirRespaldo($Handle, $Texto);
+            hash_update($Ctx, $Texto);
+        };
         $LecturaPropia = SgceIniciarLecturaRespaldo($Pdo);
-        SgceEscribirRespaldo($Handle, "-- SGCE respaldo automatico\n-- Fecha: " . date('Y-m-d H:i:s') . "\nSET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n\n");
+        $PresupuestoLote = SgcePresupuestoLoteRespaldo($Pdo);
+        $Escribir("-- SGCE respaldo automatico\n-- Fecha: " . date('Y-m-d H:i:s') . "\nSET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n\n");
         $Tablas = $Pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
         if ($SoloDatos) {
             $Tablas = array_intersect(SgceTablasRespaldoSoloDatos(), $Tablas);
@@ -308,15 +329,19 @@ function SgceCrearRespaldoSql($Pdo, $RutaArchivo, $SoloDatos = false, ?callable 
             if (!$SoloDatos) {
                 $Create = $Pdo->query('SHOW CREATE TABLE ' . $TablaSql)->fetch(PDO::FETCH_ASSOC);
                 $CreateSql = $Create['Create Table'] ?? array_values($Create)[1];
-                SgceEscribirRespaldo($Handle, "DROP TABLE IF EXISTS {$TablaSql};\n" . $CreateSql . ";\n\n");
+                $Escribir("DROP TABLE IF EXISTS {$TablaSql};\n" . $CreateSql . ";\n\n");
             }
             if (in_array($Tabla, ['UsuariosTokensSeguridad', 'AvisosAcademicosCorreo'], true)) {
-                SgceEscribirRespaldo($Handle, "-- Se omite el estado de seguridad o de envíos de esta tabla.\n\n");
+                $Escribir("-- Se omite el estado de seguridad o de envíos de esta tabla.\n\n");
                 continue;
             }
             $Columnas = SgceColumnasInsertablesBackup($Pdo, $Tabla);
             if (!$Columnas) { continue; }
             $ColumnasSql = array_map(fn($C) => '`' . str_replace('`', '``', $C) . '`', $Columnas);
+            $Prefijo = 'INSERT INTO ' . $TablaSql . ' (' . implode(',', $ColumnasSql) . ') VALUES ';
+            $BaseBytes = strlen($Prefijo) + 2;
+            $Lote = [];
+            $Bytes = $BaseBytes;
             $BufferAnterior = $Pdo->getAttribute($AtributoBuffer);
             $Pdo->setAttribute($AtributoBuffer, false);
             $Stmt = null;
@@ -333,32 +358,39 @@ function SgceCrearRespaldoSql($Pdo, $RutaArchivo, $SoloDatos = false, ?callable 
                         }
                         $Vals[] = $Valor === null ? 'NULL' : $Pdo->quote((string)$Valor);
                     }
-                    SgceEscribirRespaldo($Handle, 'INSERT INTO ' . $TablaSql . ' (' . implode(',', $ColumnasSql) . ') VALUES (' . implode(',', $Vals) . ");\n");
+                    $Tupla = '(' . implode(',', $Vals) . ')';
+                    $Largo = strlen($Tupla);
+                    if ($Lote && (count($Lote) >= 200 || $Bytes + 1 + $Largo > $PresupuestoLote)) {
+                        $Escribir($Prefijo . implode(',', $Lote) . ";\n");
+                        $Lote = [];
+                        $Bytes = $BaseBytes;
+                    }
+                    $Bytes += $Largo + ($Lote ? 1 : 0);
+                    $Lote[] = $Tupla;
                 }
-                SgceEscribirRespaldo($Handle, "\n");
+                if ($Lote) { $Escribir($Prefijo . implode(',', $Lote) . ";\n"); }
+                $Escribir("\n");
                 $Progreso && $Progreso($Etapa, $NumeroTabla, $TotalTablas);
             } finally {
                 if ($Stmt instanceof PDOStatement) { $Stmt->closeCursor(); }
                 $Pdo->setAttribute($AtributoBuffer, $BufferAnterior);
             }
         }
-        SgceEscribirRespaldo($Handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+        $Escribir("SET FOREIGN_KEY_CHECKS=1;\n");
+        if ($LecturaPropia) { $Pdo->commit(); }
+        $Progreso && $Progreso('Finalizando la firma del archivo SQL…');
+        if (fseek($Handle, strlen($Cabecera), SEEK_SET) !== 0) { return false; }
+        SgceEscribirRespaldo($Handle, hash_final($Ctx));
         if (!fflush($Handle)) { throw new RuntimeException('No se pudo completar el SQL temporal.'); }
         fclose($Handle);
         $Handle = null;
-        if ($LecturaPropia) { $Pdo->commit(); }
-
-        $Firmado = tempnam(dirname($RutaArchivo), '.sgce-firmado-');
-        if ($Firmado === false) { return false; }
-        $Progreso && $Progreso('Firmando el archivo SQL…');
-        if (!SgceFirmarArchivoRespaldo($Tmp, $Firmado, $Progreso) || !rename($Firmado, $RutaArchivo)) { return false; }
+        if (!rename($Tmp, $RutaArchivo)) { return false; }
         @chmod($RutaArchivo, 0640);
         return true;
     } finally {
         if (is_resource($Handle)) { fclose($Handle); }
         if ($LecturaPropia && $Pdo->inTransaction()) { $Pdo->rollBack(); }
         @unlink($Tmp);
-        if (is_string($Firmado) && is_file($Firmado)) { @unlink($Firmado); }
     }
 }
 
@@ -588,32 +620,36 @@ function SgceEnviarArchivoSqlFirmado(string $RutaSqlSinFirma, string $NombreArch
     fclose($In);
 }
 
+function SgceLeerCabeceraFirmaRespaldo($Flujo): ?string {
+    // Encabezado ASCII de 77 bytes y salto de línea LF o CRLF.
+    $Linea = fgets($Flujo, 80);
+    return is_string($Linea) && preg_match('/\A-- SGCE_HMAC=([a-f0-9]{64})(?:\r?\n)?\z/i', $Linea, $M)
+        ? strtolower($M[1]) : null;
+}
+
 function SgceFirmaArchivoRespaldoValida(string $RutaArchivo, ?callable $Progreso = null): bool {
     if (!is_file($RutaArchivo) || !is_readable($RutaArchivo)) { return false; }
     $Handle = fopen($RutaArchivo, 'rb');
     if (!$Handle) { return false; }
-    $PrimeraLinea = fgets($Handle);
-    if (!is_string($PrimeraLinea) || !preg_match('/^-- SGCE_HMAC=([a-f0-9]{64})\R?$/i', $PrimeraLinea, $M)) {
-        fclose($Handle);
-        return false;
-    }
     try {
+        $Firma = SgceLeerCabeceraFirmaRespaldo($Handle);
+        if ($Firma === null) { return false; }
         $Ctx = hash_init('sha256', HASH_HMAC, SgceBackupSigningKey());
         $TotalBytes = (int)(fstat($Handle)['size'] ?? 0);
         $Progreso && $Progreso('Comprobando la firma del respaldo', 0, $TotalBytes);
         while (!feof($Handle)) {
             $Chunk = fread($Handle, 1024 * 1024);
-            if ($Chunk === false) { fclose($Handle); return false; }
+            if ($Chunk === false) { return false; }
             if ($Chunk !== '') {
                 hash_update($Ctx, $Chunk);
                 $Progreso && $Progreso('Comprobando la firma del respaldo', (int)ftell($Handle), $TotalBytes);
             }
         }
-        fclose($Handle);
-        return hash_equals(strtolower($M[1]), hash_final($Ctx));
+        return hash_equals($Firma, hash_final($Ctx));
     } catch (Throwable $E) {
-        fclose($Handle);
         return false;
+    } finally {
+        fclose($Handle);
     }
 }
 

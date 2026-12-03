@@ -18,6 +18,14 @@ La instalación usa Apache con PHP-FPM. Si el sitio recibe solicitudes a través
 5. Entra con la cuenta creada. Desde Configuración general abre el diagnóstico del servidor y revisa acceso, almacenamiento y avisos.
 6. Comprueba que abrir `Instalar.php` devuelve 404 después de completar el alta. Mantén los respaldos fuera de la carpeta pública.
 
+## Límites de recursos
+
+El asistente muestra los límites activos de PHP y permite continuar cuando sus valores restringen operaciones opcionales de gran tamaño. La plantilla `.user.ini` conserva los ajustes de errores y sesiones y hereda memoria, carga y tiempos del servidor. Revisa el tamaño del respaldo que piensas restaurar y conserva margen para el cuerpo multipart y los temporales.
+
+En HestiaCP, conserva los valores adecuados que ya tenga el sitio. Cuando sea necesario ajustarlos, alinea el máximo por archivo de PHP con `post_max_size`, `client_max_body_size` de Nginx y `LimitRequestBody` de Apache. Verifica también los tiempos de espera del pool PHP-FPM y del proxy. Si usas Cloudflare, la zona puede aplicar un límite adicional. El diagnóstico informa el techo PHP y el espacio libre observado sin garantizar el tamaño aceptado por toda la cadena.
+
+Las cargas pequeñas pueden funcionar con límites por debajo de los de un respaldo completo. Si la restauración se interrumpe, valida el transporte y el espacio de destino en una instancia aislada antes de volver a intentarla.
+
 ## Si se interrumpe la instalación
 
 Si la base tiene datos previos o el alta quedó a medias, conserva una copia y usa la pantalla de recuperación. La opción de recuperar la marca comprueba que el esquema y la cuenta inicial estén completos. Si quedaron tablas incompletas, devuelve la copia verificada a un entorno de prueba antes de continuar. Para una instalación con datos existentes, usa el paquete de actualización web.

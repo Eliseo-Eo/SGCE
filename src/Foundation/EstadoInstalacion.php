@@ -201,6 +201,9 @@ final class EstadoInstalacion
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') {
             $estilo = self::ruta('assets/css/sgce-estado.css');
             $inicio = self::ruta('index.php');
+            $accesoAdministrativo = !empty($recuperacion['accesoAdministrativo']) && $inicio !== null
+                ? $inicio . '?RecuperarServicio=1'
+                : null;
             $instalador = is_file(Path::root() . '/Instalar.php') && !self::presente(Path::storage('install.lock'))
                 ? self::ruta('Instalar.php')
                 : null;

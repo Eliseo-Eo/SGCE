@@ -11,16 +11,18 @@ require_once __DIR__ . '/vista.php';
 function Sgce256Diagnostico(string $sitio, string $privado, array $paquete, array $base): array
 {
     $local = Sgce256ArchivosLocales($sitio);
-    [$indice, $variaciones] = Sgce256Perfil($paquete['plan'], $base['version'], $local);
+    $htaccess = is_file($sitio . '/.htaccess') ? Sgce256Htaccess($sitio) : '';
+    [$indice, $variaciones] = Sgce256Perfil($paquete['plan'], $base['version'], $local, $htaccess);
     $origen = $indice === null ? null : $paquete['plan']['origenes'][$indice];
     $cambios = ['agregar' => [], 'modificar' => [], 'retirar' => [], 'conservar' => []];
     $publicable = false;
     if ($origen !== null) {
-        [$objetivo] = Sgce256Objetivo($paquete['plan'], $indice);
+        $ajustes = Sgce256AjustesServidor($paquete, $indice, $local, $htaccess);
+        [$objetivo] = Sgce256Objetivo($paquete['plan'], $indice, $ajustes['objetivo']);
         $cambios['agregar'] = array_keys(array_diff_key($objetivo, $local));
         $cambios['retirar'] = array_keys(array_diff_key($local, $objetivo));
         $cambios['modificar'] = array_keys(array_diff_assoc(array_intersect_key($objetivo, $local), $local));
-        $cambios['conservar'] = $origen['conservar'] ?? [];
+        $cambios['conservar'] = array_merge($origen['conservar'] ?? [], $ajustes['conservar']);
         $publicable = Sgce256RutasPublicables($sitio, $privado, array_merge(
             ['.htaccess'], $cambios['agregar'], $cambios['modificar'], $cambios['retirar']));
     }
@@ -114,8 +116,8 @@ function Sgce256PrepararReversion(PDO $pdo, string $sitio, string $privado, arra
 function Sgce256Avanzar(PDO $pdo, string $sitio, string $privado, array $paquete, array &$estado, string $accion): void
 {
     $dir = Sgce256DirOperacion($privado, $estado);
-    $anterior = $paquete['plan']['origenes'][$estado['perfil']]['archivos'];
-    [$objetivo, $manifesto] = Sgce256Objetivo($paquete['plan'], $estado['perfil']);
+    $anterior = Sgce256HuellasConfiguracion($paquete['plan']['origenes'][$estado['perfil']]['archivos'], $estado['config_origen'] ?? []);
+    [$objetivo, $manifesto] = Sgce256Objetivo($paquete['plan'], $estado['perfil'], $estado['config_objetivo'] ?? []);
     Sgce256ComprobarConfiguracion($estado);
     if ($accion === 'restaurar') { Sgce256PrepararReversion($pdo, $sitio, $privado, $estado, $objetivo); return; }
     $fase = $estado['fase'];

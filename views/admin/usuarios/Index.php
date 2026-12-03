@@ -124,7 +124,7 @@
                 <tbody>
                 <?php foreach ($Usuarios as $U): ?>
                     <?php $FormEditar = 'FormEditarUsuario' . (int)$U['Id']; ?>
-                    <tr>
+                    <tr id="usuario-<?= (int)$U['Id'] ?>">
                         <td>
                             <input form="<?= $FormEditar ?>" name="NombreCompleto" class="form-control form-control-sm UpperInput" maxlength="140" value="<?= htmlspecialchars($U['NombreCompleto']) ?>" required>
                         </td>
@@ -151,14 +151,7 @@
                             <?php endif; ?>
                         </td>
                         <td class="text-center SgceUserStatusCell">
-                            <label class="SgceSwitch <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'IsDisabled' : '' ?>" title="<?= ((int)$U['Activo'] === 1) ? 'Usuario activo' : 'Usuario inactivo' ?>">
-                                <input form="<?= $FormEditar ?>" class="SgceSwitchInput" type="checkbox" name="Activo" <?= ((int)$U['Activo'] === 1) ? 'checked' : '' ?> <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>>
-                                <span class="SgceSwitchSlider" aria-hidden="true"></span>
-                                <span class="SgceSwitchText"><?= ((int)$U['Activo'] === 1) ? 'Activo' : 'Inactivo' ?></span>
-                                <?php if ((int)$U['Id'] === (int)$UserSession['Id']): ?>
-                                    <input form="<?= $FormEditar ?>" type="hidden" name="Activo" value="1">
-                                <?php endif; ?>
-                            </label>
+                            <span class="SgceUsersState <?= (int)$U['Activo'] === 1 ? 'is-active' : '' ?>"><?= (int)$U['Activo'] === 1 ? 'Activo' : 'Inactivo' ?></span>
                         </td>
                         <td class="text-center">
                             <div class="ActionsInline">
@@ -178,22 +171,26 @@
                                 <?php elseif ((int)$U['Activo'] === 1): ?>
                                     <button type="button" class="BtnSmall BtnReactivate SgceBtnWarning" disabled title="No puedes reiniciar el acceso de tu propia cuenta" aria-label="Reiniciar acceso: no disponible para tu propia cuenta"><i class="fa-solid fa-key" aria-hidden="true"></i> Reiniciar</button>
                                 <?php endif; ?>
-                                <?php if ((int)$U['Activo'] === 1): ?>
-                                    <?php $FormBaja = 'FormBajaUsuario' . (int)$U['Id']; ?>
-                                    <form id="<?= $FormBaja ?>" method="POST">
-                                        <?= CampoCsrf() ?>
-                                        <input type="hidden" name="Accion" value="DesactivarUsuario">
-                                        <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnDisable" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($U['NombreCompleto'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR USUARIO" data-sgce-confirm-subtitle="CONTROL DE ACCESO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTE USUARIO?" data-sgce-confirm-detail="El usuario dejará de poder iniciar sesión, pero sus registros se conservarán en el sistema." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-user-slash" <?= ((int)$U['Id'] === (int)$UserSession['Id']) ? 'disabled' : '' ?>><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Desactivar</button>
-                                    </form>
-                                <?php else: ?>
-                                    <form method="POST">
-                                        <?= CampoCsrf() ?>
-                                        <input type="hidden" name="Accion" value="ReactivarUsuario">
-                                        <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
-                                        <button type="submit" class="BtnSmall BtnReactivate"><i class="fa-solid fa-user-check" aria-hidden="true"></i> Reactivar</button>
-                                    </form>
-                                <?php endif; ?>
+                                <?php $PuedeDesactivar = (int)$U['Id'] !== (int)$UserSession['Id']; ?>
+                                <?php $Activar = (int)$U['Activo'] !== 1; ?>
+                                <form method="POST">
+                                    <?= CampoCsrf() ?>
+                                    <input type="hidden" name="Accion" value="<?= $Activar ? 'ReactivarUsuario' : 'DesactivarUsuario' ?>">
+                                    <input type="hidden" name="Id" value="<?= (int)$U['Id'] ?>">
+                                    <button type="submit" class="BtnSmall <?= $Activar ? 'BtnReactivate' : 'BtnDisable' ?>"
+                                        data-sgce-confirm="<?= $Activar ? 'activate' : 'delete' ?>"
+                                        data-sgce-confirm-record="<?= HGlobal($U['NombreCompleto']) ?>"
+                                        data-sgce-confirm-title="<?= $Activar ? 'ACTIVAR USUARIO' : 'DESACTIVAR USUARIO' ?>"
+                                        data-sgce-confirm-subtitle="CONTROL DE ACCESO"
+                                        data-sgce-confirm-message="<?= $Activar ? '¿DESEAS ACTIVAR ESTE USUARIO?' : '¿DESEAS DESACTIVAR ESTE USUARIO?' ?>"
+                                        data-sgce-confirm-detail="<?= $Activar ? 'El usuario podrá volver a iniciar sesión.' : 'El usuario perderá el acceso. Sus registros se conservarán.' ?>"
+                                        data-sgce-confirm-button="<?= $Activar ? 'SÍ, ACTIVAR' : 'SÍ, DESACTIVAR' ?>"
+                                        data-sgce-confirm-loading="<?= $Activar ? 'ACTIVANDO…' : 'DESACTIVANDO…' ?>"
+                                        data-sgce-confirm-icon="<?= $Activar ? 'fa-user-check' : 'fa-user-slash' ?>"
+                                        <?= !$Activar && !$PuedeDesactivar ? 'disabled title="No puedes desactivar tu propia cuenta"' : '' ?>>
+                                        <i class="fa-solid <?= $Activar ? 'fa-user-check' : 'fa-user-slash' ?>" aria-hidden="true"></i> <?= $Activar ? 'Activar' : 'Desactivar' ?>
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>
@@ -205,6 +202,9 @@
             </table>
         </div>
         <?= SgceRenderPager('PagUsuarios', $Pagina, $TotalUsuarios, $PorPagina) ?>
+        <?php if ((int)($_GET['UsuarioActualizado'] ?? 0) > 0): ?>
+            <p class="mt-2 mb-0"><a href="UsuariosAdmin.php?Estado=todos">Mostrar todos los usuarios</a></p>
+        <?php endif; ?>
     </div>
 </div>
 

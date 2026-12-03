@@ -8,9 +8,10 @@ if(!$UserSession){header('Location: index.php');exit;}
 if(!SgcePuedeVerActividad($UserSession)){SgceDenegarAcceso('Solo el administrador puede consultar actividad y rendimiento.');}
 $Desde=trim((string)($_GET['Desde']??date('Y-m-d',strtotime('-29 days'))));
 $Hasta=trim((string)($_GET['Hasta']??date('Y-m-d')));
-$Datos = SgceActividadAdminDatos($Pdo, $Desde, $Hasta, $_GET);
+$SoloDetalle = ($_GET['VistaDetalle'] ?? '') === 'fragmento';
+$Datos = SgceActividadAdminDatos($Pdo, $Desde, $Hasta, $_GET, SoloDetalle: $SoloDetalle);
 $DetalleActividad = SgceActividadDetalleSeleccionado($Pdo, $Datos, $_GET);
-if (($_GET['VistaDetalle'] ?? '') === 'fragmento') {
+if ($SoloDetalle) {
     header('Cache-Control: no-store');
     if ($DetalleActividad === null) {
         http_response_code(404);

@@ -65,7 +65,8 @@ function SgceMateriaGrupoTieneDatosAcademicos(PDO $Pdo, int $MateriaGrupoId): bo
     return false;
 }
 
-function SgceMateriaGrupoCrearOReactivar(PDO $Pdo, int $GrupoId, string $MateriaNombre, int $HorasSemana, int $CicloId = 0): int {
+function SgceMateriaGrupoCrearOReactivar(PDO $Pdo, int $GrupoId, string $MateriaNombre, int $HorasSemana, int $CicloId = 0, ?int &$ActivoAnterior = null): int {
+    $ActivoAnterior = null;
     $MateriaNombre = SgceNormalizarMayusculas($MateriaNombre);
     $MateriaBusqueda = function_exists('SgceTextoBusquedaNormalizado') ? SgceTextoBusquedaNormalizado($MateriaNombre) : $MateriaNombre;
     $HorasSemana = SgceHorasMateriaSeguro($HorasSemana);
@@ -103,6 +104,7 @@ function SgceMateriaGrupoCrearOReactivar(PDO $Pdo, int $GrupoId, string $Materia
                 $Pdo->prepare('UPDATE MateriasGrupo SET MateriaNombre = ?, MateriaBusqueda = ?, HorasSemana = ?, Activo = 1 WHERE Id = ?')->execute([$MateriaNombre, $MateriaBusqueda, $HorasSemana, $Id]);
             }
             if ($TransaccionPropia) { $Pdo->commit(); }
+            $ActivoAnterior = (int)$Existente['Activo'];
             return $Id;
         }
 

@@ -200,6 +200,9 @@ progress::-webkit-progress-bar{background:#ecf0f6}progress::-webkit-progress-val
 </div>
 <?php endforeach; ?>
 <?php if ($diag['variaciones']): ?><div><h3>Diferencias del origen más próximo</h3>
+<?php if (in_array('.htaccess', $diag['variaciones']['modificados'] ?? [], true)): ?>
+<p class="aviso">Revisa el archivo .htaccess. Se admiten reglas locales añadidas al final de una configuración oficial intacta. Si se editó el bloque oficial, la actualización requiere revisión previa.</p>
+<?php endif; ?>
 <ul><?php foreach ($diag['variaciones'] as $clave => $rutas): ?><?php foreach ($rutas as $ruta): ?><li><?= Sgce256Html(ucfirst($clave)) ?> · <code><?= Sgce256Html($ruta) ?></code></li><?php endforeach; ?><?php endforeach; ?></ul></div><?php endif; ?>
 </div></details>
 <p><?= $diag['cola'] ? 'La tabla AvisosAcademicosCorreo y sus índices se conservan.' : 'Se crean la tabla AvisosAcademicosCorreo y sus índices.' ?> La versión registrada se cambia a 1.0.256. Se conservan las configuraciones locales y el almacenamiento.</p>

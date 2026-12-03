@@ -539,24 +539,6 @@ function SgcePublicoFormatoCalificacion($Valor) {
 
 function SgcePublicoResponderExportacion(PDO $Pdo, string $Formato, string $Titulo, string $Subtitulo,
     array $Cabeceras, array $Filas, string $Archivo, array $Anchos): void {
-    if ($Formato === 'Pdf') {
-        SgcePdfRespuestaTabla($Pdo, $Titulo, $Subtitulo, $Cabeceras, $Filas, $Archivo, 'L', $Anchos);
-        return;
-    }
-
-    $Columnas = [];
-    foreach ($Cabeceras as $Indice => $Etiqueta) {
-        $Ancho = $Anchos[$Indice];
-        $Columnas[] = ['key' => $Indice, 'label' => $Etiqueta, 'pdf_width' => $Ancho, 'excel_width' => max(10, $Ancho / 5)];
-    }
-
-    if ($Formato === 'Excel') {
-        require_once __DIR__ . '/SGCE_Xlsx.php';
-        $Config = SgceObtenerConfiguracion($Pdo);
-        $Color = (string)($Config['ColorInstitucional'] ?? '#97051E');
-        SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, 'Reporte', $Color);
-        return;
-    }
-
-    SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, SinCache: true);
+    $Columnas = SgceReporteColumnasPosicionales($Cabeceras, $Anchos);
+    SgceReporteSalida($Pdo, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, SinCache: true);
 }

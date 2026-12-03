@@ -30,7 +30,7 @@ ASSETS = {
     '.css', '.js', '.woff', '.woff2', '.ttf', '.otf', '.eot',
     '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico',
 }
-CONFIG = {'.htaccess', 'index.html', 'Conexion.php', 'database.php', 'database.local.example.php'}
+CONFIG = {'.htaccess', 'index.html', 'Conexion.php', 'Mysql.php', 'database.php', 'database.local.example.php'}
 DOCS = {
     'docs/INSTALACION.md', 'docs/ACTUALIZACION.md', 'docs/VALIDACION.md',
     'docs/nginx/sgce-production.conf',
@@ -58,6 +58,8 @@ def incluir(ruta):
                 and not set(partes[1:-1]) & {'uploads', 'tmp', 'backups'}
                 and (ruta.suffix in ASSETS or nombre in PROTECCIONES | {'LICENSE', 'LICENSE.txt', 'OFL.txt'}))
     if carpeta in RAICES_APLICACION:
+        if carpeta == 'install' and partes[1].startswith('actualizador-web-'):
+            return False
         return (not set(partes[1:-1]) & {'uploads', 'tmp', 'backups', 'logs', 'tests', 'dev'}
                 and (nombre in PROTECCIONES or ruta.suffix == '.php' or ruta.as_posix() == 'install/SGCE.sql'))
     return False
@@ -84,8 +86,8 @@ def preparar(destino):
             if ruta.is_file() and incluir(ruta.relative_to(RAIZ)):
                 archivos.append(ruta.relative_to(RAIZ))
     obligatorios = RAICES_PHP | DOCS | {
-        'VERSION.txt', '.htaccess', '.user.ini', 'config/database.php', 'config/database.local.example.php',
-        'storage/.htaccess', 'install/SGCE.sql', 'install/20261130-indice-historial-conducta.php',
+        'VERSION.txt', '.htaccess', '.user.ini', 'config/database.php', 'config/database.local.example.php', 'config/Mysql.php',
+        'storage/.htaccess', 'install/SGCE.sql', 'install/SchemaAvisosAcademicos.php',
         'assets/css/sgce-release.css', 'assets/css/sgce-report-print.css', 'app/bootstrap.php',
     }
     faltantes = sorted(obligatorios - {p.as_posix() for p in archivos})

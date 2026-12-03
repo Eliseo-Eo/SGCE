@@ -105,7 +105,6 @@ try {
         }
         $Bloqueo = $Llave;
         session_write_close();
-        if (function_exists('set_time_limit')) { set_time_limit(120); }
 
         if ($Accion === 'recuperar') {
             $Finalizada = $Motor->Recuperar($Pdo);

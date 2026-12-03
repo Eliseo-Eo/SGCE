@@ -1,4 +1,7 @@
 <?php
+
+use Sgce\Foundation\CapacidadesServidor;
+
 if (!defined('SGCE_INSTALLER')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 
@@ -180,21 +183,6 @@ function InstalarSessionSavePathReal() {
     return $Ruta !== '' ? $Ruta : sys_get_temp_dir();
 }
 
-function InstalarIniBytes($Valor): int {
-    $Texto = trim((string)$Valor);
-    if ($Texto === '') { return 0; }
-    if ($Texto === '-1') { return PHP_INT_MAX; }
-    if (!preg_match('/^([0-9]+(?:\.[0-9]+)?)\s*([KMGTP]?)(?:B)?$/i', $Texto, $M)) {
-        return (int)$Texto;
-    }
-    $Numero = (float)$M[1];
-    $Unidad = strtoupper((string)($M[2] ?? ''));
-    $Potencias = [''=>0,'K'=>1,'M'=>2,'G'=>3,'T'=>4,'P'=>5];
-    $Potencia = $Potencias[$Unidad] ?? 0;
-    $Bytes = $Numero * (1024 ** $Potencia);
-    return $Bytes >= PHP_INT_MAX ? PHP_INT_MAX : (int)round($Bytes);
-}
-
 function InstalarMotorBaseDatosInfo(PDO $Pdo): array {
     $VersionRaw = trim((string)$Pdo->query('SELECT VERSION()')->fetchColumn());
     $Comentario = '';
@@ -240,24 +228,36 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
             : 'PHP mail() no está disponible. SGCE necesita un MTA local funcional para verificación, recuperación y recordatorios académicos.'
     );
 
-    $UploadMax = trim((string)ini_get('upload_max_filesize'));
-    $PostMax = trim((string)ini_get('post_max_size'));
-    $MemoryLimit = trim((string)ini_get('memory_limit'));
-    $MaxExecution = trim((string)ini_get('max_execution_time'));
-    $UploadOk = InstalarIniBytes($UploadMax) >= (512 * 1024 * 1024);
-    $PostOk = InstalarIniBytes($PostMax) >= (520 * 1024 * 1024);
-    $MemoryBytes = InstalarIniBytes($MemoryLimit);
-    $MemoryOk = $MemoryLimit === '-1' || $MemoryBytes >= (192 * 1024 * 1024);
-    $ExecutionSegundos = (int)$MaxExecution;
-    $ExecutionOk = $ExecutionSegundos === 0 || $ExecutionSegundos >= 180;
-    $LimitesOk = $UploadOk && $PostOk && $MemoryOk && $ExecutionOk;
+    $Subida = CapacidadesServidor::subidaPhp();
+    $Techo = $Subida['limite_bytes'];
+    $Post = $Subida['post_bytes'];
+    $Memoria = CapacidadesServidor::directiva('memory_limit');
+    $Ejecucion = CapacidadesServidor::directiva('max_execution_time');
+    $DetalleSubida = match (true) {
+        !$Subida['habilitada'] => 'La carga multipart está deshabilitada en PHP.',
+        $Techo === null => 'El techo de carga de PHP no se pudo verificar.',
+        default => 'Techo teórico por archivo en PHP: ' . CapacidadesServidor::formatoBytes($Techo) . '.',
+    };
+    $DetalleSubida .= ' Memoria por proceso: ' . ($Memoria ?? 'no verificable')
+        . '. Ejecución PHP: ' . ($Ejecucion === null ? 'no verificable' : $Ejecucion . ' s (0 indica sin tope PHP)')
+        . '. El cuerpo multipart necesita margen. El servidor HTTP o proxy puede aplicar límites adicionales.';
+    $Temporal = CapacidadesServidor::espacioTemporalSubida();
+    $DetalleSubida .= $Temporal === null
+        ? ' Espacio temporal sin verificar.'
+        : ' Espacio libre temporal observado: ' . CapacidadesServidor::formatoBytes($Temporal) . '.';
+    $MemoriaBytes = CapacidadesServidor::cantidadBytes($Memoria);
+    $EjecucionSegundos = CapacidadesServidor::cantidadBytes($Ejecucion);
+    $RevisarLimites = !$Subida['habilitada'] || $Techo === null || $Techo < 25 * 1024 ** 2
+        || ($Post !== null && $Post <= ($Subida['archivo_bytes'] ?? 0))
+        || ($Temporal !== null && $Techo !== null && $Temporal < $Techo)
+        || ($MemoriaBytes !== null && $MemoriaBytes >= 0 && $MemoriaBytes < 64 * 1024 ** 2)
+        || ($EjecucionSegundos !== null && $EjecucionSegundos > 0 && $EjecucionSegundos < 30);
     InstalarAddCheck(
         $Checks,
         'php_upload_limits',
         'Límites de subida y ejecución PHP',
-        $LimitesOk ? 'ok' : 'error',
-        'upload_max_filesize=' . $UploadMax . ' | post_max_size=' . $PostMax . ' | memory_limit=' . $MemoryLimit . ' | max_execution_time=' . $MaxExecution .
-        '. Para producción SGCE necesita al menos 512 MiB de subida y 520 MiB de POST para restaurar un respaldo completo, con memoria >=192 MiB y 180 s de ejecución (o 0=sin límite). Verifica los límites efectivos de PHP y del proxy.'
+        $RevisarLimites ? 'warning' : 'ok',
+        $DetalleSubida . ' Estos valores pueden limitar restauraciones, importaciones y reportes grandes.'
     );
     $Zona = date_default_timezone_get() ?: '';
     InstalarAddCheck($Checks, 'timezone', 'Zona horaria PHP', $Zona === 'America/Mexico_City' ? 'ok' : 'warning', 'Zona horaria detectada: ' . ($Zona !== '' ? $Zona : 'sin definir') . '. SGCE se configura para America/Mexico_City.');

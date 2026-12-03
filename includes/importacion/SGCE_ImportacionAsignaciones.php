@@ -209,12 +209,13 @@ function SgceImportacionAsignacionesResolverFila(PDO $Pdo, array $Data, int $Num
     ];
 }
 
-function SgceImportacionAsignacionesExtraerDatos(array $Filas): array {
+function SgceImportacionAsignacionesExtraerDatos(iterable $Filas): array {
     $Datos = [];
     foreach ($Filas as $Indice => $Data) {
         $Data = array_values(array_map(static fn($V) => trim((string)$V), (array)$Data));
         if (EsFilaVacia($Data)) { continue; }
         if (EsEncabezadoAsignacion($Data)) { continue; }
+        if (count($Datos) >= 5000) { throw new RuntimeException('El archivo supera el máximo de 5000 asignaciones por operación.'); }
         $Datos[] = ['Fila' => $Indice + 1, 'Datos' => $Data];
     }
     return $Datos;

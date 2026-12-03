@@ -112,3 +112,18 @@ function LeerFilasImportacionSubida($Archivo, $NombresHojaPreferidos = []) {
     throw new RuntimeException('Formato de archivo no permitido.');
 }
 
+function SgcePrepararFilasImportacionSubida(array $Archivo, array $Hojas, callable $Validar, string $EtapaCsv): iterable {
+    $EsCsv = ExtensionImportacion($Archivo['name'] ?? '') === 'csv';
+    $Ruta = (string)($Archivo['tmp_name'] ?? '');
+    $Filas = $EsCsv ? SgceIterarFilasCsv($Ruta) : LeerFilasImportacionSubida($Archivo, $Hojas);
+    $Error = $Validar($Filas);
+    if ($Error !== '') { throw new RuntimeException($Error); }
+    if (!$EsCsv) { return $Filas; }
+
+    // La validación del formato solo inspecciona hasta la primera fila de datos.
+    $Progreso = function_exists('SgceRutaEstadoOperacion') && SgceRutaEstadoOperacion() !== null
+        ? static fn($Etapa, $Leidas, $Total) => SgcePublicarProgreso($EtapaCsv, $Leidas, $Total)
+        : null;
+    return SgceIterarFilasCsv($Ruta, $Progreso);
+}
+

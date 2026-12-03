@@ -33,7 +33,6 @@ function SgceReporteFilasPdf(array $Columnas, array $Filas): array {
         foreach ($Columnas as $Col) {
             $Key = (string)($Col['key'] ?? '');
             $Valor = is_array($Fila) ? ($Fila[$Key] ?? '') : '';
-            if (is_float($Valor)) { $Valor = rtrim(rtrim(number_format($Valor, 2, '.', ''), '0'), '.'); }
             $R[] = (string)$Valor;
         }
         $Salida[] = $R;
@@ -46,9 +45,9 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
     $Titulos = array_map(static fn($Col) => (string)($Col['label'] ?? $Col['key'] ?? ''), $Columnas);
     $Anchos = SgcePdfAnchosColumnas($Titulos, array_map(static fn($C) => $C['pdf_width'] ?? 0, $Columnas));
     $Disponible = $Orientacion === 'P' ? 540 : 720;
-    $Bloques = count($Columnas) <= 8 ? [array_keys($Columnas)] : SgcePdfBloquesColumnas($Anchos, $Disponible, $Fijas);
+    [$Anchos, $Bloques] = SgceReporteDistribuirColumnas($Anchos, $Disponible, $Fijas);
     if (count($Bloques) > 1 && !is_array($Filas)) { $Filas = iterator_to_array($Filas, false); }
-    $Total ??= count($Filas);
+    $TotalReal = 0;
     $Cfg = SgceObtenerConfiguracion($Pdo);
     $Esc = static fn($V) => htmlspecialchars((string)$V, ENT_QUOTES, 'UTF-8');
     $Asset = static function(string $Ruta): string {
@@ -92,28 +91,30 @@ function SgceReporteImprimir(PDO $Pdo, string $Titulo, string $Subtitulo, array 
         </header>
 
         <?php foreach ($Bloques as $Indice => $Bloque): ?>
-        <div class="SgcePrintTableWrap<?= $Indice > 0 ? ' SgcePrintNextBlock' : '' ?>">
+        <div class="SgcePrintTableWrap<?= $Indice > 0 ? ' SgcePrintNextBlock' : '' ?>"<?= count($Bloque) >= 6 ? ' tabindex="0" role="region" aria-label="Tabla del reporte"' : '' ?>>
             <?php if (count($Bloques) > 1): ?><h2><?= $Esc($Titulo) ?> · Columnas <?= $Indice + 1 ?> de <?= count($Bloques) ?></h2><?php endif; ?>
-            <table class="SgcePrintTable">
+            <table class="SgcePrintTable<?= count($Bloque) >= 6 ? ' SgcePrintTableAncha' : '' ?>">
                 <colgroup>
                     <?php $AnchoBloque = array_sum(array_intersect_key($Anchos, array_flip($Bloque))); foreach ($Bloque as $I): ?>
-                        <col width="<?= (int)max(1, floor(100 * $Anchos[$I] / $AnchoBloque)) ?>%">
+                        <col width="<?= max(1, round(100 * $Anchos[$I] / $AnchoBloque, 2)) ?>%">
                     <?php endforeach; ?>
                 </colgroup>
                 <thead><tr><?php foreach ($Bloque as $I): ?><th scope="col"><?= $Esc($Columnas[$I]['label'] ?? $Columnas[$I]['key'] ?? '') ?></th><?php endforeach; ?></tr></thead>
                 <tbody>
-                <?php if ($Total === 0): ?>
-                    <tr><td class="SgcePrintEmpty" colspan="<?= max(1, count($Bloque)) ?>"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Sin registros disponibles.</span></td></tr>
-                <?php else: foreach ($Filas as $Fila): ?>
+                <?php $FilasImpresas = 0; foreach ($Filas as $Fila): $FilasImpresas++; ?>
                     <tr><?php foreach ($Bloque as $I): $K = $Columnas[$I]['key'] ?? $I; ?><td><?= $Esc($Fila[$K] ?? '') ?></td><?php endforeach; ?></tr>
-                <?php endforeach; endif; ?>
+                <?php endforeach; ?>
+                <?php if ($FilasImpresas === 0): ?>
+                    <tr><td class="SgcePrintEmpty" colspan="<?= max(1, count($Bloque)) ?>"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Sin registros disponibles.</span></td></tr>
+                <?php endif; ?>
+                <?php if ($Indice === 0) { $TotalReal = $FilasImpresas; } ?>
                 </tbody>
             </table>
         </div>
         <?php endforeach; ?>
 
         <footer class="SgcePrintFooter">
-            <span>Total: <?= $Total ?> registro(s).</span>
+            <span>Total: <?= $TotalReal ?> registro(s).</span>
             <span>SGCE · CheoSoft</span>
         </footer>
     </main>
@@ -133,14 +134,24 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
     }
 
     $Progreso = SgceRutaEstadoOperacion() !== null ? 'SgcePublicarProgreso' : null;
+    SgceReporteSalida($Pdo, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Orientacion,
+        $Hoja, $ColumnasFijas, $Total, $Progreso);
+}
+
+function SgceReporteSalida(PDO $Pdo, string $Formato, string $Titulo, string $Subtitulo, array $Columnas,
+    iterable $Filas, string $Archivo, string $Orientacion = 'L', string $Hoja = 'Reporte', array $ColumnasFijas = [],
+    ?int $Total = null, ?callable $Progreso = null, bool $SinCache = false): void {
     if ($Formato === 'Excel') {
         require_once __DIR__ . '/SGCE_Xlsx.php';
         $CfgReporte = SgceObtenerConfiguracion($Pdo);
         $ColorReporte = (string)($CfgReporte['ColorInstitucional'] ?? '#97051E');
-        SgceXlsxRespuestaTabla($Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte, $Total, $Progreso);
+        $Escuela = (string)($CfgReporte['NombreEscuela'] ?? '');
+        $Detalle = implode(' | ', array_filter([$Escuela, $Subtitulo], static fn($Texto) => $Texto !== ''));
+        SgceXlsxRespuestaTabla($Titulo, $Detalle, $Columnas, $Filas, $Archivo, $Hoja, $ColorReporte, $Total, $Progreso,
+            ColumnasFijas: $ColumnasFijas, Orientacion: $Orientacion);
     }
     if ($Formato === 'Imprimir') {
-        SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, $Orientacion, $ColumnasFijas, $Total);
+        SgceReporteImprimir($Pdo, $Titulo, $Subtitulo, $Columnas, $Filas, $Orientacion, $ColumnasFijas, $Total, $SinCache);
     }
     $Headers = array_map(static fn($C) => (string)($C['label'] ?? $C['key'] ?? ''), $Columnas);
     $Rows = (static function () use ($Columnas, $Filas): Generator {
@@ -154,12 +165,17 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
 
 function SgceReportePosicional(PDO $Pdo, array $Usuario, string $Formato, string $Titulo, string $Subtitulo,
     array $Cabeceras, iterable $Filas, string $Archivo, string $Orientacion, array $Anchos, array $Fijas = [], ?int $Total = null): void {
+    $Columnas = SgceReporteColumnasPosicionales($Cabeceras, $Anchos);
+    SgceReporteResponder($Pdo, $Usuario, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Orientacion, ColumnasFijas: $Fijas, Total: $Total);
+}
+
+function SgceReporteColumnasPosicionales(array $Cabeceras, array $Anchos): array {
     $Columnas = [];
     foreach ($Cabeceras as $I => $Etiqueta) {
         $Ancho = (float)($Anchos[$I] ?? 85);
         $Columnas[] = ['key' => $I, 'label' => $Etiqueta, 'pdf_width' => $Ancho, 'excel_width' => max(10, $Ancho / 5)];
     }
-    SgceReporteResponder($Pdo, $Usuario, $Formato, $Titulo, $Subtitulo, $Columnas, $Filas, $Archivo, $Orientacion, ColumnasFijas: $Fijas, Total: $Total);
+    return $Columnas;
 }
 
 function SgceReporteBotones(string $Entidad, array $Params = [], string $DynamicTable = '', string $Ruta = 'ExportarListado.php'): string {

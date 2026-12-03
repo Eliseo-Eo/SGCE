@@ -86,7 +86,6 @@ if ($Seccion === 'detalle') {
     }
     $Extra='Actividad/asistencia: '.$D['Desde'].' a '.$D['Hasta'].' · Planeaciones/calificaciones: ciclo activo completo (incluye ventanas futuras). Sin registro no implica incumplimiento. Búsqueda: '.($D['Buscar']?:'todas').' · Conexión: '.($D['Opciones']['Estado']?:'todos').' · Cuenta: '.($D['Opciones']['CuentaEstado']?:'todas').' · Planeaciones: '.($D['Opciones']['PlaneacionesEstado']?:'todas').' · Calificaciones: '.($D['Opciones']['CalificacionesEstado']?:'todas');
 }
-if ($Formato==='Pdf' && count($Filas)>1800) { http_response_code(413); exit('Reduce el rango o exporta Excel.'); }
 $Archivo = $Seccion === 'detalle'
     ? 'SGCE_Actividad_' . $Detalle['Tipo'] . '_docente_' . (int)$Detalle['Docente']['Id']
     : 'SGCE_Actividad_' . $Seccion;

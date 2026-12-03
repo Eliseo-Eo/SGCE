@@ -231,9 +231,6 @@ function SgceLayoutAdminApplicationList(string $Tab): array {
     $Editables = ['maestros', 'grupos', 'alumnos', 'materias', 'asignaciones'];
     $PaginacionServidor = ['maestros', 'grupos', 'expedientes', 'alumnos', 'materias', 'asignaciones', 'bitacora'];
     $Scripts = [];
-    if (in_array($Tab, ['grupos', 'alumnos', 'asignaciones', 'bitacora', 'expedientes'], true)) {
-        $Scripts[] = 'assets/js/admin/AdminTableLayout.js';
-    }
     if (in_array($Tab, $Editables, true)) {
         $Scripts[] = 'assets/js/shared/file-picker.js';
         $Scripts[] = 'assets/js/admin/AdminEditModals.js';

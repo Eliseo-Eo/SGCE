@@ -8,15 +8,11 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
         }
 
         try {
-            $Filas = LeerFilasImportacionSubida($_FILES['CsvDocentes'], ['Docentes', 'Maestros']);
+            $Filas = SgcePrepararFilasImportacionSubida($_FILES['CsvDocentes'], ['Docentes', 'Maestros'],
+                'SgceValidarImportacionDocentesPrevia', 'Validando docentes');
         } catch (Exception $E) {
             error_log('SGCE importación docentes: ' . $E->getMessage());
             RedirectAdminImportar('maestros', $E->getMessage(), true);
-        }
-
-        $ErrorFormatoPrevio = SgceValidarImportacionDocentesPrevia($Filas);
-        if ($ErrorFormatoPrevio !== '') {
-            RedirectAdminImportar('maestros', $ErrorFormatoPrevio, true);
         }
 
         $Insertados = 0;
@@ -28,43 +24,45 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
         $UsuariosArchivo = [];
         $ErroresImportacion = [];
 
-        $TotalFilas = count($Filas);
-        $Leidas = 0;
-        foreach ($Filas as $NumeroFila => $Data) {
-            SgcePublicarProgreso('Validando docentes', $Leidas++, $TotalFilas);
-            if (EsFilaVacia($Data)) { continue; }
-            if (EsEncabezadoDocente($Data)) { $Saltados++; continue; }
+        try {
+            $TotalFilas = is_array($Filas) ? count($Filas) : null;
+            $Leidas = 0;
+            foreach ($Filas as $Data) {
+                if ($TotalFilas !== null) { SgcePublicarProgreso('Validando docentes', $Leidas++, $TotalFilas); }
+                if (EsFilaVacia($Data)) { continue; }
+                if (EsEncabezadoDocente($Data)) { $Saltados++; continue; }
 
-            if (!isset($Data[0], $Data[1], $Data[2])) {
-                $Invalidos++;
-                continue;
+                if (!isset($Data[0], $Data[1], $Data[2])) {
+                    $Invalidos++;
+                    continue;
+                }
+
+                $Nombre = SgceNormalizarNombre($Data[0]);
+                $User = trim((string)$Data[1]);
+                $Pass = (string)$Data[2];
+
+                if ($Nombre === '' || $User === '' || $Pass === '' || SgceValidarPasswordFuerte($Pass) !== true
+                    || !preg_match('/^[a-zA-Z0-9._@-]{3,80}$/', $User)) {
+                    $Invalidos++;
+                    continue;
+                }
+
+                if (isset($UsuariosArchivo[$User])) {
+                    $Duplicados++;
+                    continue;
+                }
+
+                $UsuariosArchivo[$User] = true;
+                $Pendientes[] = [
+                    'Nombre' => $Nombre,
+                    'Username' => $User,
+                    'Password' => $Pass,
+                ];
             }
-
-            $Nombre = SgceNormalizarNombre($Data[0]);
-            $User = trim((string)$Data[1]);
-            $Pass = (string)$Data[2];
-
-            if ($Nombre === '' || $User === '' || $Pass === '' || SgceValidarPasswordFuerte($Pass) !== true) {
-                $Invalidos++;
-                continue;
-            }
-
-            if (!preg_match('/^[a-zA-Z0-9._@-]{3,80}$/', $User)) {
-                $Invalidos++;
-                continue;
-            }
-
-            if (isset($UsuariosArchivo[$User])) {
-                $Duplicados++;
-                continue;
-            }
-
-            $UsuariosArchivo[$User] = true;
-            $Pendientes[] = [
-                'Nombre' => $Nombre,
-                'Username' => $User,
-                'Password' => $Pass,
-            ];
+            unset($Filas, $UsuariosArchivo);
+        } catch (RuntimeException $E) {
+            error_log('SGCE importación docentes: ' . $E->getMessage());
+            RedirectAdminImportar('maestros', $E->getMessage(), true);
         }
 
         try {
@@ -80,14 +78,13 @@ function SgceImportarDocentesService(PDO $Pdo, array $UserSession, int $CicloAct
             foreach ($Pendientes as $Docente) {
                 SgcePublicarProgreso('Guardando docentes', $Preparados++, $TotalDocentes);
                 $UsuarioExistente = $Existentes[$Docente['Username']] ?? null;
+                if ($UsuarioExistente && ((string)$UsuarioExistente['Rol'] !== 'maestro' || (int)$UsuarioExistente['Activo'] === 1)) {
+                    $Duplicados++;
+                    continue;
+                }
                 $PasswordHash = HashPasswordImportacion($HashCache, $Docente['Password']);
 
                 if ($UsuarioExistente) {
-                    if ((string)$UsuarioExistente['Rol'] !== 'maestro' || (int)$UsuarioExistente['Activo'] === 1) {
-                        $Duplicados++;
-                        continue;
-                    }
-
                     $StmtReactivar->execute([
                         $PasswordHash,
                         $Docente['Nombre'],

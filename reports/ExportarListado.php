@@ -80,7 +80,7 @@ switch ($Entidad) {
                 }
             } while (count($Lote) === 500);
         })();
-        $Columnas=[['key'=>'Fecha','label'=>'Fecha','pdf_width'=>80,'excel_width'=>19],['key'=>'Usuario','label'=>'Usuario','pdf_width'=>120,'excel_width'=>32],['key'=>'Rol','label'=>'Rol','pdf_width'=>65,'excel_width'=>15],['key'=>'Accion','label'=>'Acción','pdf_width'=>95,'excel_width'=>24],['key'=>'Tabla','label'=>'Tabla','pdf_width'=>75,'excel_width'=>20],['key'=>'Registro','label'=>'Registro','pdf_width'=>55,'excel_width'=>12],['key'=>'Detalle','label'=>'Detalle','pdf_width'=>170,'excel_width'=>50],['key'=>'IP','label'=>'IP','pdf_width'=>60,'excel_width'=>18]];
+        $Columnas=[['key'=>'Fecha','label'=>'Fecha','pdf_width'=>80,'excel_width'=>19],['key'=>'Usuario','label'=>'Usuario','pdf_width'=>109,'excel_width'=>29],['key'=>'Rol','label'=>'Rol','pdf_width'=>56,'excel_width'=>14],['key'=>'Accion','label'=>'Acción','pdf_width'=>115,'excel_width'=>26],['key'=>'Tabla','label'=>'Tabla','pdf_width'=>73,'excel_width'=>18],['key'=>'Registro','label'=>'Registro','pdf_width'=>48,'excel_width'=>12],['key'=>'Detalle','label'=>'Detalle','pdf_width'=>168,'excel_width'=>43],['key'=>'IP','label'=>'IP','pdf_width'=>71,'excel_width'=>19]];
         $Titulo='BITÁCORA DE MOVIMIENTOS';$Archivo='SGCE_Bitacora';$Hoja='Bitacora';$Extra=$TotalBitacora.' movimiento(s)';
         break;
 }

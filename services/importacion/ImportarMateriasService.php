@@ -7,13 +7,6 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
             RedirectAdminImportar('materias', $ErrorArchivo, true);
         }
 
-        try {
-            $Filas = LeerFilasImportacionSubida($_FILES['CsvMaterias'], ['Materias', 'Asignaturas']);
-        } catch (Exception $E) {
-            error_log('SGCE importación materias: ' . $E->getMessage());
-            RedirectAdminImportar('materias', $E->getMessage(), true);
-        }
-
         if ($CicloActivoImportacionId <= 0) {
             RedirectAdminImportar('materias', 'Primero configura un ciclo escolar activo.', true);
         }
@@ -24,9 +17,13 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
             RedirectAdminImportar('materias', 'Primero configura la estructura académica.', true);
         }
 
-        $ErrorFormatoPrevio = SgceValidarImportacionMateriasPrevia($Filas, !empty($OfertaImportacion['UsaProgramas']));
-        if ($ErrorFormatoPrevio !== '') {
-            RedirectAdminImportar('materias', $ErrorFormatoPrevio, true);
+        $UsaProgramas = !empty($OfertaImportacion['UsaProgramas']);
+        try {
+            $Filas = SgcePrepararFilasImportacionSubida($_FILES['CsvMaterias'], ['Materias', 'Asignaturas'],
+                static fn(iterable $Filas) => SgceValidarImportacionMateriasPrevia($Filas, $UsaProgramas), 'Procesando filas de materias');
+        } catch (Exception $E) {
+            error_log('SGCE importación materias: ' . $E->getMessage());
+            RedirectAdminImportar('materias', $E->getMessage(), true);
         }
 
         $EtapasImportacion = SgceEtapasAcademicasListar($Pdo, $OfertaImportacionId, true);
@@ -53,10 +50,11 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
         try {
             $Pdo->beginTransaction();
 
-            $TotalFilas = count($Filas);
+            $TotalFilas = is_array($Filas) ? count($Filas) : null;
             $Leidas = 0;
+            $Programas = [];
             foreach ($Filas as $NumeroFila => $Data) {
-                SgcePublicarProgreso('Procesando filas de materias', $Leidas++, $TotalFilas);
+                if ($TotalFilas !== null) { SgcePublicarProgreso('Procesando filas de materias', $Leidas++, $TotalFilas); }
                 $Data = array_map(static fn($Valor) => trim((string)$Valor), $Data);
                 if (EsFilaVacia($Data)) { continue; }
                 if (EsEncabezadoMateriaGrupo($Data)) { $Saltados++; continue; }
@@ -79,12 +77,13 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
                 if ($Horas <= 0) { $HorasInvalidas++; $Invalidos++; continue; }
 
                 $ProgramaId = 0;
-                if (!empty($OfertaImportacion['UsaProgramas'])) {
+                if ($UsaProgramas) {
                     $ProgramaNombre = SgceNormalizarPrograma($Data[5] ?? '');
                     if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                    $ProgramaId = SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
                 } else {
-                    $ProgramaId = SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
+                    $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                 }
 
                 $EtapaId = SgceResolverEtapaImportacionMateria($EtapaTxt, $MapaEtapasPorOrden, $MapaEtapasPorNombre);
@@ -92,18 +91,13 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
 
                 $GrupoRow = SgceGrupoObtenerPorCicloEstructura($Pdo, $CicloActivoImportacionId, $OfertaImportacionId, $ProgramaId, $EtapaId, $GrupoTxt, $Turno);
                 if (!$GrupoRow || (int)$GrupoRow['Activo'] !== 1) { $GrupoNoEncontrado++; $Invalidos++; continue; }
-                $MateriaId = SgceMateriaIdPorNombre($Pdo, $Materia);
-                $Existia = false;
-                $StmtExiste = $Pdo->prepare('SELECT Id, Activo FROM MateriasGrupo WHERE CicloId = ? AND GrupoId = ? AND MateriaId = ? LIMIT 1');
-                $StmtExiste->execute([$CicloActivoImportacionId, (int)$GrupoRow['Id'], $MateriaId]);
-                $Existente = $StmtExiste->fetch();
-                if ($Existente) { $Existia = true; }
-                $MateriaGrupoId = SgceMateriaGrupoCrearOReactivar($Pdo, (int)$GrupoRow['Id'], $Materia, $Horas, $CicloActivoImportacionId);
-                if ($Existia) {
-                    if ((int)($Existente['Activo'] ?? 0) === 1) { $Duplicados++; }
-                    else { $Reactivados++; }
-                } else {
+                SgceMateriaGrupoCrearOReactivar($Pdo, (int)$GrupoRow['Id'], $Materia, $Horas, $CicloActivoImportacionId, $ActivoAnterior);
+                if ($ActivoAnterior === null) {
                     $Insertados++;
+                } elseif ($ActivoAnterior === 1) {
+                    $Duplicados++;
+                } else {
+                    $Reactivados++;
                 }
             }
 

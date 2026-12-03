@@ -229,7 +229,7 @@ $TotalSubidas = (int)($StatsPlaneaciones['TotalSubidas'] ?? 0);
 $TotalPendientes = (int)($StatsPlaneaciones['TotalPendientes'] ?? 0);
 
 $PaginaPlaneaciones = SgcePaginaActual('PagPlan', 1);
-$PorPaginaPlaneaciones = 6;
+$PorPaginaPlaneaciones = SGCE_FILAS_POR_PAGINA_ADMIN;
 $PaginaPlaneaciones = SgcePaginaAcotada($PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones);
 [$OffsetPlaneaciones, $LimitPlaneaciones] = SgceLimitOffset($PaginaPlaneaciones, $PorPaginaPlaneaciones);
 
@@ -567,9 +567,8 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
             </table>
         </div>
         <div class="PlaneacionesPagerWrap mt-3">
-            <?= SgceRenderPager('PagPlan', $PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones, ['MaestroId' => $FiltroMaestro, 'GrupoId' => $FiltroGrupo, 'Materia' => $FiltroMateria, 'Estado' => $FiltroEstado, 'Numero' => $FiltroNumero], false) ?>
+            <?= SgceRenderPager('PagPlan', $PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones, ['MaestroId' => $FiltroMaestro, 'GrupoId' => $FiltroGrupo, 'Materia' => $FiltroMateria, 'Estado' => $FiltroEstado, 'Numero' => $FiltroNumero]) ?>
         </div>
-        <div class="SgcePagerInfo mt-2"><?= HPlanAdmin(SgcePagerResumenTexto($PaginaPlaneaciones, $TotalFilas, $PorPaginaPlaneaciones, count($Filas))) ?></div>
     </section>
 </div>
 <?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/PlaneacionesAdmin.js']) ?>

@@ -33,7 +33,6 @@ if ($AsignacionId <= 0 && $GrupoId <= 0) { http_response_code(400); exit('Selecc
 
 function ArchivoSeguroAsis($Texto) { return SgcePdfArchivoSeguro((string)$Texto); }
 function EstadoAsis($E) { return ['A'=>'ASISTENCIA','F'=>'FALTA','R'=>'RETARDO','J'=>'JUSTIFICANTE'][$E] ?? $E; }
-@set_time_limit(180);
 
 $FiltroSql = '';$ParamsFecha=[];$TextoRango='TODAS LAS FECHAS';
 if ($Rango === 'Hoy') { $FiltroSql=' AND Asis.FechaDia = CURDATE() '; $TextoRango='HOY'; }

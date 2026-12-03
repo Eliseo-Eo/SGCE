@@ -15,7 +15,7 @@ function SgcePlaneacionesExportFiltros(array $Entrada, int $CantidadPlaneaciones
     ];
 }
 
-function SgcePlaneacionesExportFilas(PDO $Pdo, int $CicloId, int $OfertaId, int $CantidadPlaneaciones, array $Filtro, bool $SoloConArchivo = false): array {
+function SgcePlaneacionesExportFilas(PDO $Pdo, int $CicloId, int $OfertaId, int $CantidadPlaneaciones, array $Filtro, bool $SoloConArchivo = false, ?int $Limite = null): array {
     if ($CicloId <= 0 || $OfertaId <= 0 || $CantidadPlaneaciones <= 0) { return []; }
     $Params = [$CicloId, $OfertaId];
     $Where = ["A.CicloId = ?", "G.OfertaId = ?", "A.Activo = 1", "G.Activo = 1", "G.CicloId = A.CicloId", "U.Rol = 'maestro'", "U.Activo = 1"];
@@ -49,7 +49,8 @@ function SgcePlaneacionesExportFilas(PDO $Pdo, int $CicloId, int $OfertaId, int 
         LEFT JOIN Usuarios R ON R.Id=P.RevisadoPor
         LEFT JOIN PlaneacionesVentanas V ON V.CicloId=? AND V.OfertaId=? AND V.Numero=N.Numero"
         . ($Outer ? ' WHERE ' . implode(' AND ', $Outer) : '')
-        . ' ORDER BY N.Numero,C.NombreCompleto,C.MateriaNombre';
+        . ' ORDER BY N.Numero,C.NombreCompleto,C.MateriaNombre'
+        . ($Limite === null ? '' : ' LIMIT ' . max(1, $Limite));
     $Stmt = $Pdo->prepare($Sql);
     $Stmt->execute(array_merge($Params, [$CicloId, $OfertaId, $CicloId, $OfertaId], $OuterParams));
     return $Stmt->fetchAll(PDO::FETCH_ASSOC);

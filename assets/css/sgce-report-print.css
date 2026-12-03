@@ -83,16 +83,26 @@ body.SgcePrintBody{
 .SgcePrintSubtitle{display:flex;flex-wrap:wrap;column-gap:16px;row-gap:4px;margin-top:7px;font-size:12px;font-weight:600;color:#475569}
 .SgcePrintMeta{margin-top:7px;font-size:11px;color:#667085;font-weight:600}
 .SgcePrintTableWrap{padding:22px 28px 8px;overflow-x:auto}
-.SgcePrintTable{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;line-height:1.4}
+.SgcePrintTable{
+  width:100%;
+  table-layout:fixed;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+  line-height:1.4;
+}
+.SgcePrintTable th,.SgcePrintTable td{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
 .SgcePrintTable thead th{
-  background:linear-gradient(180deg,var(--SgcePrintColor),var(--SgcePrintColorDark));
+  background:var(--SgcePrintColor);
   color:#fff;
   padding:10px 9px;
   text-align:left;
   font-weight:800;
-  border-top:1px solid var(--SgcePrintColorDark);
-  border-bottom:1px solid var(--SgcePrintColorDark);
-  white-space:nowrap;
+  border-top:1px solid var(--SgcePrintColor);
+  border-bottom:1px solid var(--SgcePrintColor);
 }
 .SgcePrintTable thead th:first-child{border-radius:9px 0 0 0;border-left:1px solid var(--SgcePrintColorDark)}
 .SgcePrintTable thead th:last-child{border-radius:0 9px 0 0;border-right:1px solid var(--SgcePrintColorDark)}
@@ -126,13 +136,14 @@ body.SgcePrintBody{
   font-size:10px;
   font-weight:600;
 }
-@media(max-width:720px){
+@media screen and (max-width:720px){
   .SgcePrintScreenActions,.SgcePrintSheet{width:calc(100% - 20px)}
   .SgcePrintScreenActions{margin-top:10px}
   .SgcePrintAction{flex:1;min-width:0}
   .SgcePrintHeaderContent{padding:20px 18px}
   .SgcePrintHeader h1{font-size:22px}
   .SgcePrintTableWrap{padding:16px 12px 6px}
+  .SgcePrintTableAncha{min-width:40rem}
   .SgcePrintFooter{margin-left:16px;margin-right:16px;flex-direction:column;align-items:flex-start}
 }
 @page{margin:10mm}
@@ -140,7 +151,7 @@ body.SgcePrintBody{
 @page sgce-vertical{size:letter portrait;margin:10mm}
 @media print{
   html,body{background:#fff!important}
-  body.SgcePrintBody{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.SgcePrintBody{min-height:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .SgcePrintScreenActions{display:none!important}
   .SgcePrintSheet{
     width:100%;
@@ -156,8 +167,7 @@ body.SgcePrintBody{
   .SgcePrintHorizontal .SgcePrintSheet{page:sgce-horizontal}
   .SgcePrintVertical .SgcePrintSheet{page:sgce-vertical}
   .SgcePrintNextBlock{break-before:page}
-  .SgcePrintTable{font-size:9pt;table-layout:fixed}
-  .SgcePrintTable th,.SgcePrintTable td{white-space:pre-wrap;overflow-wrap:anywhere}
+  .SgcePrintTable{font-size:9pt}
   .SgcePrintHeader,.SgcePrintTableWrap h2{break-after:avoid}
   .SgcePrintTable thead{display:table-header-group}
   .SgcePrintTable tr{break-inside:avoid;page-break-inside:avoid}

@@ -10,15 +10,11 @@ Options -Indexes -MultiViews
 ServerSignature Off
 DirectoryIndex index.php
 
-# Tiempo de ejecución para procesos largos en PHP-FPM con Apache.
-<IfModule mod_proxy_fcgi.c>
-    ProxyFCGISetEnvIf "true" PHP_ADMIN_VALUE "max_execution_time=300"
-</IfModule>
-
 # Las herramientas de desarrollo no deben exponerse en producción.
 # Defensa preventiva para Apache/Plesk si accidentalmente se copia una carpeta no productiva.
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [F,L,NC]
     # Mantiene protegido el instalador aunque PHP-FPM conserve su ruta en caché.
     RewriteCond %{REQUEST_FILENAME} ^(.+)/Instalar[.]php(?:/.*)?$ [NC]
     RewriteCond %1/storage/install.lock -f
@@ -27,11 +23,12 @@ DirectoryIndex index.php
 </IfModule>
 
 <IfModule mod_alias.c>
+    RedirectMatch 403 "(^|/)\.(?!well-known(?:/|$))"
     RedirectMatch 403 (^|/)(tests|tools|scripts|dev|__pycache__)(/|$)
 </IfModule>
 
 
-<FilesMatch "(^\.|database\.php|database\.local\.php|.*\.sql|.*\.log|.*\.bak|.*\.backup|.*\.old|.*\.orig|.*\.tmp|.*\.pyc|.*\.pyo|.*\.zip|.*\.tar|.*\.gz|.*\.7z|.*~|composer\.(json|lock)|package(-lock)?\.json|.*\.md|.*\.dm|README.*|MANIFEST\.(txt|sha256)|.*\.sha256|\.env.*)$">
+<FilesMatch "(^\..*|database\.php|database\.local\.php|php\.ini|.*\.sql|.*\.log|.*\.bak|.*\.backup|.*\.old|.*\.orig|.*\.tmp|.*\.pyc|.*\.pyo|.*\.zip|.*\.tar|.*\.gz|.*\.7z|.*~|composer\.(json|lock)|package(-lock)?\.json|.*\.md|.*\.dm|README.*|MANIFEST\.(txt|sha256)|.*\.sha256|\.env.*)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

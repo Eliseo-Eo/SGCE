@@ -16,7 +16,6 @@ $TodosPeriodos = isset($_GET['TodosPeriodos']) && (string)$_GET['TodosPeriodos']
 
 function ArchivoSeguroCal($Texto) { return SgcePdfArchivoSeguro((string)$Texto); }
 function FormatoCal($Valor) { return $Valor !== null && $Valor !== '' ? (float)$Valor : '-'; }
-@set_time_limit(180);
 
 $StmtPeriodo = $Pdo->prepare('SELECT P.Id, P.Nombre, P.CicloId, P.OfertaId, C.Nombre AS Ciclo FROM PeriodosEvaluacion P JOIN CiclosEscolares C ON P.CicloId = C.Id WHERE P.Id = ? AND P.Activo = 1 LIMIT 1');
 $StmtPeriodo->execute([$PeriodoId]);
@@ -48,14 +47,16 @@ if ($Modo === 'General') {
         ORDER BY G.Turno, G.Grado, G.Grupo, A.MateriaNombre";
     $Stmt = $Pdo->prepare($Sql);
     $Stmt->execute([$PeriodoId, (int)$Periodo['CicloId'], (int)$Periodo['OfertaId']]);
-    $Rows = $Stmt->fetchAll();
-    $FilasPdf = [];
-    $Npdf = 1;
-    foreach ($Rows as $R) {
-        $FilasPdf[] = [$Npdf++, $R['Grado'] . $R['Grupo'] . ' ' . $R['Turno'], $R['MateriaNombre'], $R['Maestro'], (int)$R['Alumnos'], (int)$R['Capturadas'], FormatoCal($R['Promedio'])];
-    }
+    $Total = $Stmt->rowCount();
+    $FilasPdf = (static function () use ($Stmt): Generator {
+        $Numero = 1;
+        while ($R = $Stmt->fetch(PDO::FETCH_ASSOC)) {
+            yield [$Numero++, $R['Grado'] . $R['Grupo'] . ' ' . $R['Turno'], $R['MateriaNombre'], $R['Maestro'],
+                (int)$R['Alumnos'], (int)$R['Capturadas'], FormatoCal($R['Promedio'])];
+        }
+    })();
     $SubtituloPdf = 'Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'] . ' | Resumen general por asignación';
-    SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte general de calificaciones', $SubtituloPdf, ['#', 'Grupo', 'Materia', 'Docente', 'Alumnos', 'Capturadas', 'Promedio'], $FilasPdf, $TituloArchivo, 'L', [34, 88, 160, 170, 70, 80, 80]);
+    SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte general de calificaciones', $SubtituloPdf, ['#', 'Grupo', 'Materia', 'Docente', 'Alumnos', 'Capturadas', 'Promedio'], $FilasPdf, $TituloArchivo, 'L', [34, 88, 160, 170, 70, 80, 80], Total: $Total);
 }
 
 if ($Modo === 'Grupo') {
@@ -76,7 +77,7 @@ if ($Modo === 'Grupo') {
     if ($Asignaciones && $Alumnos) {
         $StmtCal = $Pdo->prepare('SELECT AlumnoId, AsignacionId, Calificacion FROM Calificaciones WHERE PeriodoId = ? AND AsignacionId IN (SELECT Id FROM Asignaciones WHERE CicloId = ? AND GrupoId = ? AND Activo = 1)');
         $StmtCal->execute([$PeriodoId, (int)$Periodo['CicloId'], $GrupoId]);
-        foreach ($StmtCal->fetchAll() as $Row) { $Calificaciones[(int)$Row['AlumnoId']][(int)$Row['AsignacionId']] = $Row['Calificacion']; }
+        while ($Row = $StmtCal->fetch(PDO::FETCH_ASSOC)) { $Calificaciones[(int)$Row['AlumnoId']][(int)$Row['AsignacionId']] = $Row['Calificacion']; }
     }
 
     $TituloArchivo = 'Calificaciones_Grupo_' . ArchivoSeguroCal($Grupo['Grado'].$Grupo['Grupo'].'_'.$Grupo['Turno']);
@@ -130,7 +131,7 @@ if ($TodosPeriodos) {
         $Marcadores = implode(',', array_fill(0, count($PeriodoIds), '?'));
         $StmtCalificaciones = $Pdo->prepare("SELECT AlumnoId, PeriodoId, Calificacion FROM Calificaciones WHERE AsignacionId = ? AND PeriodoId IN ($Marcadores)");
         $StmtCalificaciones->execute(array_merge([(int)$AsignacionId], $PeriodoIds));
-        foreach ($StmtCalificaciones->fetchAll() as $CalificacionRow) {
+        while ($CalificacionRow = $StmtCalificaciones->fetch(PDO::FETCH_ASSOC)) {
             $CalificacionesPorAlumno[(int)$CalificacionRow['AlumnoId']][(int)$CalificacionRow['PeriodoId']] = $CalificacionRow['Calificacion'];
         }
     }
@@ -166,10 +167,13 @@ if ($TodosPeriodos) {
 
 $StmtAlumnos = $Pdo->prepare("SELECT Al.NombreCompleto, C.Calificacion FROM AlumnoInscripciones AI INNER JOIN Alumnos Al ON Al.Id = AI.AlumnoId AND Al.Activo = 1 LEFT JOIN Calificaciones C ON C.AlumnoId = Al.Id AND C.AsignacionId = ? AND C.PeriodoId = ? WHERE AI.CicloId = ? AND AI.GrupoId = ? AND AI.Estado = 'INSCRITO' ORDER BY Al.NombreCompleto ASC");
 $StmtAlumnos->execute([$AsignacionId, $PeriodoId, (int)$Periodo['CicloId'], $Info['GrupoId']]);
-$Alumnos = $StmtAlumnos->fetchAll();
+$Total = $StmtAlumnos->rowCount();
 $TituloArchivo = 'Calificaciones_' . ArchivoSeguroCal($Info['MateriaNombre'].'_'.$Info['Grado'].$Info['Grupo']);
-$FilasPdf = [];
-$Npdf = 1;
-foreach ($Alumnos as $Al) { $FilasPdf[] = [$Npdf++, $Al['NombreCompleto'], FormatoCal($Al['Calificacion'])]; }
+$FilasPdf = (static function () use ($StmtAlumnos): Generator {
+    $Numero = 1;
+    while ($Al = $StmtAlumnos->fetch(PDO::FETCH_ASSOC)) {
+        yield [$Numero++, $Al['NombreCompleto'], FormatoCal($Al['Calificacion'])];
+    }
+})();
 $SubtituloPdf = 'Materia: ' . $Info['MateriaNombre'] . ' | Grupo: ' . $Info['Grado'] . ' ' . $Info['Grupo'] . ' ' . $Info['Turno'] . ' | Docente: ' . $Info['Maestro'] . ' | Periodo: ' . $Periodo['Nombre'] . ' ' . $Periodo['Ciclo'];
-SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte de calificaciones', $SubtituloPdf, ['#', 'Alumno', 'Calificación'], $FilasPdf, $TituloArchivo, 'P', [45, 390, 100]);
+SgceReportePosicional($Pdo, $UserSession, $Tipo, 'Reporte de calificaciones', $SubtituloPdf, ['#', 'Alumno', 'Calificación'], $FilasPdf, $TituloArchivo, 'P', [45, 390, 100], Total: $Total);

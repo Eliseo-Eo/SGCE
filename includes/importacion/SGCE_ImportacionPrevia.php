@@ -15,21 +15,21 @@ function SgceImportacionColumnasConDato(array $Data): int {
     return count(array_values(array_filter($Data, static fn($Valor) => trim((string)$Valor) !== '')));
 }
 
-function SgceValidarImportacionDocentesPrevia(array $Filas): string {
+function SgceValidarImportacionDocentesPrevia(iterable $Filas): string {
     [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoDocente');
     if (!$Data) { return 'El archivo de docentes no contiene registros para importar. Usa el formato requerido: NOMBRE COMPLETO, USUARIO, CONTRASEÑA.'; }
     if (SgceImportacionColumnasConDato($Data) < 3) { return 'El archivo de docentes debe tener 3 columnas: NOMBRE COMPLETO, USUARIO, CONTRASEÑA. Revisa la fila ' . $Fila . '.'; }
     return '';
 }
 
-function SgceValidarImportacionGruposPrevia(array $Filas): string {
+function SgceValidarImportacionGruposPrevia(iterable $Filas): string {
     [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoGrupo');
     if (!$Data) { return 'El archivo de grupos no contiene registros para importar. Usa el formato requerido: AÑO, GRUPO, TURNO.'; }
     if (SgceImportacionColumnasConDato($Data) < 3) { return 'El archivo de grupos debe tener 3 columnas: AÑO, GRUPO, TURNO. Revisa la fila ' . $Fila . '.'; }
     return '';
 }
 
-function SgceValidarImportacionMateriasPrevia(array $Filas, bool $UsaProgramas = false): string {
+function SgceValidarImportacionMateriasPrevia(iterable $Filas, bool $UsaProgramas = false): string {
     [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoMateriaGrupo');
     if (!$Data) { return 'El archivo de materias no contiene registros para importar. Usa el formato requerido: MATERIA, AÑO, GRUPO, TURNO, HORAS.'; }
     $Minimo = $UsaProgramas ? 6 : 5;
@@ -52,7 +52,7 @@ function SgceValidarImportacionAlumnosPrevia(iterable $Filas, bool $TieneGrupoDe
 }
 
 
-function SgceValidarImportacionAsignacionesPrevia(array $Filas): string {
+function SgceValidarImportacionAsignacionesPrevia(iterable $Filas): string {
     [$Fila, $Data] = SgceImportacionPrimeraFilaDatos($Filas, 'EsEncabezadoAsignacion');
     if (!$Data) { return 'El archivo de asignaciones no contiene registros para importar. Usa el formato requerido: USUARIO, DOCENTE, MATERIA, GRADO, GRUPO, TURNO.'; }
     $FilaVisual = $Fila + 1;

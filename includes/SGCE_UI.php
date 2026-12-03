@@ -54,6 +54,8 @@ function SgceEstilosTema($Pdo) {
 }
 
 
+const SGCE_FILAS_POR_PAGINA_ADMIN = 12;
+
 function SgcePageSizeSeguro($Valor, $Default = 50, $Min = 5, $Max = 100) {
     $Valor = (int)$Valor;
     if ($Valor <= 0) { $Valor = (int)$Default; }
@@ -147,7 +149,7 @@ function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagi
     $PaginaActual = min(max(1, (int)$PaginaActual), $TotalPaginas);
 
     if ($TotalPaginas <= 1) {
-        return $MostrarResumen ? '<div class="SgcePagerServer"><div class="SgcePagerInfo">' . HGlobal(SgcePagerResumenTexto($PaginaActual, $TotalRegistros, $PorPagina)) . '</div></div>' : '';
+        return $MostrarResumen ? '<div class="SgcePagerServer SgcePagerUniforme"><div class="SgcePagerInfo" role="status">' . HGlobal(SgcePagerResumenTexto($PaginaActual, $TotalRegistros, $PorPagina)) . '</div></div>' : '';
     }
 
     $Base = $_GET;
@@ -186,7 +188,7 @@ function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagi
         $Inicio = max(1, $TotalPaginas - 4);
     }
 
-    $Html = '<nav class="SgcePagerServer" aria-label="Paginación"><ul class="pagination pagination-sm justify-content-center flex-wrap gap-1 mb-0">';
+    $Html = '<nav class="SgcePagerServer SgcePagerUniforme" aria-label="Paginación"><ul class="pagination pagination-sm justify-content-center flex-wrap gap-1 mb-0">';
     $Html .= $CrearItem(1, '&laquo;', $PaginaActual <= 1, false, 'Primera página');
     $Html .= $CrearItem(max(1, $PaginaActual - 1), '&lsaquo;', $PaginaActual <= 1, false, 'Página anterior');
 
@@ -209,7 +211,7 @@ function SgceRenderPager($NombrePagina, $PaginaActual, $TotalRegistros, $PorPagi
     $Html .= '</ul>';
 
     if ($MostrarResumen) {
-        $Html .= '<div class="SgcePagerInfo">' . HGlobal(SgcePagerResumenTexto($PaginaActual, $TotalRegistros, $PorPagina)) . '</div>';
+        $Html .= '<div class="SgcePagerInfo" role="status">' . HGlobal(SgcePagerResumenTexto($PaginaActual, $TotalRegistros, $PorPagina)) . '</div>';
     }
 
     $Html .= '</nav>';

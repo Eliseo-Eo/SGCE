@@ -148,15 +148,6 @@ function SgceMigracionYaCompletada(PDO $Pdo, string $Tipo, int $CicloOrigenId, i
     return (int)$Stmt->fetchColumn() > 0;
 }
 
-function SgceMigracionContarInscritos(PDO $Pdo, int $CicloId, int $GrupoId = 0): int {
-    $Sql = "SELECT COUNT(*) FROM AlumnoInscripciones AI INNER JOIN Alumnos A ON A.Id = AI.AlumnoId AND A.Activo = 1 WHERE AI.CicloId = ? AND AI.Estado = 'INSCRITO'";
-    $Params = [$CicloId];
-    if ($GrupoId > 0) { $Sql .= ' AND AI.GrupoId = ?'; $Params[] = $GrupoId; }
-    $Stmt = $Pdo->prepare($Sql);
-    $Stmt->execute($Params);
-    return (int)$Stmt->fetchColumn();
-}
-
 function SgceMigracionDiagnosticar(PDO $Pdo, int $CicloOrigenId, int $CicloDestinoId, int $GrupoOrigenId = 0, bool $CopiarAsignaciones = false): array {
     SgceMigracionAsegurarTabla($Pdo);
     $Origen = $CicloOrigenId > 0 ? SgceCicloPorId($Pdo, $CicloOrigenId) : null;
@@ -202,20 +193,39 @@ function SgceMigracionDiagnosticar(PDO $Pdo, int $CicloOrigenId, int $CicloDesti
         $Errores[] = 'El ciclo destino no tiene periodos de evaluación para: ' . implode(', ', $DestinoSinPeriodos) . '.';
     }
 
+    $InscripcionesPorGrupo = $MateriasPorGrupo = $AsignacionesPorGrupo = [];
+    if ($Grupos) {
+        $FiltroGrupo = $GrupoOrigenId > 0 ? ' AND registro.GrupoId = ?' : '';
+        $Parametros = $GrupoOrigenId > 0 ? [$CicloOrigenId, $GrupoOrigenId] : [$CicloOrigenId];
+        $ContarPorGrupo = static function (string $Sql) use ($Pdo, $FiltroGrupo, $Parametros): array {
+            $Stmt = $Pdo->prepare($Sql . $FiltroGrupo . ' GROUP BY registro.GrupoId');
+            $Stmt->execute($Parametros);
+            return $Stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+        };
+        $InscripcionesPorGrupo = $ContarPorGrupo("SELECT registro.GrupoId, COUNT(*)
+            FROM AlumnoInscripciones registro
+            JOIN Alumnos A ON A.Id = registro.AlumnoId AND A.Activo = 1
+            WHERE registro.CicloId = ? AND registro.Estado = 'INSCRITO'");
+        if (SgceDbTablaExiste($Pdo, 'MateriasGrupo')) {
+            $MateriasPorGrupo = $ContarPorGrupo('SELECT registro.GrupoId, COUNT(*) FROM MateriasGrupo registro
+                WHERE registro.CicloId = ? AND registro.Activo = 1');
+        }
+        if ($CopiarAsignaciones) {
+            $AsignacionesPorGrupo = $ContarPorGrupo('SELECT registro.GrupoId, COUNT(*) FROM Asignaciones registro
+                WHERE registro.CicloId = ? AND registro.Activo = 1');
+        }
+    }
+
     $Promovidos = 0; $Egresados = 0; $Conflictos = 0; $GruposTerminales = 0; $GruposSinAlumnos = 0; $GruposConDestinoExistente = 0;
     $GruposDestinoPreparar = 0; $MateriasDestinoCopiables = 0; $GruposDestinoSinMaterias = 0; $AsignacionesCopiables = 0;
     foreach ($Grupos as $Grupo) {
         $Gid = (int)$Grupo['Id'];
-        $Inscritos = SgceMigracionContarInscritos($Pdo, $CicloOrigenId, $Gid);
+        $Inscritos = (int)($InscripcionesPorGrupo[$Gid] ?? 0);
         if ($Inscritos <= 0) { $GruposSinAlumnos++; }
-        $MateriasGrupo = SgceMigracionMateriasActivasGrupo($Pdo, $CicloOrigenId, $Gid);
-        $MateriasDestinoCopiables += count($MateriasGrupo);
-        if (!$MateriasGrupo) { $GruposDestinoSinMaterias++; }
-        if ($CopiarAsignaciones) {
-            $StmtAsig = $Pdo->prepare('SELECT COUNT(*) FROM Asignaciones WHERE CicloId = ? AND GrupoId = ? AND Activo = 1');
-            $StmtAsig->execute([$CicloOrigenId, $Gid]);
-            $AsignacionesCopiables += (int)$StmtAsig->fetchColumn();
-        }
+        $MateriasGrupo = (int)($MateriasPorGrupo[$Gid] ?? 0);
+        $MateriasDestinoCopiables += $MateriasGrupo;
+        if ($MateriasGrupo === 0) { $GruposDestinoSinMaterias++; }
+        $AsignacionesCopiables += (int)($AsignacionesPorGrupo[$Gid] ?? 0);
         $GruposDestinoPreparar++;
         $GrupoDestinoMismaEtapa = null;
         if ($Destino) {
@@ -230,7 +240,7 @@ function SgceMigracionDiagnosticar(PDO $Pdo, int $CicloOrigenId, int $CicloDesti
             'Id' => $Gid,
             'Nombre' => trim((string)$Grupo['Grado'] . ' ' . (string)$Grupo['Grupo'] . ' ' . (string)$Grupo['Turno']),
             'Inscritos' => $Inscritos,
-            'Materias' => count($MateriasGrupo),
+            'Materias' => $MateriasGrupo,
             'Accion' => $Terminal ? 'EGRESAR' : 'PROMOVER',
             'DestinoExistente' => (bool)$GrupoDestinoMismaEtapa,
         ];

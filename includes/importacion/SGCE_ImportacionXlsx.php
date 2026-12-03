@@ -109,21 +109,23 @@ function SgcePrimerContenidoEtiquetaXmlImportacion($Xml, $Etiqueta) {
 
 function SharedStringsExcel($Zip) {
     $Xml = $Zip->getFromName('xl/sharedStrings.xml');
-    if ($Xml === false || trim((string)$Xml) === '') {
+    if ($Xml === false || $Xml === '') {
         return [];
     }
 
-    $Xml = SgceXmlExcelSeguro($Xml);
     $Textos = [];
-
-    preg_match_all('/<(?:[A-Za-z0-9_]+:)?si\b[^>]*>(.*?)<\/(?:[A-Za-z0-9_]+:)?si>/is', $Xml, $SiMatches);
-    foreach ($SiMatches[1] ?? [] as $SiXml) {
+    $Posicion = 0;
+    while (($Coincide = preg_match('/<(?:[A-Za-z0-9_]+:)?si\b[^>]*>(.*?)<\/(?:[A-Za-z0-9_]+:)?si>/is',
+        $Xml, $Coincidencia, PREG_OFFSET_CAPTURE, $Posicion)) === 1) {
+        $Posicion = $Coincidencia[0][1] + strlen($Coincidencia[0][0]);
+        $SiXml = $Coincidencia[1][0];
         $Texto = SgceConcatenarContenidoEtiquetaXmlImportacion($SiXml, 't');
         if ($Texto === '') {
             $Texto = html_entity_decode(trim(strip_tags((string)$SiXml)), ENT_QUOTES | ENT_XML1, 'UTF-8');
         }
         $Textos[] = $Texto;
     }
+    if ($Coincide === false) { throw new RuntimeException('No se pudieron leer todos los textos del XLSX.'); }
 
     return $Textos;
 }
@@ -238,17 +240,18 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
 
     $Zip = SgceAbrirXlsxImportacionSeguro((string)$RutaArchivo);
 
-    if ($Progreso !== null) { $Progreso('Abriendo el libro de Excel…'); }
-    $SharedStrings = SharedStringsExcel($Zip);
-    $HojasExcel = SgceHojasExcel($Zip);
-    $NombreHoja = SgceResolverHojaExcelImportacion($HojasExcel, $NombresHojaPreferidos);
-    if ($NombreHoja === '') {
+    try {
+        if ($Progreso !== null) { $Progreso('Abriendo el libro de Excel…'); }
+        $HojasExcel = SgceHojasExcel($Zip);
+        $NombreHoja = SgceResolverHojaExcelImportacion($HojasExcel, $NombresHojaPreferidos);
+        if ($NombreHoja === '') {
+            throw new RuntimeException('El archivo Excel no contiene hojas válidas o SGCE no pudo leer el índice interno del libro. Guarda el archivo como .xlsx normal e intenta de nuevo.');
+        }
+        $SharedStrings = SharedStringsExcel($Zip);
+        $XmlHoja = $Zip->getFromName($NombreHoja);
+    } finally {
         $Zip->close();
-        throw new RuntimeException('El archivo Excel no contiene hojas válidas o SGCE no pudo leer el índice interno del libro. Guarda el archivo como .xlsx normal e intenta de nuevo.');
     }
-
-    $XmlHoja = $Zip->getFromName($NombreHoja);
-    $Zip->close();
     if ($XmlHoja === false || trim((string)$XmlHoja) === '') {
         throw new RuntimeException('No se pudo leer la hoja seleccionada del Excel.');
     }
@@ -268,8 +271,8 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
     $TamanoHoja = strlen($XmlHoja);
     $FilasLeidas = 0;
     if ($Progreso !== null) { $Progreso('Leyendo la hoja de Excel', 0, $TamanoHoja); }
-    while (preg_match('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*?(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
-        $XmlHoja, $FilaXml, PREG_OFFSET_CAPTURE, $Posicion) === 1) {
+    while (($Coincide = preg_match('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*?(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
+        $XmlHoja, $FilaXml, PREG_OFFSET_CAPTURE, $Posicion)) === 1) {
         $Posicion = $FilaXml[0][1] + strlen($FilaXml[0][0]);
         if ($Progreso !== null && ++$FilasLeidas % 128 === 0) {
             $Progreso('Leyendo la hoja de Excel', $Posicion, $TamanoHoja);
@@ -279,7 +282,10 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
         $Fila = [];
         $IndiceAutomatico = 0;
 
-        preg_match_all('/<(?:[A-Za-z0-9_]+:)?c\b([^>]*?)(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?c>)/is', $ContenidoFila, $CellMatches, PREG_SET_ORDER);
+        if (preg_match_all('/<(?:[A-Za-z0-9_]+:)?c\b([^>]*?)(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?c>)/is',
+            $ContenidoFila, $CellMatches, PREG_SET_ORDER) === false) {
+            throw new RuntimeException('No se pudieron leer todas las celdas del XLSX.');
+        }
         foreach ($CellMatches as $CeldaMatch) {
             $AtributosCelda = (string)($CeldaMatch[1] ?? '');
             $ContenidoCelda = (string)($CeldaMatch[2] ?? '');
@@ -328,6 +334,7 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
         }
     }
 
+    if ($Coincide === false) { throw new RuntimeException('No se pudieron leer todas las filas del XLSX.'); }
     if ($Progreso !== null) { $Progreso('Hoja de Excel leída', 1, 1); }
     return $Filas;
 }
