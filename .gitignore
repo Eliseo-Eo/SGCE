@@ -1,47 +1,93 @@
 # Configuración y claves de cada instalación
-database.local.php
-backup_signing.local.php
-backup_signing.key
+*.local.php
 .env
 .env.*
 !.env.example
+backup_signing.key
+*.pem
+*.key
 
-# Datos de trabajo. Conserva los directorios y sus archivos de protección.
+# Almacenamiento de trabajo. Solo se publican las guardas de las carpetas base.
 /storage/**/*
-!/storage/**/
-!/storage/**/.htaccess
-!/storage/**/index.html
-/storage/keys/
+!/storage/*/
+!/storage/.htaccess
+!/storage/index.html
+!/storage/backups/.htaccess
+!/storage/backups/index.html
+!/storage/locks/.htaccess
+!/storage/locks/index.html
+!/storage/logs/.htaccess
+!/storage/logs/index.html
+!/storage/planeaciones/.htaccess
+!/storage/planeaciones/index.html
+!/storage/tmp_uploads/.htaccess
+!/storage/tmp_uploads/index.html
 
-# Respaldos, instaladores empaquetados y temporales
-*.bak
-*.backup
-*.log
-*.token
-*.tmp
-*.zip
+# Datos locales, adjuntos y salidas de trabajo
+/attachments/
+/backups/
+/datos/
+/documentos-escolares/
+/exports/
+/imports/
+/uploads/
+/user_uploads/
+/docs/CIERRE_LOCAL_*.md
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.ods
+*.ppt
+*.pptx
 *.sql
 !/install/SGCE.sql
-!/install/avisos-academicos.sql
 !/install/migrations/**/*.sql
+*.sqlite
+*.sqlite3
 
-# Archivos locales y artefactos de desarrollo
-/config/*.local.php
-/docs/CIERRE_LOCAL_*.md
-/.cache/
+# Respaldos, paquetes y artefactos generados
 /artifacts/
-/backups/
 /dist/
 /lab/
 /outputs/
 /release_v*/
+/tools/reportes/
 /work/
+*.zip
+*.tar
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.rar
+*.7z
+*.bak
+*.backup
 *.old
 *.orig
-*.swp
-*.sql.gz
-*.sql.bz2
+*.tmp
+*.temp
+*.save
+*.pre-*
+*.log
+*.token
 *.session
+sess_*
+
+# Editores, dependencias y cachés locales
+/.idea/
+/.vscode/
+.cache/
+.phpunit.cache/
+.pytest_cache/
 __pycache__/
 *.py[cod]
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
 node_modules/
+/vendor/

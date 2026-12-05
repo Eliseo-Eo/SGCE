@@ -32,8 +32,7 @@ ASSETS = {
 }
 CONFIG = {'.htaccess', 'index.html', 'Conexion.php', 'Mysql.php', 'database.php', 'database.local.example.php'}
 DOCS = {
-    'docs/INSTALACION.md', 'docs/ACTUALIZACION.md', 'docs/VALIDACION.md',
-    'docs/nginx/sgce-production.conf',
+    'docs/INSTALACION.md', 'docs/nginx/sgce-production.conf',
 }
 STORAGE = {'backups', 'locks', 'logs', 'planeaciones', 'tmp_uploads'}
 PROTECCIONES = {'.htaccess', 'index.html'}
@@ -44,13 +43,15 @@ def incluir(ruta):
     nombre = ruta.name
     carpeta = partes[0]
     if len(partes) == 1:
-        return nombre in RAICES_PHP | {'.htaccess', '.user.ini', 'composer.json', 'VERSION.txt', 'README.md'}
+        return nombre in RAICES_PHP | {'.htaccess', '.user.ini', 'VERSION.txt', 'README.md'}
     if any(p.startswith('.') for p in partes[:-1]):
         return False
     if carpeta == 'config':
         return len(partes) == 2 and nombre in CONFIG
     if carpeta == 'docs':
         return ruta.as_posix() in DOCS
+    if carpeta == 'tools':
+        return len(partes) == 2 and nombre in PROTECCIONES
     if carpeta == 'storage':
         return nombre in PROTECCIONES and (len(partes) == 2 or (len(partes) == 3 and partes[1] in STORAGE))
     if carpeta == 'assets':
@@ -80,14 +81,14 @@ def preparar(destino):
         (ruta.relative_to(RAIZ) for ruta in RAIZ.iterdir() if ruta.is_file() and incluir(ruta.relative_to(RAIZ))),
         key=Path.as_posix,
     )
-    for carpeta in sorted(RAICES_APLICACION | {'config', 'docs', 'assets', 'storage'}):
+    for carpeta in sorted(RAICES_APLICACION | {'config', 'docs', 'assets', 'storage', 'tools'}):
         base = RAIZ/carpeta
         for ruta in base.rglob('*'):
             if ruta.is_file() and incluir(ruta.relative_to(RAIZ)):
                 archivos.append(ruta.relative_to(RAIZ))
     obligatorios = RAICES_PHP | DOCS | {
         'VERSION.txt', '.htaccess', '.user.ini', 'config/database.php', 'config/database.local.example.php', 'config/Mysql.php',
-        'storage/.htaccess', 'install/SGCE.sql', 'install/SchemaAvisosAcademicos.php',
+        'storage/.htaccess', 'tools/.htaccess', 'tools/index.html', 'install/SGCE.sql', 'install/SchemaAvisosAcademicos.php',
         'assets/css/sgce-release.css', 'assets/css/sgce-report-print.css', 'app/bootstrap.php',
     }
     faltantes = sorted(obligatorios - {p.as_posix() for p in archivos})

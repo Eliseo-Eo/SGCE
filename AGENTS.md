@@ -12,7 +12,7 @@
 - Usa texto de 14 px y peso normal en los datos de tabla, divisores suaves y paginación centrada con el intervalo de registros visible.
 - En los selectores de público y en la tabla, identifica Todos en verde, Maestros en azul y Padres en naranja. Usa etiquetas de tamaño uniforme en la tabla y un desplegable de fondo claro con foco y selección visibles.
 - Publicar lleva verde. En las modales, recupera el degradado metálico azul para editar y rojo para eliminar. Centra los botones con Cancelar neutro a la izquierda y la confirmación a la derecha, azul para Guardar cambios en edición y roja para Eliminar.
-Para trabajo visual, lee primero UI-ESTADO.md.
+Para trabajo visual, revisa primero la hoja activa del módulo y los estilos compartidos en `assets/css/sgce-design-system.css` y `assets/css/sgce-release.css`. Confirma cualquier eliminación de selectores dinámicos en la interfaz.
 
 ## Panel principal fijado por el usuario
 
