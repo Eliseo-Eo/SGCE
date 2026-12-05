@@ -2,12 +2,22 @@
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 function SgceCuentaSeguridadEsquemaDisponible(PDO $Pdo): bool {
-    return SgceDbColumnaExiste($Pdo, 'Usuarios', 'Correo')
-        && SgceDbColumnaExiste($Pdo, 'Usuarios', 'CorreoPendiente')
-        && SgceDbColumnaExiste($Pdo, 'Usuarios', 'CorreoVerificadoEn')
-        && SgceDbColumnaExiste($Pdo, 'Usuarios', 'DebeCompletarCuenta')
-        && SgceDbColumnaExiste($Pdo, 'Usuarios', 'PasswordCambiadaEn')
-        && SgceDbTablaExiste($Pdo, 'UsuariosTokensSeguridad');
+    static $Disponible;
+    $Disponible ??= new WeakMap();
+    if (isset($Disponible[$Pdo])) { return $Disponible[$Pdo]; }
+
+    try {
+        $Stmt = $Pdo->query("SELECT COUNT(*) = 5 AND EXISTS (
+                SELECT 1 FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'UsuariosTokensSeguridad'
+            )
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Usuarios'
+            AND COLUMN_NAME IN ('Correo', 'CorreoPendiente', 'CorreoVerificadoEn', 'DebeCompletarCuenta', 'PasswordCambiadaEn')");
+        return $Disponible[$Pdo] = (bool)$Stmt->fetchColumn();
+    } catch (Exception $E) {
+        return $Disponible[$Pdo] = false;
+    }
 }
 
 function SgceCuentaRequiereActivacion($Usuario): bool {

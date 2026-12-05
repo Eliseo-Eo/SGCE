@@ -192,14 +192,7 @@ function SgceUrlBaseAbsoluta(PDO $Pdo): string {
         if ($Base !== '' && preg_match('#^https?://#i', $Base)) { return rtrim($Base, '/') . '/'; }
     }
 
-    $Https = EsHttps();
-    $Host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? ''));
-    if ($Host === '') { throw new RuntimeException('No fue posible construir la URL pública de SGCE. Configura UrlBaseSistema.'); }
-    $Script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/'));
-    $Dir = dirname($Script);
-    if (basename($Dir) === 'public' || basename($Dir) === 'modules' || basename($Dir) === 'reports') { $Dir = dirname($Dir); }
-    $Dir = trim(str_replace('\\', '/', $Dir), '/');
-    return ($Https ? 'https' : 'http') . '://' . $Host . ($Dir !== '' ? '/' . $Dir : '') . '/';
+    throw new RuntimeException('Configura la URL pública de SGCE antes de enviar enlaces por correo.');
 }
 
 function SgceUrlSistema(PDO $Pdo, string $Ruta, array $Query = []): string {

@@ -283,6 +283,22 @@ document.addEventListener('DOMContentLoaded', function(){
         }
 
         if (EnlacePendiente) {
+            if (EnlacePendiente.dataset.sgceConfirm === 'logout') {
+                var Token = document.querySelector('[data-sgce-csrf-token], input[name="CsrfToken"]');
+                if (Token) {
+                    var FormularioSalida = document.createElement('form');
+                    FormularioSalida.method = 'post';
+                    FormularioSalida.action = 'Logout.php';
+                    var Campo = document.createElement('input');
+                    Campo.type = 'hidden';
+                    Campo.name = 'CsrfToken';
+                    Campo.value = Token.dataset.sgceCsrfToken || Token.value;
+                    FormularioSalida.appendChild(Campo);
+                    document.body.appendChild(FormularioSalida);
+                    FormularioSalida.submit();
+                    return;
+                }
+            }
             window.location.href = EnlacePendiente.href;
         }
     }

@@ -128,27 +128,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!$RecuperarServicio || !isset($_PO
 
                 RateLimitLimpiar($Pdo, 'login', $Username);
 
-                if (password_needs_rehash((string)$User['Password'], PASSWORD_DEFAULT)) {
-                    $NuevoHash = SgcePasswordHash($Password);
-                    $StmtRehash = $Pdo->prepare('UPDATE Usuarios SET Password = ? WHERE Id = ? LIMIT 1');
-                    $StmtRehash->execute([$NuevoHash, (int)$User['Id']]);
+                $Token = bin2hex(random_bytes(32));
+                $TokenHash = SgceHashTokenSesion($Token);
+                $HashVerificado = (string)$User['Password'];
+                $HashActual = password_needs_rehash($HashVerificado, PASSWORD_DEFAULT)
+                    ? SgcePasswordHash($Password) : $HashVerificado;
+                // La cuenta puede cambiar mientras PHP verifica la contraseña.
+                $Stmt = $Pdo->prepare('UPDATE Usuarios
+                    SET Password = ?, SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY)
+                    WHERE Id = ? AND Activo = 1 AND BINARY Password = BINARY ? AND Rol = ?');
+                $Stmt->execute([$HashActual, $TokenHash, (int)$User['Id'], $HashVerificado, $User['Rol']]);
+                if ($Stmt->rowCount() !== 1) {
+                    $Error = 'La cuenta cambió durante el acceso. Vuelve a iniciar sesión.';
+                    require dirname(__DIR__) . '/views/public/login.php';
+                    exit;
                 }
-
-
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }
-
-                $Token = bin2hex(random_bytes(32));
-                $TokenHash = SgceHashTokenSesion($Token);
-
-                $Stmt = $Pdo->prepare("
-                    UPDATE Usuarios
-                    SET SessionToken = ?, SessionTokenExpira = DATE_ADD(NOW(), INTERVAL 1 DAY)
-                    WHERE Id = ?
-                ");
-
-                $Stmt->execute([$TokenHash, $User['Id']]);
 
                 if (function_exists('SgceActividadIniciarSesion')) {
                     SgceActividadIniciarSesion($Pdo, (int)$User['Id'], $TokenHash, 'index.php');

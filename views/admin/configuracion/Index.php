@@ -262,8 +262,8 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
             </div>
             <div class="row g-3">
                 <div class="col-12"><label class="SgceFieldLabel" for="SgceConfigCicloNombre">Nombre del ciclo</label><input class="form-control FormControl InputUpper" name="CicloNombre" id="SgceConfigCicloNombre" value="<?= HGlobal($CicloActivo['Nombre'] ?? '') ?>" maxlength="40" required></div>
-                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaInicio">Fecha inicio</label><input class="form-control FormControl" type="date" name="FechaInicio" id="SgceConfigFechaInicio" value="<?= HGlobal($CicloActivo['FechaInicio'] ?? '') ?>" required></div>
-                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaFin">Fecha fin</label><input class="form-control FormControl" type="date" name="FechaFin" id="SgceConfigFechaFin" value="<?= HGlobal($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaInicio">Fecha inicio</label><input class="form-control FormControl" type="date" data-sgce-fecha name="FechaInicio" id="SgceConfigFechaInicio" value="<?= HGlobal($CicloActivo['FechaInicio'] ?? '') ?>" required></div>
+                <div class="col-md-6"><label class="SgceFieldLabel" for="SgceConfigFechaFin">Fecha fin</label><input class="form-control FormControl" type="date" data-sgce-fecha name="FechaFin" id="SgceConfigFechaFin" value="<?= HGlobal($CicloActivo['FechaFin'] ?? '') ?>" required></div>
             </div>
         </section>
 
@@ -295,6 +295,6 @@ NOCTURNO"><?= HGlobal($TurnosDisponiblesConfigTexto) ?></textarea><small class="
     </form>
 
 </div>
-<?= SgceLayoutSharedJs(['assets/js/shared/theme.js', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConfiguracionAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/theme.js', 'assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConfiguracionAdmin.js', 'assets/js/shared/fecha.js']) ?>
 </body>
 </html>

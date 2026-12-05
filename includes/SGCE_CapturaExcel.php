@@ -29,6 +29,49 @@ function SgceCapturaExigirHuellaWeb($Recibida, array $Contexto, array $Padron, a
     }
 }
 
+function SgceCapturaIdEnvioWeb(): ?string {
+    $Id = $_SERVER['HTTP_X_SGCE_CAPTURA'] ?? '';
+    return is_string($Id) && preg_match('/^[0-9a-f]{32}$/D', $Id) === 1 ? $Id : null;
+}
+
+function SgceCapturaRespuestaWeb(array $Respuesta, int $Codigo = 200): void {
+    http_response_code($Codigo);
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: private, no-store');
+    echo json_encode($Respuesta, JSON_THROW_ON_ERROR);
+    exit;
+}
+
+function SgceCapturaConfirmadaWeb(array $Contexto, string $Destino): void {
+    $Clave = hash('sha256', serialize($Contexto));
+    $_SESSION['SgceCapturaExito'] = $Clave;
+    $Id = SgceCapturaIdEnvioWeb();
+    if ($Id !== null) {
+        // Recibos de commits de esta sesión. No contienen notas ni asistencias individuales.
+        $_SESSION['SgceRecibosCaptura'][$Id] = [$Clave, $Destino];
+        $_SESSION['SgceRecibosCaptura'] = array_slice($_SESSION['SgceRecibosCaptura'], -32, null, true);
+        SgceCapturaRespuestaWeb(['estado' => 'guardado', 'destino' => $Destino]);
+    }
+    header('Location: ' . $Destino);
+    exit;
+}
+
+function SgceCapturaVerificarWeb(array $Contexto, string $Huella): bool {
+    $Clave = hash('sha256', serialize($Contexto));
+    $Id = SgceCapturaIdEnvioWeb();
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && $Id !== null) {
+        $Recibo = $_SESSION['SgceRecibosCaptura'][$Id] ?? null;
+        if ($Recibo && hash_equals($Clave, $Recibo[0])) {
+            $_SESSION['SgceCapturaExito'] = $Clave;
+            SgceCapturaRespuestaWeb(['estado' => 'guardado', 'destino' => $Recibo[1]]);
+        }
+        SgceCapturaRespuestaWeb(['estado' => 'sin_recibo', 'huella' => $Huella, 'csrf' => ObtenerCsrfToken()]);
+    }
+    $Exito = isset($_GET['Success']) && ($_SESSION['SgceCapturaExito'] ?? null) === $Clave;
+    if ($Exito) { unset($_SESSION['SgceCapturaExito']); }
+    return $Exito;
+}
+
 function SgceCapturaExcelFirma(array $Contexto, array $Padron): string {
     $Clave = defined('SGCE_BACKUP_SIGNING_KEY') ? SGCE_BACKUP_SIGNING_KEY : '';
     if ($Clave === '' && function_exists('SgceLeerBackupSigningKeyPersistida')) {

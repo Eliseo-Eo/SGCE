@@ -139,6 +139,17 @@ html body.SgceInstallerPage .SgceInstallerTitle > .SgceInstallerTitleIcon {
   font-weight: 500;
 }
 
+.SgceInstallerPage .SgceInstallerCheckStatus {
+  margin: .65rem 0 0;
+  color: #254061;
+  font-size: .875rem;
+}
+
+.SgceInstallerPage .SgceInstallerCheckStatus[data-estado="error"] {
+  color: #861327;
+  font-weight: 700;
+}
+
 .SgceInstallerPage .SgceInstallerCheckResults {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
 }
@@ -220,6 +231,40 @@ html body.SgceInstallerPage .SgceInstallerTitle > .SgceInstallerTitleIcon {
   min-height: 1rem;
 }
 
+.SgceInstallerPlaneacionCampos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--bs-gutter-x);
+}
+
+.SgceInstallerPlaneacionCampo {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.SgceInstallerPlaneacionOpcion .SgceInstallerToggle {
+  grid-row: 2;
+  min-height: 44px;
+}
+
+.SgceInstallerPlaneacionOpcion small {
+  grid-row: 3;
+}
+
+@media (max-width: 767px) {
+  .SgceInstallerPlaneacionCampos {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--bs-gutter-y);
+  }
+
+  .SgceInstallerPlaneacionCampo {
+    display: block;
+    grid-row: auto;
+  }
+}
+
 .SgceInstallerSuccess .SgceInstallerAction {
   margin-top: 6px;
 }
@@ -281,7 +326,20 @@ html body.SgceInstallerPage .SgceInstallerTitle > .SgceInstallerTitleIcon {
   background: #dfeeff;
 }
 
-html body.SgceInstallerPage .SgceInstallerMain .SgceInstallerAction--primary,
+html body.SgceInstallerPage .SgceInstallerMain .SgceInstallerAction--primary {
+  border: 1px solid #86efac !important;
+  background: #dcfce7 !important;
+  color: #166534 !important;
+  box-shadow: none !important;
+}
+
+html body.SgceInstallerPage .SgceInstallerMain .SgceInstallerAction--primary:is(:hover, :active) {
+  background: #bbf7d0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
 .SgceInstallerLockedButton {
   border: 1px solid #98e8b3 !important;
   background: #e2f8ea !important;
@@ -289,7 +347,6 @@ html body.SgceInstallerPage .SgceInstallerMain .SgceInstallerAction--primary,
   box-shadow: none !important;
 }
 
-html body.SgceInstallerPage .SgceInstallerMain .SgceInstallerAction--primary:hover,
 .SgceInstallerLockedButton:hover {
   border-color: #6cce91 !important;
   background: #d6f3e0 !important;

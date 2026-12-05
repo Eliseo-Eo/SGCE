@@ -33,6 +33,7 @@ function InstalarHeadAssets(): string {
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-responsive-bundle.min.css'), ENT_QUOTES, 'UTF-8') . '">',
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-installer.min.css'), ENT_QUOTES, 'UTF-8') . '">',
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-installer-release.css'), ENT_QUOTES, 'UTF-8') . '">',
+        '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/fecha.css'), ENT_QUOTES, 'UTF-8') . '">',
         '<link rel="stylesheet" href="' . htmlspecialchars(InstalarAssetUrl('assets/css/sgce-movimiento.css'), ENT_QUOTES, 'UTF-8') . '">',
     ]);
 }
@@ -85,13 +86,14 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_only_cookies', '1');
     if (!headers_sent()) {
         $RutaCookieInstalador = dirname(EstadoInstalacion::ruta('Instalar.php') ?? '/Instalar.php');
+        session_name('SGCEINSTALAR' . substr(hash('sha256', $RutaCookieInstalador), 0, 12));
         $HttpsInstalador = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => $RutaCookieInstalador,
             'secure' => $HttpsInstalador,
             'httponly' => true,
-            'samesite' => 'Lax',
+            'samesite' => 'Strict',
         ]);
     }
     session_start();
@@ -151,12 +153,33 @@ $Valores = [
 
 if (isset($_GET['VerificarServidor'])) {
     header('Content-Type: application/json; charset=utf-8');
-    if ($MetodoInstalacion !== 'POST' || !InstalarValidarCsrf($_POST['InstalarCsrfToken'] ?? '')) {
-        http_response_code(403);
-        echo json_encode(['error' => 'Solicitud inválida. Recarga el instalador.'], JSON_UNESCAPED_UNICODE);
+    if ($MetodoInstalacion !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        echo json_encode(['error' => 'Usa el botón de verificación del instalador.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    echo json_encode(['checks' => InstalarVerificacionesServidor($Valores, true)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        http_response_code(503);
+        echo json_encode(['error' => 'PHP no pudo iniciar la sesión del instalador.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if (!InstalarValidarCsrf($_POST['InstalarCsrfToken'] ?? '')) {
+        http_response_code(403);
+        echo json_encode(['error' => 'La sesión del instalador caducó o la solicitud no es válida. Recarga la página.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    session_write_close();
+    try {
+        echo json_encode(
+            ['checks' => InstalarVerificacionesServidor($Valores, true)],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
+        );
+    } catch (Throwable $Error) {
+        InstalarRegistrarError($Error, 'PREDIAGNOSTICO');
+        http_response_code(500);
+        echo json_encode(['error' => 'Ocurrió un error al verificar el servidor.'], JSON_UNESCAPED_UNICODE);
+    }
     exit;
 }
 
@@ -205,11 +228,12 @@ if ($MetodoInstalacion === 'POST') {
         $FechaFin = trim((string)$Valores['FechaFin']);
         $PeriodosCantidadTexto = trim((string)($Valores['PeriodosCantidad'] ?? ''));
         if ($PeriodosCantidadTexto === '' || !ctype_digit($PeriodosCantidadTexto)) { throw new InstalarMensajeUsuario('Escribe la cantidad de periodos de evaluación.'); }
-        $PeriodosCantidad = max(1, min(12, (int)$PeriodosCantidadTexto));
+        $PeriodosCantidad = (int)$PeriodosCantidadTexto;
+        if ($PeriodosCantidad < 1 || $PeriodosCantidad > 12) { throw new InstalarMensajeUsuario('La cantidad de periodos debe estar entre 1 y 12.'); }
         if (trim((string)($Valores['PeriodosNombreBase'] ?? '')) === '') { throw new InstalarMensajeUsuario('Escribe el nombre base del periodo de evaluación.'); }
         $PeriodosNombreBase = InstalarNombreBasePeriodoValido($Valores['PeriodosNombreBase'] ?? '');
         $PeriodosModo = InstalarModoPeriodosValido($Valores['PeriodosModo'] ?? 'AUTOMATICO');
-        $PeriodosPersonalizados = InstalarNormalizarTexto($Valores['PeriodosPersonalizados'] ?? '', true);
+        $PeriodosPersonalizados = (string)($Valores['PeriodosPersonalizados'] ?? '');
         $PeriodosFinales = InstalarGenerarNombresPeriodos($PeriodosCantidad, $PeriodosNombreBase, $PeriodosModo, $PeriodosPersonalizados);
         $UsaPlaneaciones = !empty($Valores['UsaPlaneaciones']);
         $TipoPlaneacion = InstalarTipoPlaneacionValido($Valores['TipoPlaneacion'] ?? 'CICLO');
@@ -225,15 +249,16 @@ if ($MetodoInstalacion === 'POST') {
         if ($MatriculaAutomatica === '1' && !preg_match('/^[A-Z0-9]{2,12}$/', $MatriculaPrefijo)) { $MatriculaPrefijo = 'SGCE'; }
         if ($MatriculaAutomatica !== '1') { $MatriculaPrefijo = 'SGCE'; }
         if ($UsaPlaneaciones && ($PlaneacionesCantidadTexto === '' || !ctype_digit($PlaneacionesCantidadTexto))) { throw new InstalarMensajeUsuario('Escribe la cantidad de planeaciones.'); }
-        $PlaneacionesCantidad = $UsaPlaneaciones ? max(1, min(12, (int)$PlaneacionesCantidadTexto)) : 0;
+        $PlaneacionesCantidad = $UsaPlaneaciones ? (int)$PlaneacionesCantidadTexto : 0;
         $NivelEducativo = InstalarNivelValido($Valores['NivelEducativo'] ?? 'SECUNDARIA');
         $TipoPeriodizacion = InstalarTipoPeriodizacionValido($Valores['TipoPeriodizacion'] ?? 'ANUAL');
         $TotalEtapasTexto = trim((string)($Valores['TotalEtapas'] ?? ''));
         if ($TotalEtapasTexto === '' || !ctype_digit($TotalEtapasTexto)) { throw new InstalarMensajeUsuario('Escribe la cantidad de etapas académicas.'); }
-        $TotalEtapas = max(1, min(20, (int)$TotalEtapasTexto));
+        $TotalEtapas = (int)$TotalEtapasTexto;
+        if ($TotalEtapas < 1 || $TotalEtapas > 20) { throw new InstalarMensajeUsuario('La cantidad de etapas académicas debe estar entre 1 y 20.'); }
         $UsaProgramas = !empty($Valores['UsaProgramas']) || InstalarRequiereProgramasEducativos($NivelEducativo);
         $NombreOfertaAcademica = InstalarNombreOfertaFinal($Valores['NombreOfertaAcademica'] ?? '', $NivelEducativo);
-        $ProgramasIniciales = InstalarNormalizarTexto($Valores['ProgramasIniciales'] ?? '', true);
+        $ProgramasIniciales = $UsaProgramas ? (string)($Valores['ProgramasIniciales'] ?? '') : '';
         $ProgramasCapturados = array_values(array_filter(array_map(static fn($P) => InstalarNormalizarTexto($P, true), preg_split('/[,;\n]+/u', $ProgramasIniciales))));
         $ProgramasRealesCapturados = array_values(array_filter($ProgramasCapturados, static fn($P) => $P !== 'GENERAL'));
         if ($UsaProgramas && count($ProgramasRealesCapturados) === 0) {
@@ -293,7 +318,7 @@ if ($MetodoInstalacion === 'POST') {
             throw new InstalarMensajeUsuario('Revisa el ciclo escolar. Debe tener nombre, fecha de inicio y fecha de fin válida.');
         }
         if (count($PeriodosFinales) !== $PeriodosCantidad || count(array_unique($PeriodosFinales)) !== count($PeriodosFinales)) {
-            throw new InstalarMensajeUsuario('Revisa los periodos de evaluación. Deben existir y no repetirse.');
+            throw new InstalarMensajeUsuario('Escribe un nombre distinto por cada periodo de evaluación configurado. Puedes separar los nombres por línea, coma o punto y coma.');
         }
         if ($UsaPlaneaciones && ($PlaneacionesCantidad < 1 || $PlaneacionesCantidad > 12)) {
             throw new InstalarMensajeUsuario('La cantidad de planeaciones debe estar entre 1 y 12.');
@@ -459,9 +484,8 @@ if ($MetodoInstalacion === 'POST') {
         }
         $StmtPrograma = $PdoDb->prepare("INSERT IGNORE INTO ProgramasEducativos (OfertaId, Nombre, Clave, Activo) VALUES (?, ?, NULLIF(?, ''), 1)");
         $StmtPrograma->execute([$OfertaId, 'GENERAL', 'GEN']);
-        foreach (preg_split('/[,;\n]+/u', $ProgramasIniciales) as $ProgramaInstalar) {
-            $ProgramaInstalar = InstalarNormalizarTexto($ProgramaInstalar, true);
-            if ($ProgramaInstalar !== '') { $StmtPrograma->execute([$OfertaId, $ProgramaInstalar, '']); }
+        foreach ($ProgramasCapturados as $ProgramaInstalar) {
+            $StmtPrograma->execute([$OfertaId, $ProgramaInstalar, '']);
         }
 
         $PdoDb->prepare('UPDATE CiclosEscolares SET Activo = 0')->execute();
@@ -579,6 +603,7 @@ $ResumenChecksInstalador = InstalarResumenChecks($ChecksInicialesInstalador);
                     <button type="button" class="SgceInstallerDetailsBtn" id="SgceInstallerDetailsBtn" aria-expanded="false" aria-controls="SgceInstallerCheckResults"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Ver detalles</button>
                     <button type="button" class="SgceInstallerAction SgceInstallerAction--verify SgceInstallerVerifyBtn" id="SgceInstallerVerifyBtn"><span class="SgceColorIcon" aria-hidden="true">🛡️</span> Verificar servidor y MySQL</button>
                 </div>
+                <p class="SgceInstallerCheckStatus" id="SgceInstallerCheckStatus" role="status" data-estado="pendiente">Comprobaciones iniciales disponibles. Verifica el servidor para actualizar los resultados y comprobar MySQL.</p>
                 <div class="SgceInstallerCheckResults IsPreloaded" id="SgceInstallerCheckResults" hidden>
                     <?php foreach ($ChecksInicialesInstalador as $CheckInstalador): ?>
                         <div class="SgceInstallerCheckItem SgceInstallerCheck<?= HInst(strtoupper((string)($CheckInstalador['estado'] ?? 'warning'))) ?>">
@@ -634,7 +659,7 @@ $ResumenChecksInstalador = InstalarResumenChecks($ChecksInicialesInstalador);
                                 <option value="<?= HInst($ClaveTipo) ?>" <?= InstalarTipoPeriodizacionValido($Valores['TipoPeriodizacion']) === $ClaveTipo ? 'selected' : '' ?>><?= HInst($TextoTipo) ?></option>
                             <?php endforeach; ?>
                         </select></div>
-                        <div class="col-md-6"><label for="SgceInstalarTotalEtapas" class="fw-bold mb-2">Cantidad de etapas académicas</label><input id="SgceInstalarTotalEtapas" class="form-control FormControl InputDigits" name="TotalEtapas" value="<?= HInst($Valores['TotalEtapas']) ?>" required min="1" max="20" maxlength="2" inputmode="numeric" placeholder="Ej. 3, 6, 8"></div>
+                        <div class="col-md-6"><label for="SgceInstalarTotalEtapas" class="fw-bold mb-2">Cantidad de etapas académicas</label><input id="SgceInstalarTotalEtapas" type="number" class="form-control FormControl" name="TotalEtapas" value="<?= HInst($Valores['TotalEtapas']) ?>" required min="1" max="20" step="1" inputmode="numeric" placeholder="Ej. 3, 6, 8"></div>
                         <?php $ProgramasHabilitados = !empty($Valores['UsaProgramas']) || InstalarRequiereProgramasEducativos($Valores['NivelEducativo'] ?? 'SECUNDARIA'); ?>
                         <div class="col-12 SgceInstallerToggleWrap"><label class="fw-bold mb-2 SgceInstallerToggleSpacer" aria-hidden="true">Opción</label><label class="SgceInstallerToggle"><input class="form-check-input" type="checkbox" name="UsaProgramas" value="1" <?= $ProgramasHabilitados ? 'checked' : '' ?> <?= InstalarRequiereProgramasEducativos($Valores['NivelEducativo'] ?? 'SECUNDARIA') ? 'disabled' : '' ?>><span class="SgceInstallerToggleText"><strong>Usa programas educativos</strong><small>Programas, especialidades o posgrados</small></span></label></div>
                         <div class="col-12"><label for="SgceInstalarProgramasIniciales" class="fw-bold mb-2">Programas educativos o programas iniciales</label><textarea id="SgceInstalarProgramasIniciales" class="form-control FormControl InputUpper SgceProgramasDependiente" name="ProgramasIniciales" rows="2" placeholder="Ej. Informática, Contabilidad, Enfermería" <?= $ProgramasHabilitados ? '' : 'disabled' ?>><?= HInst($Valores['ProgramasIniciales']) ?></textarea><small class="text-muted fw-semibold SgceProgramasHelp <?= $ProgramasHabilitados ? '' : 'SgceMuted' ?>">Activa “Usa programas educativos” para capturar programas. En universidad, maestría y doctorado es obligatorio.</small></div>
@@ -662,16 +687,20 @@ SABATINO"><?= HInst($Valores['TurnosDisponibles']) ?></textarea><small class="te
                     <legend class="SgceInstallerSectionTitle"><span class="SgceColorIcon" aria-hidden="true">📅</span> Ciclo, periodos y planeaciones</legend>
                     <div class="row g-3">
                         <div class="col-md-4"><label for="SgceInstalarCicloNombre" class="fw-bold mb-2">Nombre del ciclo</label><input id="SgceInstalarCicloNombre" class="form-control FormControl InputUpper" name="CicloNombre" value="<?= HInst($Valores['CicloNombre']) ?>" required maxlength="40" placeholder="Ej. 2026-2027 / 2026-A"></div>
-                        <div class="col-md-4"><label for="SgceInstalarFechaInicio" class="fw-bold mb-2">Fecha de inicio</label><input id="SgceInstalarFechaInicio" class="form-control FormControl" type="date" name="FechaInicio" value="<?= HInst($Valores['FechaInicio']) ?>" required></div>
-                        <div class="col-md-4"><label for="SgceInstalarFechaFin" class="fw-bold mb-2">Fecha de fin</label><input id="SgceInstalarFechaFin" class="form-control FormControl" type="date" name="FechaFin" value="<?= HInst($Valores['FechaFin']) ?>" required></div>
-                        <div class="col-md-4"><label for="SgceInstalarPeriodosCantidad" class="fw-bold mb-2">Cantidad de periodos de evaluación</label><input id="SgceInstalarPeriodosCantidad" class="form-control FormControl InputDigits" name="PeriodosCantidad" value="<?= HInst($Valores['PeriodosCantidad']) ?>" required min="1" max="12" maxlength="2" inputmode="numeric" placeholder="Ej. 3"></div>
+                        <div class="col-md-4"><label for="SgceInstalarFechaInicio" class="fw-bold mb-2">Fecha de inicio</label><input id="SgceInstalarFechaInicio" class="form-control FormControl" type="date" data-sgce-fecha name="FechaInicio" value="<?= HInst($Valores['FechaInicio']) ?>" required></div>
+                        <div class="col-md-4"><label for="SgceInstalarFechaFin" class="fw-bold mb-2">Fecha de fin</label><input id="SgceInstalarFechaFin" class="form-control FormControl" type="date" data-sgce-fecha name="FechaFin" value="<?= HInst($Valores['FechaFin']) ?>" required></div>
+                        <div class="col-md-4"><label for="SgceInstalarPeriodosCantidad" class="fw-bold mb-2">Cantidad de periodos de evaluación</label><input id="SgceInstalarPeriodosCantidad" type="number" class="form-control FormControl" name="PeriodosCantidad" value="<?= HInst($Valores['PeriodosCantidad']) ?>" required min="1" max="12" step="1" inputmode="numeric" placeholder="Ej. 3"></div>
                         <div class="col-md-4"><label for="SgceInstalarPeriodosNombreBase" class="fw-bold mb-2">Nombre base del periodo</label><input id="SgceInstalarPeriodosNombreBase" class="form-control FormControl InputUpper" name="PeriodosNombreBase" value="<?= HInst($Valores['PeriodosNombreBase']) ?>" required maxlength="60" placeholder="Parcial / Trimestre / Unidad"></div>
                         <div class="col-md-4"><label for="SgceInstallerPeriodosModo" class="fw-bold mb-2">Modo de periodos</label><select class="form-select FormControl" name="PeriodosModo" id="SgceInstallerPeriodosModo"><option value="AUTOMATICO" <?= ($Valores['PeriodosModo'] ?? '') === 'AUTOMATICO' ? 'selected' : '' ?>>Automático</option><option value="PERSONALIZADO" <?= ($Valores['PeriodosModo'] ?? '') === 'PERSONALIZADO' ? 'selected' : '' ?>>Personalizado</option></select></div>
                         <div class="col-12"><label for="SgceInstalarPeriodosPersonalizados" class="fw-bold mb-2">Periodos personalizados</label><textarea id="SgceInstalarPeriodosPersonalizados" class="form-control FormControl InputUpper SgcePeriodosPersonalizadosDependiente" name="PeriodosPersonalizados" rows="2" placeholder="Opcional. Ej. Parcial 1, Parcial 2, Ordinario, Extraordinario" <?= (($Valores['PeriodosModo'] ?? 'AUTOMATICO') === 'PERSONALIZADO') ? '' : 'disabled' ?>><?= HInst((($Valores['PeriodosModo'] ?? 'AUTOMATICO') === 'PERSONALIZADO') ? $Valores['PeriodosPersonalizados'] : '') ?></textarea><small class="text-muted fw-semibold SgcePeriodosPersonalizadosHelp <?= (($Valores['PeriodosModo'] ?? 'AUTOMATICO') === 'PERSONALIZADO') ? '' : 'SgceMuted' ?>">Solo se captura cuando el modo de periodos está en personalizado.</small></div>
                         <?php $PlaneacionesHabilitadas = !empty($Valores['UsaPlaneaciones']); ?>
-                        <div class="col-md-4 SgceInstallerToggleWrap"><label class="fw-bold mb-2 SgceInstallerToggleSpacer" aria-hidden="true">Opción</label><label class="SgceInstallerToggle"><input type="hidden" name="UsaPlaneaciones" value="0"><input class="form-check-input" type="checkbox" name="UsaPlaneaciones" value="1" <?= $PlaneacionesHabilitadas ? 'checked' : '' ?>><span class="SgceInstallerToggleText"><strong>Usa planeaciones</strong><small>Control de entregas docentes</small></span></label></div>
-                        <div class="col-md-4"><label for="SgceInstalarTipoPlaneacion" class="fw-bold mb-2">Tipo de planeación</label><select id="SgceInstalarTipoPlaneacion" class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" data-sgce-planeacion-campo="1" <?= $PlaneacionesHabilitadas ? '' : 'disabled' ?>><option value="CICLO" <?= ($Valores['TipoPlaneacion'] ?? '') === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= ($Valores['TipoPlaneacion'] ?? '') === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= ($Valores['TipoPlaneacion'] ?? '') === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= ($Valores['TipoPlaneacion'] ?? '') === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
-                        <div class="col-md-4"><label for="SgceInstalarPlaneacionesCantidad" class="fw-bold mb-2">Planeaciones a entregar</label><input id="SgceInstalarPlaneacionesCantidad" class="form-control FormControl InputDigits SgcePlaneacionesDependiente" name="PlaneacionesCantidad" data-sgce-planeacion-campo="1" value="<?= HInst($Valores['PlaneacionesCantidad']) ?>" min="1" max="12" maxlength="2" inputmode="numeric" placeholder="Ej. 6" <?= $PlaneacionesHabilitadas ? '' : 'disabled' ?>><small class="text-muted fw-semibold SgcePlaneacionesHelp <?= $PlaneacionesHabilitadas ? '' : 'SgceMuted' ?>">Se solicitará la cantidad configurada de planeaciones por materia durante el ciclo escolar.</small></div>
+                        <div class="col-12">
+                            <div class="SgceInstallerPlaneacionCampos">
+                                <div class="SgceInstallerPlaneacionCampo SgceInstallerPlaneacionOpcion"><label class="SgceInstallerToggle"><input type="hidden" name="UsaPlaneaciones" value="0"><input class="form-check-input" type="checkbox" name="UsaPlaneaciones" value="1" aria-describedby="SgceInstalarPlaneacionesAyuda" <?= $PlaneacionesHabilitadas ? 'checked' : '' ?>><span class="SgceInstallerToggleText"><strong>Usa planeaciones</strong></span></label><small class="text-muted fw-semibold" id="SgceInstalarPlaneacionesAyuda">Control de entregas docentes</small></div>
+                                <div class="SgceInstallerPlaneacionCampo"><label for="SgceInstalarTipoPlaneacion" class="fw-bold mb-2">Tipo de planeación</label><select id="SgceInstalarTipoPlaneacion" class="form-select FormControl SgcePlaneacionesDependiente" name="TipoPlaneacion" data-sgce-planeacion-campo="1" <?= $PlaneacionesHabilitadas ? '' : 'disabled' ?>><option value="CICLO" <?= ($Valores['TipoPlaneacion'] ?? '') === 'CICLO' ? 'selected' : '' ?>>Por ciclo</option><option value="PERIODO" <?= ($Valores['TipoPlaneacion'] ?? '') === 'PERIODO' ? 'selected' : '' ?>>Por periodo de evaluación</option><option value="UNIDAD" <?= ($Valores['TipoPlaneacion'] ?? '') === 'UNIDAD' ? 'selected' : '' ?>>Por unidad/tema</option><option value="SEMANA" <?= ($Valores['TipoPlaneacion'] ?? '') === 'SEMANA' ? 'selected' : '' ?>>Semanal</option></select></div>
+                                <div class="SgceInstallerPlaneacionCampo"><label for="SgceInstalarPlaneacionesCantidad" class="fw-bold mb-2">Planeaciones a entregar</label><input id="SgceInstalarPlaneacionesCantidad" type="number" class="form-control FormControl SgcePlaneacionesDependiente" name="PlaneacionesCantidad" data-sgce-planeacion-campo="1" value="<?= HInst($Valores['PlaneacionesCantidad']) ?>" min="1" max="12" step="1" inputmode="numeric" placeholder="Ej. 6" <?= $PlaneacionesHabilitadas ? '' : 'disabled' ?>><small class="text-muted fw-semibold SgcePlaneacionesHelp <?= $PlaneacionesHabilitadas ? '' : 'SgceMuted' ?>">Se solicitará la cantidad configurada de planeaciones por materia durante el ciclo escolar.</small></div>
+                            </div>
+                        </div>
                     </div>
                 </fieldset>
                 <fieldset class="SgceInstallerSection">

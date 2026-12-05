@@ -306,3 +306,23 @@ a.SgcePortalAccion:focus-visible {
 }
 
 .SgcePortalDevueltas { color: #9f1239; font-weight: 750; }
+
+@media (max-width: 1024px), (pointer: coarse) {
+  html body.SgceCalificarPage:has(#FormCalificaciones) #FormCalificaciones .InputNota {
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+}
+
+.SgceDocenteShell .SgceStickyActions:has([data-sgce-captura-estado]) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.SgceDocenteShell [data-sgce-captura-estado] + a:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1e40af;
+  text-decoration: underline;
+}

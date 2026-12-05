@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Boton.addEventListener('click', function () {
             FechaInicio.value = Boton.dataset.inicio;
             FechaFin.value = FechaFin.max;
+            [FechaInicio, FechaFin].forEach(Campo => Campo.dispatchEvent(new Event('sgce:fecha-sincronizar')));
             MarcarRango(Boton.dataset.range);
         });
     });

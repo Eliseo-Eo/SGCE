@@ -1,0 +1,186 @@
+/* Selector de fechas de SGCE. */
+@layer sgce-fecha {
+  .SgceFechaFuente { display: none !important; }
+
+  .SgceFechaCaja {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    background: #fbfdff;
+    border: 1px solid #d4dfeb;
+    border-radius: 11px;
+  }
+
+  .SgceFechaCaja:focus-within {
+    border-color: #7396bf;
+    box-shadow: 0 0 0 2px #dce9f8;
+  }
+
+  .SgceFechaCaja:has(.SgceFechaTexto:disabled) {
+    background: #f1f5f9;
+  }
+
+  .SgceFechaCaja .SgceFechaTexto {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 0 8px 10px;
+    color: #24364b;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    font: 400 .875rem/1.4 Poppins, "Segoe UI", system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .SgceFechaCaja .SgceFechaAbrir,
+  .SgceFechaPanel button {
+    color: #254367 !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    font: inherit !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
+
+  .SgceFechaCaja .SgceFechaAbrir::after,
+  .SgceFechaPanel button::after { content: none !important; }
+
+  .SgceFechaCaja .SgceFechaAbrir {
+    flex: 0 0 34px;
+    min-height: 42px;
+    padding: 0;
+  }
+
+  .SgceFechaCaja[data-fecha-elegida] .SgceFechaAbrir,
+  .SgceFechaCaja[data-fecha-elegida] .SgceFechaAbrir i { color: #166534 !important; }
+
+  .SgceFechaPanel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: 328px;
+    padding: 12px;
+    overflow: auto;
+    color: #24364b;
+    border: 1px solid #d4dfeb;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 12px 32px #1e3a5f26;
+    font: 400 .875rem/1.35 Poppins, "Segoe UI", system-ui, sans-serif;
+  }
+
+  .SgceFechaCabecera {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) minmax(60px, .6fr) 32px;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .SgceFechaPanel .SgceFechaCabecera select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px !important;
+    padding: 4px 18px 4px 5px !important;
+    color: #24364b !important;
+    background-color: #fbfdff !important;
+    background-position: right 3px center !important;
+    background-size: 12px !important;
+    border-color: #d4dfeb !important;
+  }
+
+  .SgceFechaPanel .SgceFechaCabecera button {
+    grid-column: auto !important;
+    padding: 0;
+    min-height: 38px;
+    font-size: 22px !important;
+  }
+
+  .SgceFechaPanel .SgceFechaDias {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 2px;
+    margin: 6px 0 4px;
+  }
+
+  .SgceFechaPanel .SgceFechaDias :is(th, td) {
+    text-align: center;
+    padding: 0 !important;
+    border: 0;
+    background: transparent;
+  }
+
+  .SgceFechaPanel .SgceFechaDias th {
+    height: 25px;
+    color: #536983;
+    font-weight: 500;
+    font-size: .75rem;
+    text-transform: none;
+  }
+
+  .SgceFechaPanel .SgceFechaDias td {
+    height: 36px;
+  }
+
+  .SgceFechaPanel .SgceFechaDias button {
+    display: block;
+    width: 100%;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .SgceFechaPanel button[aria-current="date"] { border-color: #7396bf !important; }
+  .SgceFechaPanel .SgceFechaDias button[aria-pressed="true"]:not(:disabled) {
+    background: #e2ede5 !important;
+    border-color: #6c9279 !important;
+    color: #24513a !important;
+    font-weight: 600 !important;
+  }
+  .SgceFechaPanel button:disabled { color: #8292a3 !important; cursor: default; }
+  .SgceFechaPanel button:hover:not(:disabled, [aria-pressed="true"]) { background: #f0f6fd !important; }
+  .SgceFechaPanel .SgceFechaDias button:hover:not(:disabled, [aria-pressed="true"]) {
+    background: #d5e8fb !important;
+    border-color: #527caa !important;
+  }
+  .SgceFechaPanel button:focus-visible,
+  .SgceFechaCaja .SgceFechaAbrir:focus-visible {
+    outline: 2px solid #426b9b !important;
+    outline-offset: -2px !important;
+  }
+
+  .SgceFechaPanel .SgceFechaDias button[aria-pressed="true"]:focus-visible {
+    outline-color: #24513a !important;
+    outline-offset: -4px !important;
+  }
+
+  .SgceFechaPie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid #e5edf6;
+  }
+
+  .SgceFechaPanel .SgceFechaEstado {
+    flex: 0 0 100%;
+    margin: 2px 0 0;
+    padding-inline: 6px;
+    color: #536983;
+    font-size: .8125rem;
+  }
+
+  .SgceFechaPanel .SgceFechaEstadoElegida {
+    color: #166534;
+    font-weight: 600;
+  }
+
+  .SgceFechaPanel .SgceFechaPie button { min-height: 38px; border-radius: 8px; }
+}

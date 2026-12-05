@@ -3,7 +3,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
 $PageSizeMaestros = SGCE_FILAS_POR_PAGINA_ADMIN;
 $PageSizeGrupos = SGCE_FILAS_POR_PAGINA_ADMIN;
-$PageSizeExpedientes = SGCE_FILAS_POR_PAGINA_ADMIN;
+$PageSizeExpedientes = 10;
 $PageSizeAlumnos = SgcePageSizeSeguro($_GET['PageSizeAlumnos'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 7, 100);
 $PageSizeMaterias = SgcePageSizeSeguro($_GET['PageSizeMaterias'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 7, 100);
 $PageSizeAsignaciones = SgcePageSizeSeguro($_GET['PageSizeAsignaciones'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 11, 100);

@@ -18,5 +18,5 @@
     </details>
 <?php endif; ?>
 </main>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/shared/file-picker.js', 'assets/js/shared/captura-web.js', 'assets/js/Asistencia.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/shared/file-picker.js', 'assets/js/shared/captura-web.js', 'assets/js/Asistencia.js', 'assets/js/shared/fecha.js'], true, true) ?>
 </body></html>

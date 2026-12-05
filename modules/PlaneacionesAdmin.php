@@ -415,8 +415,8 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
                 <div class="modal-body SgceModalBody">
                     <div class="PlaneacionesCalendarModalState SgceModalBanner"><small>Estado actual</small><span id="PlaneacionesCalendarioEstado" class="PlaneacionVentanaBadge PlaneacionVentanaSinConfigurar">SIN CALENDARIO</span></div>
                     <div class="PlaneacionesCalendarDateGrid">
-                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioApertura">Apertura</label><input type="date" class="form-control FormControl" id="PlaneacionesCalendarioApertura" name="FechaApertura" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
-                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioCierre">Cierre</label><input type="date" class="form-control FormControl" id="PlaneacionesCalendarioCierre" name="FechaCierre" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioApertura">Apertura</label><input type="date" data-sgce-fecha class="form-control FormControl" id="PlaneacionesCalendarioApertura" name="FechaApertura" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
+                        <div><label class="SgceFieldLabel" for="PlaneacionesCalendarioCierre">Cierre</label><input type="date" data-sgce-fecha class="form-control FormControl" id="PlaneacionesCalendarioCierre" name="FechaCierre" min="<?= HPlanAdmin($CicloActivo['FechaInicio'] ?? '') ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" required></div>
                     </div>
                     <p class="PlaneacionesCalendarHelp SgceModalNote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Fuera de este periodo la subida se bloquea en servidor. El día de cierre permanece disponible hasta las 23:59.</span></p>
                 </div>
@@ -530,8 +530,8 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
                                                     <textarea class="form-control FormControl PlaneacionReviewNote" name="NotaRevision" rows="5" maxlength="1200" placeholder="Escribe una observación clara. Si devuelves la planeación, indica exactamente qué debe corregirse."><?= HPlanAdmin($R['NotaRevision'] ?? '') ?></textarea>
                                                     <div class="PlaneacionReviewHint SgceModalNote"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Cuando el estado sea devuelto, la nota será obligatoria para que el docente sepa qué corregir.</span></div>
                                                     <div class="PlaneacionProrrogaReview" data-planeacion-prorroga-block data-window-state="<?= HPlanAdmin(SgcePlaneacionEstadoVentana($VentanaFila)) ?>">
-                                                        <label class="SgceFieldLabel">Prórroga para corrección</label>
-                                                        <input type="date" class="form-control FormControl PlaneacionProrrogaInput" name="ProrrogaHasta" min="<?= HPlanAdmin(date('Y-m-d')) ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" value="<?= HPlanAdmin($ProrrogaFila ? substr((string)$ProrrogaFila['FechaLimite'],0,10) : '') ?>">
+                                                        <label class="SgceFieldLabel" for="PlaneacionProrroga<?= (int)$R['Id'] ?>">Prórroga para corrección</label>
+                                                        <input type="date" data-sgce-fecha class="form-control FormControl PlaneacionProrrogaInput" id="PlaneacionProrroga<?= (int)$R['Id'] ?>" name="ProrrogaHasta" min="<?= HPlanAdmin(date('Y-m-d')) ?>" max="<?= HPlanAdmin($CicloActivo['FechaFin'] ?? '') ?>" value="<?= HPlanAdmin($ProrrogaFila ? substr((string)$ProrrogaFila['FechaLimite'],0,10) : '') ?>">
                                                         <small>Si la ventana general ya cerró y devuelves la planeación, esta fecha será obligatoria. El docente podrá corregir hasta las 23:59 del día indicado.</small>
                                                     </div>
                                                 </div>
@@ -571,6 +571,6 @@ $QueryExportacionPlaneaciones = http_build_query($ParametrosExportacionPlaneacio
         </div>
     </section>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/PlaneacionesAdmin.js']) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/PlaneacionesAdmin.js', 'assets/js/shared/fecha.js']) ?>
 </body>
 </html>

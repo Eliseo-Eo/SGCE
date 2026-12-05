@@ -221,7 +221,7 @@ function SgceImportacionAsignacionesExtraerDatos(iterable $Filas): array {
     return $Datos;
 }
 
-function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $CicloId, ?callable $Progreso = null): array {
+function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $CicloId, ?callable $Progreso = null, bool $VistaCompleta = false): array {
     $Ctx = SgceImportacionAsignacionesContexto($Pdo, $CicloId);
     $Resumen = [
         'Filas' => count($Datos),
@@ -272,7 +272,10 @@ function SgceImportacionAsignacionesAnalizarDatos(PDO $Pdo, array $Datos, int $C
             elseif ($Resultado['Estado'] === 'REACTIVAR') { $Resumen['Reactivar']++; $HorasNuevas += (int)$Resultado['HorasSemana']; }
             else { $Resumen['Ya existentes']++; }
         }
-        if (count($Resultados) < 60) { $Resultados[] = $Resultado; }
+        if ($VistaCompleta || count($Resultados) < 60) {
+            if ($VistaCompleta) { unset($Resultado['Datos']); }
+            $Resultados[] = $Resultado;
+        }
     }
 
     $Resumen['Válidas'] = $Resumen['Nuevas'] + $Resumen['Reactivar'] + $Resumen['Ya existentes'];

@@ -164,9 +164,16 @@ $StmtPeriodos = $Pdo->prepare("\n    SELECT P.*, C.Nombre AS CicloNombre, OE.Nom
 $StmtPeriodos->execute();
 $Periodos = $StmtPeriodos->fetchAll();
 
-$ConfiguracionCalendario = SgceObtenerConfiguracion($Pdo, true);
-$CalendarioCalificacionesActivo = (string)($ConfiguracionCalendario['CalendarioCalificacionesActivo'] ?? '0') === '1';
-$CalendarioVentanas = SgceCalificacionesCalendarioConfiguracion($Pdo, false)['Ventanas'];
+$ProteccionPeriodos = [];
+foreach ($Periodos as $PeriodoRegistrado) {
+    $IdCiclo = (int)$PeriodoRegistrado['CicloId'];
+    $IdOferta = (int)$PeriodoRegistrado['OfertaId'];
+    $ProteccionPeriodos[$IdCiclo][$IdOferta] ??= SgceCicloOfertaTieneCalificaciones($Pdo, $IdCiclo, $IdOferta);
+}
+
+$ConfiguracionCalendario = SgceCalificacionesCalendarioConfiguracion($Pdo);
+$CalendarioCalificacionesActivo = $ConfiguracionCalendario['Activo'];
+$CalendarioVentanas = $ConfiguracionCalendario['Ventanas'];
 $StmtCalendarioPeriodos = $Pdo->query("SELECT P.Id,P.CicloId,P.OfertaId,P.Nombre,P.Orden,C.Nombre AS CicloNombre,C.FechaInicio AS CicloInicio,C.FechaFin AS CicloFin,O.Nombre AS OfertaNombre FROM PeriodosEvaluacion P INNER JOIN CiclosEscolares C ON C.Id=P.CicloId AND C.Activo=1 INNER JOIN OfertasEducativas O ON O.Id=P.OfertaId AND O.Activo=1 WHERE P.Activo=1 ORDER BY O.Nombre,P.Orden,P.Id");
 $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -218,8 +225,8 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                 <article class="SgceCalendarWindow">
                     <div class="SgceCalendarWindowTitle"><div><strong><?= HPeriodo($PeriodoCalendario['Nombre']) ?></strong><small><?= HPeriodo($PeriodoCalendario['OfertaNombre'] . ' · ' . $PeriodoCalendario['CicloNombre']) ?></small></div><span class="SgceCalendarBadge <?= HPeriodo($EstadoCalendario['Clase']) ?>"><?= HPeriodo($EstadoCalendario['Etiqueta']) ?></span></div>
                     <div class="SgceCalendarDateForm">
-                        <label>Apertura<input type="date" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaApertura]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaApertura'] ?? '') ?>"></label>
-                        <label>Cierre<input type="date" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaCierre]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaCierre'] ?? '') ?>"></label>
+                        <div><label for="PeriodoApertura<?= (int)$PeriodoCalendario['Id'] ?>">Apertura</label><input type="date" data-sgce-fecha id="PeriodoApertura<?= (int)$PeriodoCalendario['Id'] ?>" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaApertura]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaApertura'] ?? '') ?>"></div>
+                        <div><label for="PeriodoCierre<?= (int)$PeriodoCalendario['Id'] ?>">Cierre</label><input type="date" data-sgce-fecha id="PeriodoCierre<?= (int)$PeriodoCalendario['Id'] ?>" name="Ventanas[<?= (int)$PeriodoCalendario['Id'] ?>][FechaCierre]" min="<?= HPeriodo($PeriodoCalendario['CicloInicio']) ?>" max="<?= HPeriodo($PeriodoCalendario['CicloFin']) ?>" value="<?= HPeriodo($VentanaCalendario['FechaCierre'] ?? '') ?>"></div>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -248,12 +255,12 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
 
                 <div class="SgceTwoCols">
                     <div>
-                        <label class="SgceFieldLabel">Inicio</label>
-                        <input type="date" name="FechaInicio" value="<?= HPeriodo($CicloEdit['FechaInicio'] ?? '') ?>" class="form-control" required>
+                        <label class="SgceFieldLabel" for="CicloFechaInicio">Inicio</label>
+                        <input type="date" data-sgce-fecha id="CicloFechaInicio" name="FechaInicio" value="<?= HPeriodo($CicloEdit['FechaInicio'] ?? '') ?>" class="form-control" required>
                     </div>
                     <div>
-                        <label class="SgceFieldLabel">Fin</label>
-                        <input type="date" name="FechaFin" value="<?= HPeriodo($CicloEdit['FechaFin'] ?? '') ?>" class="form-control" required>
+                        <label class="SgceFieldLabel" for="CicloFechaFin">Fin</label>
+                        <input type="date" data-sgce-fecha id="CicloFechaFin" name="FechaFin" value="<?= HPeriodo($CicloEdit['FechaFin'] ?? '') ?>" class="form-control" required>
                     </div>
                 </div>
 
@@ -378,7 +385,7 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
                                 <td><?= HPeriodo($P['Nombre']) ?></td>
                                 <td><?= (int)$P['Orden'] ?></td>
                                 <td><span class="SgceStatusBadge <?= $P['Activo'] ? 'IsActive' : 'IsInactive' ?>"><?= $P['Activo'] ? 'ACTIVO' : 'INACTIVO' ?></span></td>
-                                <td><?php if (SgceCicloOfertaTieneCalificaciones($Pdo, (int)$P['CicloId'], (int)$P['OfertaId'])): ?><small>Protegido por calificaciones</small><?php else: ?><a class="PeriodoAccion Editar" href="?EditarPeriodo=<?= (int)$P['Id'] ?>#formPeriodo"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a><?php endif; ?></td>
+                                <td><?php if ($ProteccionPeriodos[(int)$P['CicloId']][(int)$P['OfertaId']]): ?><small>Protegido por calificaciones</small><?php else: ?><a class="PeriodoAccion Editar" href="?EditarPeriodo=<?= (int)$P['Id'] ?>#formPeriodo"><i class="fa-solid fa-pen" aria-hidden="true"></i> Editar</a><?php endif; ?></td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if (!$Periodos): ?><tr><td colspan="6" class="text-center text-muted py-3">No hay periodos registrados.</td></tr><?php endif; ?>
@@ -389,6 +396,6 @@ $PeriodosCalendario = $StmtCalendarioPeriodos->fetchAll(PDO::FETCH_ASSOC);
         </article>
     </section>
 </div>
-<?= SgceLayoutSharedJs() ?>
+<?= SgceLayoutSharedJs(['assets/js/shared/fecha.js']) ?>
 </body>
 </html>

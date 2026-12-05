@@ -20,7 +20,7 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
             'SgceValidarImportacionAsignacionesPrevia', 'Leyendo filas de asignaciones');
         $Datos = SgceImportacionAsignacionesExtraerDatos($Filas);
         unset($Filas);
-        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso');
+        $Analisis = SgceImportacionAsignacionesAnalizarDatos($Pdo, $Datos, $CicloActivoImportacionId, 'SgcePublicarProgreso', VistaCompleta: true);
 
         $NombreArchivo = basename((string)($_FILES['CsvAsignaciones']['name'] ?? 'archivo'));
         $Hash = @hash_file('sha256', (string)($_FILES['CsvAsignaciones']['tmp_name'] ?? '')) ?: '';
@@ -35,6 +35,7 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
             'Creado' => $Creado,
             'Expira' => $Expira,
             'Filas' => $Analisis['Datos'],
+            'Resultados' => $Analisis['Resultados'],
         ];
         $Vista = [
             'Archivo' => $NombreArchivo,
@@ -42,7 +43,6 @@ function SgceImportarAsignacionesAnalizarService(PDO $Pdo, array $UserSession, i
             'Creado' => $Creado,
             'Expira' => $Expira,
             'Resumen' => $Analisis['Resumen'],
-            'Resultados' => $Analisis['Resultados'],
             'Errores' => array_slice($Analisis['Errores'], 0, 50),
         ];
         SgceImportacionAsignacionesGuardarPrevia($Payload, $Vista);

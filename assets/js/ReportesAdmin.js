@@ -32,7 +32,10 @@ document.addEventListener('DOMContentLoaded', function () {
             if (Inicio && Fin && Inicio.value && Fin.value && Inicio.value > Fin.value) {
                 Evento.preventDefault();
                 alert('La fecha de inicio no puede ser mayor que la fecha fin.');
-                Inicio.focus();
+                var CampoVisible = Inicio.classList.contains('SgceFechaFuente')
+                    ? Inicio.nextElementSibling?.querySelector('.SgceFechaTexto')
+                    : Inicio;
+                CampoVisible?.focus();
             }
         });
     });

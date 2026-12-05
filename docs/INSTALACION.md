@@ -1,4 +1,4 @@
-# Instalación web de SGCE 1.0.256
+# Instalación web de SGCE 1.0.259 R2
 
 La instalación usa Apache con PHP-FPM. Si el sitio recibe solicitudes a través de un proxy, el proxy debe entregar las rutas dinámicas a Apache y respetar las protecciones de las rutas privadas.
 

@@ -42,7 +42,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
             <?php if ($ConfirmarRecuperacion): ?>
                 <form class="SgceLoginForm" method="post" action="index.php?RecuperarServicio=1">
                     <?= CampoCsrf() ?>
-                    <button type="submit" name="ReabrirServicio" value="1" class="SgceLoginSubmit"><i class="fa-solid fa-unlock" aria-hidden="true"></i><span>Confirmar y reabrir SGCE</span></button>
+                    <button type="submit" name="ReabrirServicio" value="1" class="SgceLoginSubmit SgceSemanticBtn SgceBtnSave"><i class="fa-solid fa-unlock" aria-hidden="true"></i><span>Confirmar y reabrir SGCE</span></button>
                 </form>
                 <div class="SgceLoginRecovery"><a href="index.php">Volver al estado del servicio</a></div>
             <?php else: ?>

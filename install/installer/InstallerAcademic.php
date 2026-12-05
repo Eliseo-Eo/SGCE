@@ -83,10 +83,12 @@ function InstalarGenerarNombresPeriodos($Cantidad, $NombreBase, $Modo, $Personal
     if ($Modo === 'PERSONALIZADO') {
         foreach (preg_split('/[,;\n]+/u', (string)$Personalizados) as $P) {
             $P = InstalarNormalizarTexto($P, true);
-            if ($P !== '' && InstalarLongitud($P) <= 80 && !in_array($P, $Periodos, true)) { $Periodos[] = $P; }
-            if (count($Periodos) >= $Cantidad) { break; }
+            if ($P === '') { continue; }
+            if (InstalarLongitud($P) > 80) { throw new InstalarMensajeUsuario('Cada nombre de periodo admite hasta 80 caracteres.'); }
+            $Periodos[] = $P;
         }
+        return $Periodos;
     }
-    for ($I = count($Periodos) + 1; $I <= $Cantidad; $I++) { $Periodos[] = $NombreBase . ' ' . $I; }
+    for ($I = 1; $I <= $Cantidad; $I++) { $Periodos[] = $NombreBase . ' ' . $I; }
     return $Periodos;
 }

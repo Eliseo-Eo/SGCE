@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var BotonVerificar = document.getElementById('SgceInstallerVerifyBtn');
     var ResultadosVerificar = document.getElementById('SgceInstallerCheckResults');
     var FormInstalador = document.getElementById('SgceInstallerForm');
+    var EstadoVerificar = document.getElementById('SgceInstallerCheckStatus');
 
     function ActualizarEstadoDetalles(Expandir) {
         if (!ResultadosVerificar || !BotonDetalles) { return; }
@@ -98,19 +99,77 @@ document.addEventListener('DOMContentLoaded', function () {
             ActualizarEstadoDetalles(ResultadosVerificar.hidden === true);
         });
     }
-    if (BotonVerificar && ResultadosVerificar && FormInstalador) {
-        BotonVerificar.addEventListener('click', function () {
+    if (BotonVerificar && ResultadosVerificar && FormInstalador && EstadoVerificar) {
+        var CamposVerificar = [
+            'InstalarCsrfToken', 'Host', 'PuertoMysql', 'SocketMysql', 'BaseDatos',
+            'UsuarioMysql', 'PasswordMysql', 'BackupDir', 'UrlBaseSistema'
+        ];
+
+        function EstadoPrediagnostico(Estado, Texto) {
+            EstadoVerificar.dataset.estado = Estado;
+            EstadoVerificar.textContent = Texto;
+        }
+
+        function ChecksValidos(Checks) {
+            return Array.isArray(Checks) && Checks.length > 0 && Checks.every(function (Check) {
+                return Check && typeof Check.titulo === 'string' && typeof Check.detalle === 'string'
+                    && ['ok', 'warning', 'error'].includes(Check.estado);
+            });
+        }
+
+        BotonVerificar.addEventListener('click', async function () {
+            if (BotonVerificar.disabled) { return; }
             BotonVerificar.disabled = true;
-            BotonVerificar.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Verificando...';
-            var Datos = new FormData(FormInstalador);
-            fetch('Instalar.php?VerificarServidor=1', { method: 'POST', body: Datos, credentials: 'same-origin' })
-                .then(function (Respuesta) { return Respuesta.json(); })
-                .then(function (DatosRespuesta) { RenderChecks(ResultadosVerificar, DatosRespuesta.checks || []); ActualizarEstadoDetalles(true); })
-                .catch(function () { MostrarMensaje(FormInstalador, 'No fue posible ejecutar la verificación del servidor. Revisa la conexión y vuelve a intentar.'); })
-                .finally(function () {
-                    BotonVerificar.disabled = false;
-                    BotonVerificar.innerHTML = '<i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verificar servidor y MySQL';
+            BotonVerificar.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Verificando…';
+            EstadoPrediagnostico('verificando', 'Verificando el servidor y la conexión MySQL…');
+            ActualizarEstadoDetalles(true);
+
+            var Cancelacion = new AbortController();
+            var TiempoEspera = setTimeout(function () { Cancelacion.abort(); }, 20000);
+            var MensajeError = 'No se pudo conectar para verificar el servidor. Revisa la conexión y vuelve a intentar.';
+            try {
+                var Datos = new FormData();
+                CamposVerificar.forEach(function (Campo) {
+                    Datos.set(Campo, FormInstalador.elements.namedItem(Campo).value);
                 });
+                var Respuesta = await fetch('Instalar.php?VerificarServidor=1', {
+                    method: 'POST',
+                    body: Datos,
+                    credentials: 'same-origin',
+                    signal: Cancelacion.signal,
+                    headers: { Accept: 'application/json' }
+                });
+                if (!Respuesta.ok) {
+                    var MensajesHttp = {
+                        403: 'La sesión del instalador caducó o la solicitud no es válida. Guarda tus datos antes de recargar la página.',
+                        404: 'El instalador ya no está disponible. Recarga la página para comprobar su estado.',
+                        503: 'El instalador no está disponible temporalmente. Revisa el estado del servidor y vuelve a intentar.'
+                    };
+                    MensajeError = MensajesHttp[Respuesta.status]
+                        || 'El servidor no pudo completar la verificación (HTTP ' + Respuesta.status + '). Vuelve a intentar.';
+                    throw new Error(MensajeError);
+                }
+                MensajeError = 'El servidor devolvió una respuesta de verificación incompleta o inválida. Vuelve a intentar.';
+                var Verificacion = await Respuesta.json();
+                if (!Verificacion || !ChecksValidos(Verificacion.checks)) { throw new Error(MensajeError); }
+                if (CamposVerificar.some(function (Campo) {
+                    return Datos.get(Campo) !== FormInstalador.elements.namedItem(Campo).value;
+                })) {
+                    MensajeError = 'Los datos del formulario cambiaron durante la verificación. Vuelve a pulsar Verificar servidor y MySQL.';
+                    throw new Error(MensajeError);
+                }
+                RenderChecks(ResultadosVerificar, Verificacion.checks);
+                EstadoPrediagnostico('completado', 'Verificación completada. Revisa los avisos y errores del resultado.');
+            } catch (Error) {
+                if (Cancelacion.signal.aborted) {
+                    MensajeError = 'La verificación tardó demasiado. Comprueba la respuesta del servidor y vuelve a intentar.';
+                }
+                EstadoPrediagnostico('error', MensajeError + ' Se conservan las comprobaciones anteriores sin actualizar.');
+            } finally {
+                clearTimeout(TiempoEspera);
+                BotonVerificar.disabled = false;
+                BotonVerificar.innerHTML = '<i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verificar servidor y MySQL';
+            }
         });
     }
 
@@ -391,7 +450,10 @@ document.addEventListener('DOMContentLoaded', function () {
             if (FechaInicio && FechaFin && FechaInicio.value && FechaFin.value && FechaInicio.value >= FechaFin.value) {
                 Evento.preventDefault();
                 MostrarMensaje(Form, 'La fecha de inicio del ciclo escolar debe ser menor que la fecha de fin.');
-                FechaInicio.focus();
+                var CampoFecha = FechaInicio.classList.contains('SgceFechaFuente')
+                    ? FechaInicio.nextElementSibling?.querySelector('.SgceFechaTexto')
+                    : FechaInicio;
+                CampoFecha?.focus();
                 return;
             }
 

@@ -22,4 +22,26 @@ backup_signing.key
 *.zip
 *.sql
 !/install/SGCE.sql
+!/install/avisos-academicos.sql
 !/install/migrations/**/*.sql
+
+# Archivos locales y artefactos de desarrollo
+/config/*.local.php
+/docs/CIERRE_LOCAL_*.md
+/.cache/
+/artifacts/
+/backups/
+/dist/
+/lab/
+/outputs/
+/release_v*/
+/work/
+*.old
+*.orig
+*.swp
+*.sql.gz
+*.sql.bz2
+*.session
+__pycache__/
+*.py[cod]
+node_modules/

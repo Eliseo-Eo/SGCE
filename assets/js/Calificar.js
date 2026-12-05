@@ -99,6 +99,7 @@ document.addEventListener("DOMContentLoaded", function() {
             if (SelectorPeriodo.value === PeriodoInicial) return;
             if (ConfirmarSalida && !ConfirmarSalida()) {
                 SelectorPeriodo.value = PeriodoInicial;
+                SelectorPeriodo.dispatchEvent(new Event('change', {bubbles: true}));
                 return;
             }
             const AsignacionId = SelectorPeriodo.getAttribute('data-asignacion-id') || '';

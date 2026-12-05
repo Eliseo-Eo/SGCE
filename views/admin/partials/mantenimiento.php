@@ -22,12 +22,12 @@ $VentanaActiva = \Sgce\Foundation\Restauracion::activo();
             <?php if (!$PanelMigracion && SgcePuedeMigrarCicloEscolar($UserSession)): ?>
                 <a class="btn SgceMaintenanceSecondary" href="MigracionAdmin.php"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Ir a migración</a>
             <?php endif; ?>
-            <a class="btn SgceMaintenanceButton" href="index.php?RecuperarServicio=1"><i class="fa-solid fa-unlock" aria-hidden="true"></i> Reabrir SGCE</a>
+            <a class="btn SgceSemanticBtn SgceBtnSave SgceMaintenanceButton" href="index.php?RecuperarServicio=1"><i class="fa-solid fa-unlock" aria-hidden="true"></i> Reabrir SGCE</a>
         <?php else: ?>
             <form method="post" action="RestaurarBD.php">
                 <?= CampoCsrf() ?>
                 <?php if ($PanelMigracion): ?><input type="hidden" name="RegresarMigracion" value="1"><?php endif; ?>
-                <button type="submit" name="VentanaRestauracion" value="abrir" class="btn SgceMaintenanceButton"
+                <button type="submit" name="VentanaRestauracion" value="abrir" class="btn SgceSemanticBtn SgceBtnDanger SgceMaintenanceButton"
                     data-sgce-confirm="delete" data-sgce-confirm-title="ABRIR MANTENIMIENTO"
                     data-sgce-confirm-message="¿Deseas suspender temporalmente el acceso a SGCE?"
                     data-sgce-confirm-detail="Se bloquearán nuevas solicitudes de los usuarios y las tareas programadas hasta que reabras el servicio."

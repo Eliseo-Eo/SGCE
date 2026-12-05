@@ -50,21 +50,22 @@ function IniciarSesionSegura() {
 }
 
 function SgceIpEnRangoConfiable(string $Ip, string $Entrada): bool {
-    $Entrada = trim($Entrada);
-    if ($Entrada === '') { return false; }
-    if ($Ip === $Entrada) { return true; }
-    if (!str_contains($Entrada, '/')) { return false; }
-    [$Red, $Bits] = array_pad(explode('/', $Entrada, 2), 2, '');
+    [$Red, $Prefijo] = array_pad(explode('/', trim($Entrada), 2), 2, null);
     if (!filter_var($Ip, FILTER_VALIDATE_IP) || !filter_var($Red, FILTER_VALIDATE_IP)) { return false; }
-    $Bits = (int)$Bits;
-    $IpBin = @inet_pton($Ip);
-    $RedBin = @inet_pton($Red);
-    if ($IpBin === false || $RedBin === false || strlen($IpBin) !== strlen($RedBin)) { return false; }
+
+    $IpBin = inet_pton($Ip);
+    $RedBin = inet_pton($Red);
+    if (strlen($IpBin) !== strlen($RedBin)) { return false; }
+    if ($Prefijo === null) { return $IpBin === $RedBin; }
+    if (!preg_match('/\A[0-9]{1,3}\z/', $Prefijo)) { return false; }
+
+    $Bits = (int)$Prefijo;
+    if ($Bits > strlen($IpBin) * 8) { return false; }
     $Bytes = intdiv($Bits, 8);
     $Resto = $Bits % 8;
-    if ($Bytes > 0 && substr($IpBin, 0, $Bytes) !== substr($RedBin, 0, $Bytes)) { return false; }
+    if (substr($IpBin, 0, $Bytes) !== substr($RedBin, 0, $Bytes)) { return false; }
     if ($Resto === 0) { return true; }
-    if ($Bytes >= strlen($IpBin)) { return true; }
+
     $Mascara = (0xFF << (8 - $Resto)) & 0xFF;
     return (ord($IpBin[$Bytes]) & $Mascara) === (ord($RedBin[$Bytes]) & $Mascara);
 }
@@ -493,13 +494,17 @@ function RateLimitComprobarEscritura($Pdo, $Contexto, $Identificador = '') {
 function RateLimitRegistrarFallo($Pdo, $Contexto, $Identificador = '', $MaxIntentos = 5, $VentanaMinutos = 15, $ModoEstricto = false) {
     try {
         $ClaveHash = RateLimitClave($Contexto, $Identificador);
-        $Stmt = $Pdo->prepare('SELECT Intentos, UltimoIntento FROM IntentosSeguridad WHERE Contexto = ? AND ClaveHash = ? LIMIT 1');
-        $Stmt->execute([$Contexto, $ClaveHash]);
-        $Row = $Stmt->fetch();
-        $Intentos = ($Row && strtotime($Row['UltimoIntento']) >= time() - ($VentanaMinutos * 60)) ? ((int)$Row['Intentos'] + 1) : 1;
-        $BloqueadoHasta = $Intentos >= $MaxIntentos ? date('Y-m-d H:i:s', time() + ($VentanaMinutos * 60)) : null;
-        $Upsert = $Pdo->prepare('INSERT INTO IntentosSeguridad (Contexto, ClaveHash, Intentos, BloqueadoHasta, UltimoIntento) VALUES (?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE Intentos = VALUES(Intentos), BloqueadoHasta = VALUES(BloqueadoHasta), UltimoIntento = NOW()');
-        $Upsert->execute([$Contexto, $ClaveHash, $Intentos, $BloqueadoHasta]);
+        $MaxIntentos = max(1, (int)$MaxIntentos);
+        $VentanaMinutos = max(1, (int)$VentanaMinutos);
+        // Una sola escritura serializa el contador por clave, también en el primer fallo.
+        $Stmt = $Pdo->prepare('INSERT INTO IntentosSeguridad (Contexto, ClaveHash, Intentos, BloqueadoHasta, UltimoIntento)
+            VALUES (?, ?, 1, IF(? <= 1, DATE_ADD(NOW(), INTERVAL ? MINUTE), NULL), NOW())
+            ON DUPLICATE KEY UPDATE
+                BloqueadoHasta = IF(IF(UltimoIntento >= DATE_SUB(NOW(), INTERVAL ? MINUTE), Intentos + 1, 1) >= ?,
+                    DATE_ADD(NOW(), INTERVAL ? MINUTE), NULL),
+                Intentos = IF(UltimoIntento >= DATE_SUB(NOW(), INTERVAL ? MINUTE), Intentos + 1, 1),
+                UltimoIntento = NOW()');
+        $Stmt->execute([$Contexto, $ClaveHash, $MaxIntentos, $VentanaMinutos, $VentanaMinutos, $MaxIntentos, $VentanaMinutos, $VentanaMinutos]);
     } catch (Exception $E) {
         if ($ModoEstricto) { throw $E; }
     }

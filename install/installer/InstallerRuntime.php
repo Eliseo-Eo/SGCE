@@ -13,6 +13,7 @@ function InstalarFooterAssets(): string {
     return implode("\n", [
         InstalarScriptTag('assets/js/shared/theme.js'),
         InstalarScriptTag('assets/js/Instalar.js'),
+        InstalarScriptTag('assets/js/shared/fecha.js'),
     ]);
 }
 
@@ -238,7 +239,9 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
         $Techo === null => 'El techo de carga de PHP no se pudo verificar.',
         default => 'Techo teórico por archivo en PHP: ' . CapacidadesServidor::formatoBytes($Techo) . '.',
     };
-    $DetalleSubida .= ' Memoria por proceso: ' . ($Memoria ?? 'no verificable')
+    $DetalleSubida .= ' Límite del cuerpo POST en PHP: '
+        . ($Post === null ? 'no verificable o sin tope' : CapacidadesServidor::formatoBytes($Post)) . '.'
+        . ' Memoria por proceso: ' . ($Memoria ?? 'no verificable')
         . '. Ejecución PHP: ' . ($Ejecucion === null ? 'no verificable' : $Ejecucion . ' s (0 indica sin tope PHP)')
         . '. El cuerpo multipart necesita margen. El servidor HTTP o proxy puede aplicar límites adicionales.';
     $Temporal = CapacidadesServidor::espacioTemporalSubida();
@@ -278,8 +281,14 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
         InstalarAddCheck($Checks, 'nginx_private_paths', 'Protección Nginx/Hestia', 'warning', 'Nginx detectado. .htaccess no protege rutas estáticas. Antes del Go-Live aplica docs/nginx/sgce-production.conf y verifica que /storage/, /config/, /includes/ y demás rutas privadas respondan 403/404.');
     }
     $RutaSesionReal = InstalarSessionSavePathReal();
-    $SesionOk = is_dir($RutaSesionReal) && is_writable($RutaSesionReal);
-    InstalarAddCheck($Checks, 'session_path', 'Sesiones PHP', $SesionOk ? 'ok' : 'error', 'La carpeta de sesiones debe ser escribible por PHP.');
+    if (ini_get('session.save_handler') === 'files') {
+        $SesionOk = is_dir($RutaSesionReal) && is_writable($RutaSesionReal);
+        InstalarAddCheck($Checks, 'session_path', 'Sesiones PHP', $SesionOk ? 'ok' : 'error', $SesionOk
+            ? 'PHP puede escribir en la carpeta de sesiones.'
+            : 'La carpeta de sesiones debe ser escribible por PHP.');
+    } else {
+        InstalarAddCheck($Checks, 'session_path', 'Sesiones PHP', 'warning', 'PHP usa un gestor de sesiones distinto de archivos. El almacenamiento de sesiones lo administra el servidor.');
+    }
     $RutaBloqueo = InstalarRutaRaizAplicacion() . '/storage/locks';
     InstalarAddCheck($Checks, 'installer_lock_dir', 'Carpeta de bloqueos', is_dir($RutaBloqueo) && is_writable($RutaBloqueo) ? 'ok' : 'error', 'La carpeta storage/locks debe existir y ser escribible por PHP.');
 
@@ -320,51 +329,99 @@ function InstalarVerificacionesServidor($Valores = [], $ProbarMysql = false) {
         $TmpOk ? 'PHP puede escribir en el directorio temporal de subidas.' : 'Verifica el directorio temporal de subidas desde el panel del alojamiento.'
     );
 
+    $Disco = @disk_free_space(InstalarRutaRaizAplicacion() . '/storage');
+    InstalarAddCheck($Checks, 'storage_space', 'Espacio libre para almacenamiento', $Disco > 0 ? 'ok' : 'warning', $Disco > 0
+        ? 'Espacio libre observado: ' . CapacidadesServidor::formatoBytes((int)$Disco) . '. La cuota de la cuenta puede ser menor.'
+        : 'No se pudo verificar espacio libre disponible en el directorio de almacenamiento.');
+
     $SqlInstalacion = InstalarRutaInstalador() . '/SGCE.sql';
     InstalarAddCheck($Checks, 'sql', 'Archivo SQL de instalación', is_file($SqlInstalacion) ? 'ok' : 'error', is_file($SqlInstalacion) ? 'Esquema incluido en el paquete.' : 'No se encontró el esquema incluido en el paquete.');
     if ($ProbarMysql) {
-        $ConfigMysql = InstalarConfigConexionMysql($Valores);
-        $Usuario = trim((string)($Valores['UsuarioMysql'] ?? ''));
-        $Password = (string)($Valores['PasswordMysql'] ?? '');
-        if (($ConfigMysql['host'] !== '' || $ConfigMysql['unix_socket'] !== '') && $Usuario !== '') {
-            try {
-                $BaseDatos = $ConfigMysql['database'];
-                $PdoServidor = InstalarCrearConexionMysql(InstalarDsnServidorMysql($ConfigMysql), $Usuario, $Password);
-                InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'ok', 'Usuario y contraseña validados contra el servidor MySQL.');
-                $MotorInfo = InstalarMotorBaseDatosInfo($PdoServidor);
-                InstalarAddCheck(
-                    $Checks,
-                    'mysql_version',
-                    'Motor de base de datos',
-                    !empty($MotorInfo['compatible']) ? 'ok' : 'error',
-                    $MotorInfo['motor'] . ' ' . $MotorInfo['version_raw'] . '. Mínimo soportado por esta edición: ' . $MotorInfo['motor'] . ' ' . $MotorInfo['minima'] . '.'
-                );
-                if ($BaseDatos !== '') {
-                    if (!InstalarNombreBaseValido($BaseDatos)) {
-                        InstalarAddCheck($Checks, 'mysql_db_name', 'Nombre de base de datos', 'error', 'Solo letras, números y guion bajo.');
-                    } elseif (InstalarBaseDatosExiste($PdoServidor, $BaseDatos)) {
-                        InstalarAddCheck($Checks, 'mysql_db_exists', 'Base de datos', 'ok', 'La base existe. Se usará para instalar SGCE.');
-                        try {
-                            $PdoCheck = InstalarCrearConexionMysql(SgceMysqlDsn($ConfigMysql), $Usuario, $Password);
-                            $TablasCheck = $PdoCheck->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-                            InstalarAddCheck($Checks, 'mysql_empty', 'Base de datos vacía', empty($TablasCheck) ? 'ok' : 'error', empty($TablasCheck) ? 'Lista para instalar.' : 'La base seleccionada ya contiene tablas. Usa una base exclusiva y vacía.');
-                        } catch (Throwable $EPermiso) {
-                            InstalarRegistrarError($EPermiso, 'VERIFICACION_MYSQL_BASE');
-                            InstalarAddCheck($Checks, 'mysql_db_access', 'Permisos sobre la base', 'error', 'El usuario conecta a MySQL, pero no tiene permisos sobre la base indicada.');
-                        }
-                    } else {
-                        InstalarAddCheck($Checks, 'mysql_db_exists', 'Base de datos', 'warning', 'La base no existe. En local se intentará crear automáticamente al instalar; en HestiaCP/Plesk normalmente debes crearla primero desde el panel.');
-                    }
-                }
-            } catch (Throwable $E) {
-                InstalarRegistrarError($E, 'VERIFICACION_MYSQL');
-                InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'error', 'No fue posible conectar al servidor MySQL. Revisa host, puerto o socket, usuario y contraseña.');
-            }
-        } else {
-            InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'warning', 'Captura el host o socket y el usuario MySQL para probar la conexión.');
-        }
+        InstalarComprobarMysql($Checks, $Valores);
     }
     return $Checks;
+}
+
+function InstalarComprobarMysql(array &$Checks, array $Valores): void {
+    $Config = InstalarConfigConexionMysql($Valores);
+    $Usuario = trim((string)($Valores['UsuarioMysql'] ?? ''));
+    if (($Config['host'] === '' && $Config['unix_socket'] === '') || $Usuario === '') {
+        InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'warning', 'Captura el host o socket y el usuario MySQL para probar la conexión.');
+        return;
+    }
+    if (!extension_loaded('pdo_mysql')) {
+        InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'error', 'Activa la extensión PDO MySQL para probar la conexión.');
+        return;
+    }
+
+    $Password = (string)($Valores['PasswordMysql'] ?? '');
+    try {
+        $Servidor = InstalarCrearConexionMysql(InstalarDsnServidorMysql($Config), $Usuario, $Password);
+    } catch (Throwable $Error) {
+        InstalarRegistrarError($Error, 'VERIFICACION_MYSQL');
+        InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'error', 'No fue posible conectar a MySQL. Revisa host, puerto o socket, usuario y contraseña.');
+        return;
+    }
+
+    InstalarAddCheck($Checks, 'mysql', 'Conexión MySQL', 'ok', 'Usuario y contraseña validados contra el servidor MySQL.');
+    try {
+        $Motor = InstalarMotorBaseDatosInfo($Servidor);
+        InstalarAddCheck($Checks, 'mysql_version', 'Motor de base de datos', $Motor['compatible'] ? 'ok' : 'error',
+            $Motor['motor'] . ' ' . $Motor['version_raw'] . '. Mínimo soportado: ' . $Motor['motor'] . ' ' . $Motor['minima'] . '.');
+    } catch (Throwable $Error) {
+        InstalarRegistrarError($Error, 'VERIFICACION_MYSQL_VERSION');
+        InstalarAddCheck($Checks, 'mysql_version', 'Motor de base de datos', 'warning', 'Se estableció la conexión. No se pudo verificar la versión de MySQL o MariaDB.');
+    }
+
+    $Base = $Config['database'];
+    if ($Base === '') {
+        InstalarAddCheck($Checks, 'mysql_db_name', 'Nombre de base de datos', 'warning', 'Captura el nombre de la base para comprobar su estado y los permisos.');
+        return;
+    }
+    if (!InstalarNombreBaseValido($Base)) {
+        InstalarAddCheck($Checks, 'mysql_db_name', 'Nombre de base de datos', 'error', 'Solo se admiten letras, números y guion bajo.');
+        return;
+    }
+
+    try {
+        $Conexion = InstalarCrearConexionMysql(SgceMysqlDsn($Config), $Usuario, $Password);
+        InstalarAddCheck($Checks, 'mysql_db_exists', 'Base de datos', 'ok', 'La base existe y el usuario puede abrirla.');
+        $Tablas = $Conexion->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        InstalarAddCheck($Checks, 'mysql_empty', 'Base de datos vacía', $Tablas ? 'error' : 'ok', $Tablas
+            ? 'La base seleccionada ya contiene tablas. Usa una base exclusiva y vacía.'
+            : 'No se encontraron tablas visibles para el usuario conectado.');
+    } catch (PDOException $Error) {
+        $Codigo = (int)($Error->errorInfo[1] ?? 0);
+        if ($Codigo === 1049) {
+            InstalarAddCheck($Checks, 'mysql_db_exists', 'Base de datos', 'warning', 'La base no existe. En local se intentará crear al instalar si el usuario tiene permiso. En HestiaCP/Plesk créala primero desde el panel.');
+            return;
+        }
+        InstalarRegistrarError($Error, 'VERIFICACION_MYSQL_BASE');
+        InstalarAddCheck($Checks, 'mysql_db_access', 'Permisos sobre la base', 'error', $Codigo === 1044
+            ? 'El usuario puede conectar a MySQL, pero no tiene acceso a la base indicada. Comprueba el nombre y los permisos.'
+            : 'No se pudo abrir o consultar la base seleccionada. Revisa su disponibilidad y los permisos de la cuenta.');
+        return;
+    }
+
+    // Los permisos directos pueden comprobarse sin crear tablas. Los permisos por roles
+    // o reglas de alojamiento que este catálogo no acredite se informan como aviso.
+    try {
+        $Consulta = $Conexion->prepare("
+            SELECT PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES
+            WHERE REPLACE(GRANTEE, CHAR(39), '') = CURRENT_USER()
+            UNION
+            SELECT PRIVILEGE_TYPE FROM information_schema.SCHEMA_PRIVILEGES
+            WHERE REPLACE(GRANTEE, CHAR(39), '') = CURRENT_USER() AND TABLE_SCHEMA = ?
+        ");
+        $Consulta->execute([$Base]);
+        $Faltantes = array_diff(['SELECT', 'CREATE', 'ALTER', 'DROP', 'INSERT', 'UPDATE'], $Consulta->fetchAll(PDO::FETCH_COLUMN));
+        InstalarAddCheck($Checks, 'mysql_db_access', 'Permisos sobre la base', $Faltantes ? 'warning' : 'ok', $Faltantes
+            ? 'El catálogo no acredita estos permisos sobre la base: ' . implode(', ', $Faltantes) . '. Revísalos en el panel antes de instalar.'
+            : 'El catálogo de MySQL confirma los permisos directos de consulta, escritura y creación requeridos para instalar.');
+    } catch (PDOException $Error) {
+        InstalarRegistrarError($Error, 'VERIFICACION_MYSQL_PERMISOS');
+        InstalarAddCheck($Checks, 'mysql_db_access', 'Permisos sobre la base', 'warning', 'La cuenta puede abrir la base. El servidor no permitió comprobar sus permisos directos de instalación.');
+    }
 }
 
 function InstalarResumenChecks($Checks) {

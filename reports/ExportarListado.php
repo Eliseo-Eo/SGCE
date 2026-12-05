@@ -61,18 +61,18 @@ switch ($Entidad) {
         $Titulo='USUARIOS Y ROLES';$Archivo='SGCE_Usuarios';$Hoja='Usuarios';$Extra=count($Filas).' cuenta(s) · correos enmascarados';
         break;
     case 'bitacora':
-        $TopeId = (int)$Pdo->query('SELECT COALESCE(MAX(Id), 0) FROM BitacoraMovimientos')->fetchColumn() + 1;
+        $TopeId = (string)$Pdo->query('SELECT COALESCE(MAX(Id), 0) FROM BitacoraMovimientos')->fetchColumn();
         RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', 'BITACORA', null, strtoupper($Formato) . ' · Bitácora de movimientos');
         $Pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $Pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
         $FiltrosBitacora = SgceRepoBitacoraFiltros($_GET);
         $TotalBitacora = SgceRepoBitacoraContar($Pdo, $FiltrosBitacora, $TopeId);
-        $Filas = (static function () use ($Pdo, $TopeId): Generator {
-            $AntesId = $TopeId;
+        $Filas = (static function () use ($Pdo, $FiltrosBitacora, $TopeId): Generator {
+            $Cursor = null;
             do {
-                $Lote = SgceRepoReporteBitacora($Pdo, $_GET, 500, $AntesId);
+                $Lote = SgceRepoReporteBitacora($Pdo, $FiltrosBitacora, $TopeId, $Cursor);
                 foreach ($Lote as $R) {
-                    $AntesId = (int)$R['Id'];
+                    $Cursor = ['fecha' => (string)$R['FechaRegistro'], 'id' => (string)$R['Id']];
                     yield ['Fecha'=>date('d/m/Y H:i', strtotime((string)$R['FechaRegistro'])),
                         'Usuario'=>(string)$R['Usuario'], 'Rol'=>strtoupper((string)$R['Rol']), 'Accion'=>(string)$R['Accion'],
                         'Tabla'=>(string)$R['TablaAfectada'], 'Registro'=>(string)$R['RegistroId'],

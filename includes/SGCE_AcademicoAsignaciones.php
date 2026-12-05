@@ -18,9 +18,9 @@ function SgceGrupoTieneUsoAcademico(PDO $Pdo, int $GrupoId): bool {
 
 function SgceCicloOfertaTieneCalificaciones(PDO $Pdo, int $CicloId, int $OfertaId): bool {
     if ($CicloId <= 0 || $OfertaId <= 0) { return false; }
-    $Stmt = $Pdo->prepare('SELECT COUNT(*) FROM Calificaciones Cal INNER JOIN PeriodosEvaluacion P ON P.Id = Cal.PeriodoId WHERE P.CicloId = ? AND P.OfertaId = ?');
+    $Stmt = $Pdo->prepare('SELECT 1 FROM PeriodosEvaluacion P INNER JOIN Calificaciones Cal ON Cal.PeriodoId = P.Id WHERE P.CicloId = ? AND P.OfertaId = ? LIMIT 1');
     $Stmt->execute([$CicloId, $OfertaId]);
-    return (int)$Stmt->fetchColumn() > 0;
+    return $Stmt->fetchColumn() !== false;
 }
 
 function SgceCicloOfertaTienePlaneaciones(PDO $Pdo, int $CicloId, int $OfertaId): bool {

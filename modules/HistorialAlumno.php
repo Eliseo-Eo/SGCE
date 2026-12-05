@@ -192,7 +192,6 @@ RegistrarBitacora($Pdo, $UserSession, 'CONSULTAR_EXPEDIENTE', 'Alumnos', $Alumno
         </form>
     </section>
 
-    <p class="ExpedienteFootnote">Promedio y calificaciones de <?= H($PeriodoInfo['Nombre']) ?>. Asistencia y conducta acumuladas del ciclo <?= H($PeriodoInfo['CicloNombre']) ?>.</p>
     <section class="ExpedienteMetricGrid" aria-label="Resumen del alumno">
         <article class="ExpedienteMetricCard MetricPromedio">
             <span class="MetricIcon"><span class="SgceColorIcon" aria-hidden="true">📈</span></span>

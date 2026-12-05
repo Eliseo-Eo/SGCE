@@ -68,13 +68,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['GuardarNotes'])) {
             SgceRegistrarErrorTecnico('GUARDAR_CALIFICACIONES', $E);
             $_SESSION['MensajeCalificar'] = 'No se pudo guardar la captura. Revisa los datos e intenta de nuevo.';
         }
+        if (SgceCapturaIdEnvioWeb() !== null) {
+            $Mensaje = $_SESSION['MensajeCalificar'];
+            unset($_SESSION['MensajeCalificar']);
+            SgceCapturaRespuestaWeb(['estado' => 'error', 'mensaje' => $Mensaje], 409);
+        }
         header('Location: ' . $UrlError); exit;
     }
-    header('Location: Calificar.php?' . http_build_query(['AsignacionId' => $AsignacionId, 'PeriodoId' => $PeriodoId, 'Success' => 1])); exit;
+    SgceCapturaConfirmadaWeb($ContextoExcel, 'Calificar.php?' . http_build_query(['AsignacionId' => $AsignacionId, 'PeriodoId' => $PeriodoId, 'Success' => 1]));
 }
 
 $Alumnos = SgceCalificarAlumnosConCalificacion($Pdo, $AsignacionId, $PeriodoId, $GrupoExcel, $CicloClaseId);
 $HuellaCaptura = SgceCapturaHuellaWeb($ContextoExcel, SgceCapturaExcelPadron($Alumnos, [], true));
+$ExitoCaptura = SgceCapturaVerificarWeb($ContextoExcel, $HuellaCaptura);
 $EsCalificarExcel = true;
 $PermitidaExcel = $PermisoCalificaciones['Permitida'];
 $UrlExcel = 'Calificar.php?' . http_build_query(['AsignacionId'=>$AsignacionId, 'PeriodoId'=>$PeriodoId]);

@@ -188,7 +188,7 @@ function SgceLayoutHeadBase(string $Titulo, PDO $Pdo, array $CssExtra = []): str
     $Html[] = SgceLayoutResponsiveCss();
     // Sistema de diseño canónico y ajustes consolidados de producción.
     $Html[] = SgceLayoutCssTags(['assets/css/sgce-design-system.css']);
-    $Html[] = SgceLayoutCssTags(['assets/css/sgce-release.css', 'assets/css/sgce-movimiento.css']);
+    $Html[] = SgceLayoutCssTags(['assets/css/fecha.css', 'assets/css/sgce-release.css', 'assets/css/sgce-movimiento.css']);
     return implode("\n", array_filter($Html, static fn($Linea) => trim((string)$Linea) !== ''));
 }
 
@@ -199,6 +199,7 @@ function SgceLayoutAdminCss(PDO $Pdo, array $CssModulo = []): string {
 function SgceLayoutSharedJsList(): array {
     return [
         'assets/js/shared/notifications.js',
+        'assets/js/shared/texto-controles-admin.js',
         'assets/js/shared/bootstrap-modals.js',
         'assets/js/shared/operacion.js',
         'assets/js/shared/confirm-modal.js',
@@ -245,6 +246,7 @@ function SgceLayoutAdminApplicationList(string $Tab): array {
     if (in_array($Tab, $PaginacionServidor, true)) {
         $Scripts[] = 'assets/js/admin/AdminServerFilters.js';
     }
+    if ($Tab === 'bitacora') { $Scripts[] = 'assets/js/shared/fecha.js'; }
     if (in_array($Tab, [...$Editables, 'bitacora'], true)) {
         $Scripts[] = 'assets/js/admin/AdminReportExports.js';
     }

@@ -252,11 +252,11 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
                     <div class="row g-3 mt-1">
                         <div class="col-md-6">
                             <label for="SgceConsultaAsistenciaFechaInicio">Desde</label>
-                            <input type="date" id="SgceConsultaAsistenciaFechaInicio" name="FechaInicio" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaInicio) ?>" required>
+                            <input type="date" data-sgce-fecha id="SgceConsultaAsistenciaFechaInicio" name="FechaInicio" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaInicio) ?>" required>
                         </div>
                         <div class="col-md-6">
                             <label for="SgceConsultaAsistenciaFechaFin">Hasta</label>
-                            <input type="date" id="SgceConsultaAsistenciaFechaFin" name="FechaFin" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaFin) ?>" required>
+                            <input type="date" data-sgce-fecha id="SgceConsultaAsistenciaFechaFin" name="FechaFin" class="form-control" max="<?= HCP($Hoy) ?>" value="<?= HCP($FechaFin) ?>" required>
                         </div>
                     </div>
 
@@ -398,7 +398,7 @@ function FechaHumanaCP($Fecha) { return date('d/m/Y', strtotime((string)$Fecha))
 </main>
 
 <?= SgceLayoutSharedJs(
-    ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js'],
+    ['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConsultaPadre.js', 'assets/js/shared/fecha.js'],
     true,
     false,
     ['assets/js/shared/notifications.js', 'assets/js/shared/responsive-tables.js']

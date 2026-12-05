@@ -71,19 +71,26 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                         <?php
                             $ResumenPrevia = (array)($PreviaAsignaciones['Resumen'] ?? []);
                             $ErroresPrevia = (int)($ResumenPrevia['Errores'] ?? 0);
-                            $ResultadosPrevia = (array)($PreviaAsignaciones['Resultados'] ?? []);
+                            $ArchivoPrevia = SgceImportacionAsignacionesCargarPreviaServidor((string)($PreviaAsignaciones['Token'] ?? ''));
+                            $ResultadosPrevia = (array)($ArchivoPrevia['Resultados'] ?? $PreviaAsignaciones['Resultados'] ?? []);
+                            unset($ArchivoPrevia);
+                            $TotalPrevia = count($ResultadosPrevia);
+                            $PorPaginaPrevia = 12;
+                            $PaginaPrevia = SgcePaginaAcotada(SgcePaginaActual('PagPreviaAsig'), $TotalPrevia, $PorPaginaPrevia);
+                            [$InicioPrevia] = SgceLimitOffset($PaginaPrevia, $PorPaginaPrevia);
+                            $ResultadosPrevia = array_slice($ResultadosPrevia, $InicioPrevia, $PorPaginaPrevia);
                             $ListaErroresPrevia = (array)($PreviaAsignaciones['Errores'] ?? []);
                         ?>
-                        <div class="card border-0 shadow-sm mt-3">
-                            <div class="card-header bg-white border-bottom py-3 d-flex flex-column flex-lg-row justify-content-between gap-2 align-items-lg-center">
+                        <section id="AsignacionesVistaPrevia" class="SgceAsignacionesPreview mt-3" data-sgce-preview-pagination aria-labelledby="SgceAsignacionesPreviewTitle">
+                            <header class="SgceAsignacionesPreviewHeader">
                                 <div>
-                                    <div class="fw-bold">Vista previa: <?= htmlspecialchars((string)($PreviaAsignaciones['Archivo'] ?? 'archivo'), ENT_QUOTES, 'UTF-8') ?></div>
+                                    <h6 id="SgceAsignacionesPreviewTitle" class="fw-bold mb-1">Vista previa: <?= htmlspecialchars((string)($PreviaAsignaciones['Archivo'] ?? 'archivo'), ENT_QUOTES, 'UTF-8') ?></h6>
                                     <div class="small text-muted">Caduca a las <?= htmlspecialchars(date('H:i:s', (int)($PreviaAsignaciones['Expira'] ?? time())), ENT_QUOTES, 'UTF-8') ?>. Si cambian docentes, grupos, materias o asignaciones antes de confirmar, SGCE volverá a validar todo.</div>
                                 </div>
-                                <span class="badge <?= $ErroresPrevia > 0 ? 'text-bg-danger' : 'text-bg-success' ?>"><?= $ErroresPrevia > 0 ? 'REQUIERE CORRECCIÓN' : 'LISTA PARA CONFIRMAR' ?></span>
-                            </div>
-                            <div class="card-body">
-                                <div class="row g-2 mb-3 text-center">
+                                <span class="SgcePreviewEstado <?= $ErroresPrevia > 0 ? 'SgcePreviewError' : 'SgcePreviewNueva' ?>"><?= $ErroresPrevia > 0 ? 'REQUIERE CORRECCIÓN' : 'LISTA PARA CONFIRMAR' ?></span>
+                            </header>
+                            <div class="SgceAsignacionesPreviewBody">
+                                <div class="row g-2 mb-3 text-center SgceAsignacionesPreviewStats">
                                     <div class="col-6 col-md"><div class="border rounded p-2"><div class="small text-muted">Filas</div><div class="fw-bold fs-5"><?= (int)($ResumenPrevia['Filas'] ?? 0) ?></div></div></div>
                                     <div class="col-6 col-md"><div class="border rounded p-2"><div class="small text-muted">Nuevas</div><div class="fw-bold fs-5 text-success"><?= (int)($ResumenPrevia['Nuevas'] ?? 0) ?></div></div></div>
                                     <div class="col-6 col-md"><div class="border rounded p-2"><div class="small text-muted">Reactivar</div><div class="fw-bold fs-5 text-warning"><?= (int)($ResumenPrevia['Reactivar'] ?? 0) ?></div></div></div>
@@ -92,16 +99,16 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                 </div>
 
                                 <?php if ($ResultadosPrevia): ?>
-                                <div class="table-responsive mb-3">
+                                <div class="table-responsive SgceAsignacionesPreviewTable">
                                     <table class="table table-sm align-middle mb-0">
                                         <thead class="table-light"><tr><th>Fila</th><th>Estado</th><th>Docente / usuario</th><th>Materia</th><th>Grupo</th><th>Detalle</th></tr></thead>
                                         <tbody>
                                         <?php foreach ($ResultadosPrevia as $R): ?>
                                             <?php if (!empty($R['Ok'])): ?>
-                                            <?php $EstadoR = (string)($R['Estado'] ?? ''); $BadgeR = $EstadoR === 'NUEVA' ? 'text-bg-success' : ($EstadoR === 'REACTIVAR' ? 'text-bg-warning' : 'text-bg-secondary'); ?>
+                                            <?php $EstadoR = (string)($R['Estado'] ?? ''); $BadgeR = $EstadoR === 'NUEVA' ? 'SgcePreviewNueva' : ($EstadoR === 'REACTIVAR' ? 'SgcePreviewReactivar' : 'SgcePreviewExistente'); ?>
                                             <tr>
                                                 <td><?= (int)($R['Fila'] ?? 0) ?></td>
-                                                <td><span class="badge <?= $BadgeR ?>"><?= htmlspecialchars($EstadoR, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                                <td><span class="SgcePreviewEstado <?= $BadgeR ?>"><?= htmlspecialchars($EstadoR, ENT_QUOTES, 'UTF-8') ?></span></td>
                                                 <td><strong><?= htmlspecialchars((string)($R['Docente'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong><br><small class="text-muted"><?= htmlspecialchars((string)($R['Usuario'] ?? ''), ENT_QUOTES, 'UTF-8') ?></small></td>
                                                 <td><?= htmlspecialchars((string)($R['Materia'] ?? ''), ENT_QUOTES, 'UTF-8') ?> <small class="text-muted">· <?= (int)($R['HorasSemana'] ?? 0) ?> h</small></td>
                                                 <td><?= htmlspecialchars((string)($R['Grado'] ?? '') . (string)($R['Grupo'] ?? '') . ' · ' . (string)($R['Turno'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
@@ -109,13 +116,17 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                             </tr>
                                             <?php else: ?>
                                             <tr class="table-danger">
-                                                <td><?= (int)($R['Fila'] ?? 0) ?></td><td><span class="badge text-bg-danger">ERROR</span></td><td colspan="4" class="small"><?= htmlspecialchars((string)($R['Motivo'] ?? 'Error de validación.'), ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td><?= (int)($R['Fila'] ?? 0) ?></td><td><span class="SgcePreviewEstado SgcePreviewError">ERROR</span></td><td colspan="4" class="small"><?= htmlspecialchars((string)($R['Motivo'] ?? 'Error de validación.'), ENT_QUOTES, 'UTF-8') ?></td>
                                             </tr>
                                             <?php endif; ?>
                                         <?php endforeach; ?>
                                         </tbody>
                                     </table>
                                 </div>
+                                <?= SgceRenderPager('PagPreviaAsig', $PaginaPrevia, $TotalPrevia, $PorPaginaPrevia, ['Tab' => 'asignaciones']) ?>
+                                <?php endif; ?>
+                                <?php if ($TotalPrevia < (int)($ResumenPrevia['Filas'] ?? 0)): ?>
+                                    <p class="small text-muted mt-2">Esta vista previa guardó <?= $TotalPrevia ?> filas. Analiza de nuevo el archivo para revisar todas las filas.</p>
                                 <?php endif; ?>
 
                                 <?php if ($ErroresPrevia > 0 && $ListaErroresPrevia): ?>
@@ -135,7 +146,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                         <?php echo CampoCsrf(); ?>
                                         <input type="hidden" name="CancelarImportacionAsignaciones" value="1">
                                         <input type="hidden" name="Tab" value="asignaciones">
-                                        <button type="submit" class="SgceSemanticBtn SgceBtnGhost SgceAsignacionesPreviewBtn"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Descartar vista previa</button>
+                                        <button type="submit" class="SgceSemanticBtn SgceBtnCancel SgceAsignacionesPreviewBtn"><i class="fa-solid fa-xmark me-2" aria-hidden="true"></i>Descartar vista previa</button>
                                     </form>
                                     <?php if ($ErroresPrevia === 0): ?>
                                     <form action="Importar.php" method="POST" class="m-0 SgceAsignacionesPreviewAction" data-sgce-confirm="import" data-sgce-confirm-title="CONFIRMAR IMPORTACIÓN" data-sgce-confirm-subtitle="ASIGNACIONES ACADÉMICAS" data-sgce-confirm-message="¿DESEAS IMPORTAR LAS ASIGNACIONES VALIDADAS?" data-sgce-confirm-detail="SGCE revalidará el ciclo, docentes, grupos, materias y conflictos dentro de una transacción. Si algo cambió, no se guardará ninguna fila." data-sgce-confirm-button="SÍ, IMPORTAR ASIGNACIONES" data-sgce-confirm-loading="IMPORTANDO ASIGNACIONES..." data-sgce-confirm-icon="fa-link">
@@ -148,7 +159,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                                     <?php endif; ?>
                                 </div>
                             </div>
-                        </div>
+                        </section>
                         <?php endif; ?>
                     </div>
                     <?php endif; ?>
@@ -215,82 +226,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
                             </thead>
 
                             <tbody data-sgce-partial-tbody="asignaciones">
-        <?php foreach($Asignaciones as $Asg): ?>
-                                <tr>
-                                    <td data-label="Docente" class="searchable fw-medium"><?= htmlspecialchars($Asg['Maestro'], ENT_QUOTES, 'UTF-8') ?></td>
-
-                                    <td data-label="Materia" class="searchable">
-                                        <span class="AsignacionMateriaTexto" title="<?= htmlspecialchars($Asg['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($Asg['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?></span>
-                                    </td>
-
-                                    <td data-label="Grupo" class="searchable AsignacionGrupoTd">
-                                        <?php
-                                            $TurnoAsignacion = strtoupper((string)$Asg['Turno']);
-                                            $GrupoAsignacionEtiqueta = SgceGrupoNombreVisual($Asg, $TipoPeriodizacionAdmin);
-                                        ?>
-                                        <span class="AsignacionGrupoBadgeFull" title="<?= htmlspecialchars($GrupoAsignacionEtiqueta, ENT_QUOTES, 'UTF-8') ?>">
-                                            <?= htmlspecialchars($GrupoAsignacionEtiqueta, ENT_QUOTES, 'UTF-8') ?>
-                                        </span>
-                                    </td>
-
-                                    <td data-label="Horas" class="text-center"><span class="badge rounded-pill text-bg-light"><?= (int)($Asg['HorasSemana'] ?? 0) ?> h</span></td>
-
-                                    
-                                    <td data-label="Calificaciones" class="text-center">
-                                        <div class="ExportIcons">
-                                            <a class="ExportIcon ExportExcel"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar calificaciones en Excel"
-                                               href="ExportarCalificaciones.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Excel">
-                                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
-                                            </a>
-
-                                            <a class="ExportIcon ExportPdf"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar calificaciones en PDF"
-                                               href="ExportarCalificaciones.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Pdf">
-                                                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
-                                            </a>
-                                        </div>
-                                    </td>
-
-
-                                    
-                                    <td data-label="Asistencias" class="text-center">
-                                        <div class="ExportIcons">
-                                            <a class="ExportIcon ExportExcel ExportTodas"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar todas las asistencias en Excel"
-                                               href="ExportarAsistencia.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Excel&Rango=Todas<?= $QueryCicloActivoAsistencia ?>">
-                                                <i class="fa-solid fa-file-excel" aria-hidden="true"></i><span class="ExportText">Excel</span>
-                                            </a>
-
-                                            <a class="ExportIcon ExportPdf ExportTodas"
-                                               target="_blank" rel="noopener noreferrer"
-                                               title="Exportar todas las asistencias en PDF"
-                                               href="ExportarAsistencia.php?AsignacionId=<?= (int)$Asg['Id'] ?>&Tipo=Pdf&Rango=Todas<?= $QueryCicloActivoAsistencia ?>">
-                                                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i><span class="ExportText">PDF</span>
-                                            </a>
-                                        </div>
-                                    </td>
-
-                                    <td data-label="Acciones" class="text-center">
-                                            <div class="AdminActions SgceAccionesFila">
-<button type="button" class="ActionBtn ActionEdit BtnAsignacionEdit SgceAccionFila SgceAccionEditar" data-bs-toggle="modal" data-bs-target="#EAsg<?= (int)$Asg['Id'] ?>">
-                                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i><span>Editar</span>
-                                        </button>
-
-                                        <form method="POST" novalidate class="m-0 p-0" data-sgce-confirm="delete" data-sgce-confirm-record="<?= htmlspecialchars($Asg['Maestro'] . ' · ' . $Asg['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?>" data-sgce-confirm-title="DESACTIVAR ASIGNACIÓN" data-sgce-confirm-subtitle="CONTROL ACADÉMICO" data-sgce-confirm-message="¿DESEAS DESACTIVAR ESTA ASIGNACIÓN? SI YA TIENE CALIFICACIONES O ASISTENCIAS EL SISTEMA LA PROTEGERÁ." data-sgce-confirm-detail="Si ya tiene calificaciones o asistencias, el sistema protegerá la información relacionada." data-sgce-confirm-button="SÍ, DESACTIVAR" data-sgce-confirm-loading="DESACTIVANDO..." data-sgce-confirm-icon="fa-link-slash">
-                    <?php echo CampoCsrf(); ?>
-                                            <input type="hidden" name="Tab" value="asignaciones">
-                                            <button type="button" formnovalidate data-sgce-asignacion-delete="1" name="DelAsignacion" value="<?= (int)$Asg['Id'] ?>" class="ActionBtn ActionDelete BtnAsignacionDelete SgceAccionFila SgceAccionBaja">
-                                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Eliminar</span>
-                                            </button>
-                                        </form>
-                                            </div>
-                                        </td>
-                                </tr>
-                                <?php endforeach; ?>
+                                <?php require __DIR__ . '/partials/asignaciones_tbody.php'; ?>
                             </tbody>
 
                         </table>

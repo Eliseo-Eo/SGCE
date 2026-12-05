@@ -176,7 +176,7 @@ $QueryExportar = http_build_query(array_filter([
                     <option value="">SELECCIONA ALUMNO...</option>
                 </select>
             </div>
-            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Fecha</label><input type="date" name="FechaIncidente" class="form-control" max="<?= HConducta(date('Y-m-d')) ?>" value="<?= HConducta(date('Y-m-d')) ?>" required></div>
+            <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel" for="ConductaFechaIncidente">Fecha</label><input type="date" data-sgce-fecha id="ConductaFechaIncidente" name="FechaIncidente" class="form-control" max="<?= HConducta(date('Y-m-d')) ?>" value="<?= HConducta(date('Y-m-d')) ?>" required></div>
             <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Tipo</label><select data-sgce-select="neutral" name="Tipo" class="form-select"><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>"><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
             <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select data-sgce-select="neutral" name="Severidad" class="form-select"><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>"><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
             <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Estado</label><select data-sgce-select="neutral" name="Estado" class="form-select"><option value="VALIDADO">Validado</option><option value="PENDIENTE">Pendiente</option><option value="EN_SEGUIMIENTO">En seguimiento</option><option value="CERRADO">Cerrado</option></select></div>
@@ -192,8 +192,8 @@ $QueryExportar = http_build_query(array_filter([
     <section class="SgceConfigCard ConductaFilterCard p-4 mb-4">
         <div class="SgceConfigHead"><span><span class="SgceColorIcon" aria-hidden="true">🔍</span></span><div><h2>Filtros</h2><p>Busca reportes por fecha, grupo, alumno, docente, severidad o estado.</p></div></div>
         <form method="get" class="row g-3 align-items-end ConductaFilterForm">
-            <div class="col-md-2"><label class="SgceFieldLabel">Desde</label><input type="date" name="FechaInicio" class="form-control" value="<?= HConducta($Filtro['FechaInicio'] ?? '') ?>"></div>
-            <div class="col-md-2"><label class="SgceFieldLabel">Hasta</label><input type="date" name="FechaFin" class="form-control" value="<?= HConducta($Filtro['FechaFin'] ?? '') ?>"></div>
+            <div class="col-md-2"><label class="SgceFieldLabel" for="ConductaFiltroDesde">Desde</label><input type="date" data-sgce-fecha id="ConductaFiltroDesde" name="FechaInicio" class="form-control" value="<?= HConducta($Filtro['FechaInicio'] ?? '') ?>"></div>
+            <div class="col-md-2"><label class="SgceFieldLabel" for="ConductaFiltroHasta">Hasta</label><input type="date" data-sgce-fecha id="ConductaFiltroHasta" name="FechaFin" class="form-control" value="<?= HConducta($Filtro['FechaFin'] ?? '') ?>"></div>
             <div class="col-md-2"><label class="SgceFieldLabel">Grupo</label><select data-sgce-select="neutral" name="GrupoId" class="form-select"><option value="0">TODOS</option><?php foreach($Grupos as $G): ?><option value="<?= (int)$G['Id'] ?>" <?= (int)$Filtro['GrupoId']===(int)$G['Id']?'selected':'' ?>><?= HConducta(SgceConductaGrupoTexto($G)) ?></option><?php endforeach; ?></select></div>
             <div class="col-md-2"><label class="SgceFieldLabel">Tipo</label><select data-sgce-select="neutral" name="Tipo" class="form-select"><option value="">TODOS</option><?php foreach(SgceConductaTipos() as $T): ?><option value="<?= HConducta($T) ?>" <?= ($Filtro['Tipo']??'')===$T?'selected':'' ?>><?= HConducta(SgceConductaTextoTipo($T)) ?></option><?php endforeach; ?></select></div>
             <div class="col-lg-2 col-md-3"><label class="SgceFieldLabel">Severidad</label><select data-sgce-select="neutral" name="Severidad" class="form-select"><option value="">TODAS</option><?php foreach(SgceConductaSeveridades() as $S): ?><option value="<?= HConducta($S) ?>" <?= ($Filtro['Severidad']??'')===$S?'selected':'' ?>><?= HConducta(SgceConductaTextoSeveridad($S)) ?></option><?php endforeach; ?></select></div>
@@ -349,6 +349,6 @@ $QueryExportar = http_build_query(array_filter([
 
     <?php endif; ?>
 </div>
-<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConductaAdmin.js', 'assets/js/admin/AdminReportExports.js'], true, true) ?>
+<?= SgceLayoutSharedJs(['assets/js/admin/AdminSearchableSelects.js', 'assets/js/ConductaAdmin.js', 'assets/js/shared/fecha.js', 'assets/js/admin/AdminReportExports.js'], true, true) ?>
 </body>
 </html>

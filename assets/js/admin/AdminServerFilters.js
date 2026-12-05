@@ -28,7 +28,12 @@ document.addEventListener('DOMContentLoaded', function(){
         if (!Root || !Nombre) return null;
         const Controles = Root.querySelectorAll('input, select, textarea');
         for (let I = 0; I < Controles.length; I++) {
-            if (Controles[I].name === Nombre) return Controles[I];
+            const Control = Controles[I];
+            if (Control.name !== Nombre) continue;
+            if (Control.classList.contains('SgceFechaFuente')) {
+                return Control.nextElementSibling?.querySelector('.SgceFechaTexto') || Control;
+            }
+            return Control;
         }
         return null;
     }
@@ -135,7 +140,16 @@ document.addEventListener('DOMContentLoaded', function(){
     }
 
     function SgceAplicarRespuestaParcial(Json, RegionActual, AdminUrl, FocusInfo, Signal) {
-        if (!Json || Json.ok !== true || !RegionActual) {
+        const Tab = SgceServerTab(RegionActual?.querySelector('form[data-sgce-server-filter="1"]'));
+        const Campos = ['tbody', 'pager', 'modals', 'count', 'url'];
+        if (!Tab || !Json || Json.ok !== true || Json.tab !== Tab ||
+            !Campos.every(Campo => typeof Json[Campo] === 'string') || !Json.url) {
+            window.location.href = AdminUrl.toString();
+            return;
+        }
+
+        const Destino = new URL(Json.url, AdminUrl);
+        if (Destino.origin !== AdminUrl.origin || Destino.pathname !== AdminUrl.pathname || Destino.searchParams.get('Tab') !== Tab) {
             window.location.href = AdminUrl.toString();
             return;
         }
@@ -143,21 +157,20 @@ document.addEventListener('DOMContentLoaded', function(){
         const Tbody = RegionActual.querySelector('tbody[data-sgce-partial-tbody]');
         const Pager = RegionActual.querySelector('[data-sgce-partial-pager]');
         const Count = RegionActual.querySelector('.SgceCountPill');
-        const Tab = Json.tab || SgceServerTab(RegionActual.querySelector('form[data-sgce-server-filter="1"]'));
         const Modals = Tab ? document.querySelector('[data-sgce-partial-modals="' + Tab + '"]') : null;
 
         window.requestAnimationFrame(function(){
             if (Signal.aborted) return;
-            if (Tbody) Tbody.innerHTML = Json.tbody || '';
-            if (Pager) Pager.innerHTML = Json.pager || '';
+            if (Tbody) Tbody.innerHTML = Json.tbody;
+            if (Pager) Pager.innerHTML = Json.pager;
             if (Count && Json.count) Count.outerHTML = Json.count;
-            if (Modals && typeof Json.modals === 'string') Modals.innerHTML = Json.modals;
+            if (Modals) Modals.innerHTML = Json.modals;
             if (Tab === 'expedientes' && Tbody) {
                 const TablaDesplazable = Tbody.closest('.ExpedientesTableWrap');
                 if (TablaDesplazable) TablaDesplazable.scrollTop = 0;
             }
 
-            history.replaceState({}, '', Json.url || AdminUrl.toString());
+            history.replaceState({}, '', Destino.toString());
             SgceReiniciarComponentesParciales(RegionActual);
 
             const FormActual = RegionActual.querySelector('form[data-sgce-server-filter="1"]');
@@ -266,7 +279,7 @@ document.addEventListener('DOMContentLoaded', function(){
             Form.querySelectorAll('select, input[type="date"]').forEach(function(Control){
                 Control.addEventListener('change', function(){ Enviar(Control); });
             });
-            Form.querySelectorAll('input[type="text"]').forEach(function(Control){
+            Form.querySelectorAll('input[type="text"]:not(.SgceFechaTexto)').forEach(function(Control){
                 Control.addEventListener('input', function(){
                     if (Timer) clearTimeout(Timer);
                     if (!SgceBusquedaServidorLista(Control)) return;
@@ -299,6 +312,11 @@ document.addEventListener('DOMContentLoaded', function(){
 
         (Root || document).querySelectorAll('.SgcePagerServer a.page-link').forEach(function(Enlace){
             if (Enlace.dataset.sgcePagerAjaxBound === '1') return;
+            const VistaPrevia = Enlace.closest('[data-sgce-preview-pagination]');
+            if (VistaPrevia) {
+                Enlace.hash = VistaPrevia.id;
+                return;
+            }
             Enlace.dataset.sgcePagerAjaxBound = '1';
             Enlace.addEventListener('click', function(Evento){
                 const Region = SgceServerRegion(Enlace);

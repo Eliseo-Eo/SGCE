@@ -79,8 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
         }
         $Pdo->commit();
         RegistrarBitacora($Pdo, $UserSession, $YaSeRegistro ? 'EDITAR_ASISTENCIA' : 'REGISTRAR_ASISTENCIA', 'Asistencias', $AsignacionId, ($YaSeRegistro ? 'PASE DE LISTA ACTUALIZADO: ' : 'PASE DE LISTA REGISTRADO: ') . $FechaConsulta);
-        header('Location: Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'Success' => 1, 'Tipo' => $YaSeRegistro ? 'actualizada' : 'registrada']));
-        exit;
+        SgceCapturaConfirmadaWeb($ContextoExcel, 'Asistencia.php?' . http_build_query(['id' => $AsignacionId, 'Fecha' => $FechaConsulta, 'Success' => 1, 'Tipo' => $YaSeRegistro ? 'actualizada' : 'registrada']));
     } catch (Throwable $E) {
         if ($Pdo->inTransaction()) { $Pdo->rollBack(); }
         if ($E instanceof RuntimeException && !($E instanceof PDOException) || $E instanceof InvalidArgumentException) {
@@ -88,6 +87,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardar'])) {
         } else {
             SgceRegistrarErrorTecnico('GUARDAR_ASISTENCIA', $E);
             $ErrorPase = 'No se pudo guardar el pase de lista. Revisa los datos e intenta de nuevo.';
+        }
+        if (SgceCapturaIdEnvioWeb() !== null) {
+            SgceCapturaRespuestaWeb(['estado' => 'error', 'mensaje' => $ErrorPase], 409);
         }
         http_response_code(409);
     }
@@ -98,6 +100,7 @@ $ConductaPaseLista = SgceConductaPaseListaPorFecha($Pdo, $CicloClaseId, $Asignac
 $EstadosRegistrados = SgceAsistenciaEstadosRegistrados($Pdo, $CicloClaseId, $AsignacionId, $FechaConsulta);
 $YaSeRegistro = $EstadosRegistrados !== [];
 $HuellaCaptura = SgceCapturaHuellaWeb($ContextoExcel, SgceCapturaExcelPadron($Alumnos, $EstadosRegistrados, false), $ConductaPaseLista);
+$ExitoCaptura = SgceCapturaVerificarWeb($ContextoExcel, $HuellaCaptura);
 $EstadosBorrador = [];
 $ReportesBorrador = [];
 if ($ErrorPase !== '') {
@@ -149,7 +152,7 @@ $CapturaExcel = SgceCapturaExcelProcesar($Pdo, $UserSession, $InfoClase, $FechaC
 
 $ResumenAsistencia = SgceAsistenciaResumenAlumnos($Alumnos, $EstadosBorrador + $EstadosRegistrados);
 $Mensaje = '';
-if ($ErrorPase === '' && isset($_GET['Success'])) { $Mensaje = SgceComponenteAlerta(SgceAsistenciaMensajeResultado(strtolower(trim((string)($_GET['Tipo'] ?? '')))), 'success', 'fa-circle-check'); }
+if ($ErrorPase === '' && $ExitoCaptura) { $Mensaje = SgceComponenteAlerta(SgceAsistenciaMensajeResultado(strtolower(trim((string)($_GET['Tipo'] ?? '')))), 'success', 'fa-circle-check'); }
 if (isset($_GET['ErrorConducta'])) { $Mensaje = SgceComponenteAlerta('Para registrar conducta debes capturar el motivo corto del reporte. Si no hubo incidencia, deja desmarcada la casilla.', 'danger', 'fa-circle-xmark'); }
 if ($ErrorPase !== '') {
     $Mensaje = SgceComponenteAlerta($ErrorPase, 'danger', 'fa-circle-xmark');

@@ -1,9 +1,12 @@
 <?php
 if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no permitido.'); }
 ?>
+<?php if (!$Asignaciones): ?>
+<tr><td colspan="7" class="text-center py-4 text-muted">No hay cargas académicas que coincidan con la consulta.</td></tr>
+<?php endif; ?>
 <?php foreach($Asignaciones as $Asg): ?>
 <tr>
-    <td data-label="Maestro" class="searchable fw-medium"><?= htmlspecialchars($Asg['Maestro'], ENT_QUOTES, 'UTF-8') ?></td>
+    <td data-label="Docente" class="searchable fw-medium"><?= htmlspecialchars($Asg['Maestro'], ENT_QUOTES, 'UTF-8') ?></td>
     <td data-label="Materia" class="searchable">
         <span class="AsignacionMateriaTexto" title="<?= htmlspecialchars($Asg['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($Asg['MateriaNombre'], ENT_QUOTES, 'UTF-8') ?></span>
     </td>

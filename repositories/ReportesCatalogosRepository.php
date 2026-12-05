@@ -140,9 +140,38 @@ function SgceRepoReporteUsuarios(PDO $Pdo, array $Entrada): array {
     $St->execute($Params);return $St->fetchAll();
 }
 
-function SgceRepoReporteBitacora(PDO $Pdo, array $Entrada, int $Max=5000, ?int $AntesId = null): array {
-    $F=SgceRepoBitacoraFiltros($Entrada);$Params=[];$Where=SgceRepoBitacoraWhere($F,$Params);
-    if ($AntesId !== null) { $Where .= ' AND B.Id < ?'; $Params[] = $AntesId; }
-    $Sql="SELECT B.Id, B.FechaRegistro,COALESCE(U.NombreCompleto,'SISTEMA') AS Usuario,COALESCE(B.Rol,'-') AS Rol,B.Accion,COALESCE(B.TablaAfectada,'-') AS TablaAfectada,COALESCE(B.RegistroId,'-') AS RegistroId,COALESCE(B.Detalle,'-') AS Detalle,COALESCE(B.Ip,'-') AS Ip FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id=B.UsuarioId WHERE {$Where} ORDER BY B.Id DESC LIMIT ".max(1,min(5000,$Max));
-    $St=$Pdo->prepare($Sql);$St->execute($Params);return $St->fetchAll();
+function SgceRepoReporteBitacora(PDO $Pdo, array $Filtros, string $TopeId, ?array $Cursor): array {
+    $Params = [];
+    $Where = SgceRepoBitacoraWhere($Filtros, $Params);
+    $Where .= ' AND B.Id <= CAST(? AS UNSIGNED)';
+    $Params[] = $TopeId;
+    if ($Cursor !== null) {
+        $Where .= ' AND (B.FechaRegistro < ? OR (B.FechaRegistro = ? AND B.Id < CAST(? AS UNSIGNED)))';
+        array_push($Params, $Cursor['fecha'], $Cursor['fecha'], $Cursor['id']);
+    }
+
+    $Columnas = "B.Id, B.FechaRegistro, COALESCE(U.NombreCompleto, 'SISTEMA') AS Usuario,
+        COALESCE(B.Rol, '-') AS Rol, B.Accion, COALESCE(B.TablaAfectada, '-') AS TablaAfectada,
+        COALESCE(B.RegistroId, '-') AS RegistroId, COALESCE(B.Detalle, '-') AS Detalle, COALESCE(B.Ip, '-') AS Ip";
+    if (!empty($Filtros['usuario_id']) && empty($Filtros['buscar'])) {
+        // Acota la página por fecha e ID antes de leer el detalle y consultar al usuario.
+        $Sql = "SELECT {$Columnas}
+            FROM (
+                SELECT B.Id, B.FechaRegistro
+                FROM BitacoraMovimientos B
+                WHERE {$Where}
+                ORDER BY B.FechaRegistro DESC, B.Id DESC LIMIT 500
+            ) Pagina
+            INNER JOIN BitacoraMovimientos B ON B.Id = Pagina.Id
+            LEFT JOIN Usuarios U ON U.Id = B.UsuarioId
+            ORDER BY Pagina.FechaRegistro DESC, Pagina.Id DESC";
+    } else {
+        $Sql = "SELECT {$Columnas}
+            FROM BitacoraMovimientos B LEFT JOIN Usuarios U ON U.Id = B.UsuarioId
+            WHERE {$Where}
+            ORDER BY B.FechaRegistro DESC, B.Id DESC LIMIT 500";
+    }
+    $Stmt = $Pdo->prepare($Sql);
+    $Stmt->execute($Params);
+    return $Stmt->fetchAll();
 }

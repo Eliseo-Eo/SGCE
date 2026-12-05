@@ -7,9 +7,26 @@ require_once dirname(__DIR__) . '/config/Conexion.php';
 
 
 $UsuarioActivoLogout = VerificarSesionCookie($Pdo, true);
-
-
-
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (!$UsuarioActivoLogout) { header('Location: index.php'); exit; }
+    header('Cache-Control: private, no-store');
+    ?>
+<!doctype html>
+<html lang="es"><head><?= SgceLayoutHeadBase('Cerrar sesión | SGCE', $Pdo) ?></head>
+<body><main class="container py-4"><h1>Cerrar sesión</h1>
+<form method="post" action="Logout.php"><?= CampoCsrf() ?>
+<a class="btn btn-light" href="index.php">Volver</a>
+<button class="btn btn-danger" type="submit">Cerrar sesión</button>
+</form></main></body></html>
+    <?php
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: GET, POST');
+    http_response_code(405);
+    exit;
+}
+RequerirCsrfPost();
 
 if (isset($_COOKIE['AuthToken'])) {
 
