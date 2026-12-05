@@ -57,10 +57,10 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
                 <span>Mi cuenta</span>
             </a>
 
-            <a href="Logout.php" class="SgceSesionBoton SgceSesionSalir" title="Cerrar sesión" aria-label="Cerrar sesión" data-sgce-confirm="logout" data-sgce-confirm-title="CERRAR SESIÓN" data-sgce-confirm-subtitle="SALIDA DEL SISTEMA" data-sgce-confirm-message="¿REALMENTE DESEAS CERRAR SESIÓN?" data-sgce-confirm-detail="Se cerrará tu sesión actual y tendrás que iniciar sesión nuevamente para entrar al sistema." data-sgce-confirm-button="SÍ, CERRAR SESIÓN" data-sgce-confirm-loading="CERRANDO SESIÓN..." data-sgce-confirm-icon="fa-right-from-bracket">
+            <button type="submit" form="SgceCerrarSesionForm" class="SgceSesionBoton SgceSesionSalir" data-sgce-confirm="logout" data-sgce-confirm-loading="Cerrando sesión…">
                 <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                 <span>Cerrar sesión</span>
-            </a>
+            </button>
         </div>
     </section>
 
@@ -218,6 +218,7 @@ $NombreEscuelaMaestro = trim((string)($ConfigSistema['NombreEscuela'] ?? 'SGCE')
 
 
 
+<form id="SgceCerrarSesionForm" method="post" action="Logout.php" hidden><?= CampoCsrf() ?></form>
 <?= SgceLayoutSharedJs(['assets/js/shared/maestro-empty-state.js']) ?>
 </body>
 </html>

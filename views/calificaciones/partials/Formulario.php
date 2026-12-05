@@ -1,10 +1,13 @@
 <?php if (!defined('SGCE_APP')) { exit; } ?>
 <div class="card MainCard SgcePaseCard">
-    <div class="card-header bg-white border-0 px-3 py-2">
+    <div class="card-header SgceCapturaCabecera">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <h4 class="fw-bold mb-1">Lista de evaluación</h4>
-                <div class="text-muted">Captura las calificaciones del grupo · Escala <?= HGlobal($TextoRangoCalificacion) ?></div>
+            <div class="SgceCapturaTitulo">
+                <span class="SgceCapturaIcono SgceColorIcon" aria-hidden="true">📊</span>
+                <div>
+                    <h4 class="fw-bold mb-1">Lista de evaluación</h4>
+                    <div class="text-muted">Captura las calificaciones del grupo · Escala <?= HGlobal($TextoRangoCalificacion) ?></div>
+                </div>
             </div>
             <?php if ($PermitidaExcel && $Alumnos): ?>
                 <a class="SgcePaseExcelAcceso" href="#SgceCalificarExcel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Capturar con Excel</a>
@@ -49,8 +52,11 @@
                 <?php endforeach; endif; ?>
                 </tbody>
             </table></div>
-            <?php if(!empty($Alumnos)): ?><div class="SgceStickyActions border-top d-flex justify-content-end align-items-center">
-                <p class="small text-muted mb-0 me-auto" role="status" data-sgce-captura-estado></p>
+            <?php if(!empty($Alumnos)): ?><div class="SgceStickyActions border-top d-flex align-items-center">
+                <div class="SgceCapturaPieInfo">
+                    <p class="SgceCapturaConteo"><?= count($Alumnos) ?> <?= count($Alumnos) === 1 ? 'alumno' : 'alumnos' ?></p>
+                    <p class="small text-muted mb-0" role="status" data-sgce-captura-estado></p>
+                </div>
                 <?php if ($PermisoCalificaciones['Permitida']): ?><button type="submit" id="BtnGuardarCalificacionesVerdeMetalico" class="btn BtnGuardar BtnGuardarCalificacionesVerdeMetalico text-white"><span class="SgceColorIcon me-2" aria-hidden="true">💾</span><span>Guardar calificaciones</span></button>
                 <?php else: ?><div class="SgceCaptureLockedHint"><i class="fa-solid fa-lock" aria-hidden="true"></i> Captura bloqueada por calendario académico</div><?php endif; ?>
             </div><?php else: ?>

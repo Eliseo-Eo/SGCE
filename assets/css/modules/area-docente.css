@@ -62,6 +62,17 @@ html body .SgceDocenteShell > .SgceDocenteHero .SgceSesionAcciones {
   --sesion-hover: #ffe4e6;
 }
 
+html body.SgcePortalDocentePage .SgceSesionAcciones button.SgceSesionSalir {
+  background: var(--sesion-fondo) !important;
+  border: 1px solid var(--sesion-borde) !important;
+  border-radius: 8px !important;
+  color: var(--sesion-texto) !important;
+  box-shadow: none !important;
+}
+html body.SgcePortalDocentePage .SgceSesionAcciones button.SgceSesionSalir:hover {
+  background: var(--sesion-hover) !important;
+}
+
 .SgceSesionAcciones .SgceSesionBoton i {
   flex: 0 0 16px;
   font-size: 14px;
@@ -165,8 +176,31 @@ html body .SgceDocenteShell > .SgceDocenteHero .SgceSesionAcciones {
   }
 }
 
+/* Acentos de las acciones y sus pantallas de captura. */
+.SgcePortalAsistencia,
+.SgcePaseListaPage {
+  --docente-acento: #1e40af;
+  --docente-borde: #c7dbfa;
+  --docente-fondo: #f0f6ff;
+  --docente-realce: #dceaff;
+}
+.SgcePortalNotas,
+.SgceCalificarPage {
+  --docente-acento: #146049;
+  --docente-borde: #bde7d5;
+  --docente-fondo: #effbf5;
+  --docente-realce: #d6f4e4;
+}
+.SgcePortalPlaneaciones {
+  --docente-acento: #85430e;
+  --docente-borde: #eedcaa;
+  --docente-fondo: #fff9e9;
+  --docente-realce: #fbecc0;
+}
+
 /* Portal docente */
 html body.SgcePortalDocentePage .SgcePortalClases.MaestroClasesGrid {
+  isolation: isolate;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)) !important;
   gap: 14px !important;
 }
@@ -179,6 +213,7 @@ html body.SgcePortalDocentePage .SgcePortalClases.MaestroClasesGrid {
   min-width: 0;
   padding: 12px;
   border: 1px solid #dbe4ee;
+  border-top: 3px solid #9cace2;
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 4px 16px rgba(15, 23, 42, .05);
@@ -195,8 +230,10 @@ html body.SgcePortalDocentePage .SgcePortalClases.MaestroClasesGrid {
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 9px;
+  border: 1px solid #e1e5f4;
+  border-radius: 8px;
+  background: #f4f5fc;
 }
 
 .SgcePortalClaseCabecera > div:first-child {
@@ -259,17 +296,17 @@ html body.SgcePortalDocentePage .SgcePortalClaseCabecera .SgceReportExportDropdo
   gap: 9px;
   min-height: 54px;
   padding: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--docente-borde);
   border-radius: 8px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--docente-fondo);
+  color: var(--docente-acento);
   text-decoration: none;
 }
 
 a.SgcePortalAccion:hover {
-  border-color: #aebfd4;
-  background: #f1f5f9;
-  color: #0f172a;
+  border-color: var(--docente-acento);
+  background: var(--docente-realce);
+  color: var(--docente-acento);
 }
 
 a.SgcePortalAccion:focus-visible {
@@ -286,9 +323,10 @@ a.SgcePortalAccion:focus-visible {
   font-size: .88rem;
 }
 
-.SgcePortalAsistencia > i { background: #e0ecff; color: #1e40af; }
-.SgcePortalNotas > i { background: #dcfce7; color: #166534; }
-.SgcePortalPlaneaciones > i { background: #fef3c7; color: #92400e; }
+.SgcePortalAccion > i {
+  background: var(--docente-realce);
+  color: var(--docente-acento);
+}
 
 .SgcePortalAccion strong,
 .SgcePortalAccion small { display: block; }

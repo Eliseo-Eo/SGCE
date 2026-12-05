@@ -97,7 +97,8 @@ $AlumnoFiltro = $CicloId > 0 && $AlumnoFiltroId > 0
     ? (SgceConductaRepoAlumnosActivos($Pdo, $CicloId, '', 0, $AlumnoFiltroId, 1)[0] ?? null)
     : null;
 $Pagina = SgcePaginaActual('PagConducta', 1);
-$PorPagina = SgcePageSizeSeguro($_GET['PageSizeConducta'] ?? SGCE_FILAS_POR_PAGINA_ADMIN, SGCE_FILAS_POR_PAGINA_ADMIN, 5, 50);
+$ConductaPorPaginaPredeterminada = 8;
+$PorPagina = SgcePageSizeSeguro($_GET['PageSizeConducta'] ?? $ConductaPorPaginaPredeterminada, $ConductaPorPaginaPredeterminada, 5, 50);
 $TotalConducta = SgceConductaContar($Pdo, $CicloId, $Filtro);
 $Pagina = SgcePaginaAcotada($Pagina, $TotalConducta, $PorPagina);
 [$Offset, $Limite] = SgceLimitOffset($Pagina, $PorPagina);

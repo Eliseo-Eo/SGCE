@@ -50,7 +50,7 @@ if (!defined('SGCE_APP')) { http_response_code(403); exit('Acceso directo no per
 
                     <div class="card card-custom MaestrosSideCard GruposSideCard MaestrosImportCard GruposImportCard SgceImportCard">
                         <div class="card-header-custom MaestrosCardTitle MaestrosImportTitle GruposCardTitle GruposImportTitle">
-                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true"><i class="fa-solid fa-file-import"></i></span> IMPORTAR DATOS
+                            <span class="SgceColorIcon SgceTitleIcon" aria-hidden="true">📥</span> IMPORTAR DATOS
                         </div>
 
                         <div class="card-body SgceImportBody">

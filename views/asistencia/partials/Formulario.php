@@ -1,10 +1,13 @@
 <?php if (!defined('SGCE_APP')) { exit; } ?>
 <div class="card MainCard SgcePaseCard">
-    <div class="card-header bg-white border-0 px-3 py-2">
+    <div class="card-header SgceCapturaCabecera">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <h4 class="fw-bold mb-1">Lista de alumnos</h4>
-                <div class="text-muted">Selecciona asistencia y registra conducta solo cuando exista una incidencia.</div>
+            <div class="SgceCapturaTitulo">
+                <span class="SgceCapturaIcono SgceColorIcon" aria-hidden="true">📋</span>
+                <div>
+                    <h4 class="fw-bold mb-1">Lista de alumnos</h4>
+                    <div class="text-muted">Selecciona asistencia y registra conducta solo cuando exista una incidencia.</div>
+                </div>
             </div>
             <?php if ($PermitidaExcel && $Alumnos): ?>
                 <a class="SgcePaseExcelAcceso" href="#SgcePaseExcel"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Capturar con Excel</a>
@@ -37,7 +40,6 @@
                                 <option value="conducta">Reportes de conducta</option>
                             </select>
                         </div>
-                        <span id="SgcePaseVisibles" role="status"></span>
                     </div>
                 <?php endif; ?>
                 <div class="SgceAsistenciaResumen" aria-label="Resumen de estados en la lista">
@@ -229,7 +231,10 @@
 
             <?php if (!empty($Alumnos)): ?>
                 <div class="SgceStickyActions border-top">
-                    <p class="small text-muted mb-0" role="status" data-sgce-captura-estado></p>
+                    <div class="SgceCapturaPieInfo">
+                        <p class="SgceCapturaConteo" id="SgcePaseVisibles" role="status"><?= count($Alumnos) ?> de <?= count($Alumnos) ?> alumnos</p>
+                        <p class="small text-muted mb-0" role="status" data-sgce-captura-estado></p>
+                    </div>
                     <button type="submit" id="BtnGuardarAsistenciaVerdeMetalico" class="btn BtnGuardar BtnAsistenciaVerdeMetalico">
                         <span class="me-2" aria-hidden="true">💾</span><?= $YaSeRegistro ? 'Actualizar pase de lista' : 'Guardar pase de lista' ?>
                     </button>

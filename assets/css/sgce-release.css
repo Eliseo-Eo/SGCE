@@ -115,16 +115,57 @@ html body .SgceAcademicReportCard .SgceBtnGenerate { box-shadow:0 5px 12px rgba(
 
 /* Actividad: acciones, filtros y resúmenes legibles. */
 html body .SgceActivityPage .SgceHeroActions {
-  display:grid!important; grid-template-columns:repeat(3,max-content)!important;
-  align-items:center!important; justify-content:end!important; gap:10px!important; flex-wrap:nowrap!important;
+  display: grid !important;
+  grid-template-columns: repeat(3, max-content) !important;
+  align-items: center;
+  gap: 10px !important;
 }
-html body .SgceActivityPage .SgceHeroActions > * { min-width:0; margin:0!important; }
+html body .SgceActivityPage .SgceHeroActions > * { min-width: 0; margin: 0 !important; }
 html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger {
-  min-height:44px!important; padding:10px 16px!important; border-radius:999px!important;
-  box-shadow:0 5px 12px rgba(15,23,42,.1)!important;
+  --actividad-accion-fondo: #f5f3ff;
+  --actividad-accion-borde: #ddd6fe;
+  --actividad-accion-texto: #5b21b6;
+  --actividad-accion-hover: #ede9fe;
 }
-html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger { color:#4c1d95!important; background:#ede9fe!important; border-color:#c4b5fd!important; }
-html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh] { color:#fff!important; background:linear-gradient(135deg,#166534,#16a34a)!important; border-color:#15803d!important; }
+html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh] {
+  --actividad-accion-fondo: #eff6ff;
+  --actividad-accion-borde: #bfdbfe;
+  --actividad-accion-texto: #1e40af;
+  --actividad-accion-hover: #dbeafe;
+}
+html body .SgceActivityPage .SgceHeroActions :is(.SgceReportExportTrigger, .SgceBtnVolverInicio):not(#_) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto;
+  min-height: 42px !important;
+  padding: 7px 10px !important;
+  border: 1px solid var(--actividad-accion-borde, #e5c8cd) !important;
+  border-radius: 8px !important;
+  background: var(--actividad-accion-fondo, #fff) !important;
+  color: var(--actividad-accion-texto, var(--SgceGuindaOscuro, #8f1d2c)) !important;
+  box-shadow: none !important;
+  font-size: .8rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+html body .SgceActivityPage .SgceHeroActions :is(.SgceReportExportTrigger, .SgceBtnVolverInicio):not(#_) > i {
+  display: inline-grid !important;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px !important;
+  font-size: 14px !important;
+  color: inherit !important;
+}
+html body .SgceActivityPage .SgceHeroActions :is(.SgceReportExportTrigger, .SgceBtnVolverInicio):not(#_):is(:hover, [aria-expanded="true"]) {
+  background: var(--actividad-accion-hover, #fff5f6) !important;
+}
+html body .SgceActivityPage .SgceHeroActions :is(.SgceReportExportTrigger, .SgceBtnVolverInicio):not(#_):focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 2px !important;
+}
 html body .SgceActivityPage .SgceActivityFilters { align-items:end!important; }
 html body .SgceActivityPage .SgceActivityFilters > .activity-actions {
   grid-column:1/-1; display:flex!important; justify-content:flex-end!important; gap:10px!important;
@@ -189,8 +230,8 @@ html body .PlaneacionesGroupsText { display:block; max-width:290px; line-height:
   html body .SgceCronCenter .SgceCronCard--backup_diario,
   html body .SgceCronCenter .SgceCronCard--mantenimiento_diario,
   html body .SgceCronCenter .SgceCronCard--backup_semanal { grid-column:span 6!important; }
-  html body .SgceActivityPage .SgceHeroActions { grid-template-columns:repeat(2,max-content)!important; }
-  html body .SgceActivityPage .SgceHeroActions > :last-child { grid-column:1/-1; justify-self:end; }
+  html body .SgceActivityPage .SgceHeroActions { grid-template-columns: repeat(2, max-content) !important; }
+  html body .SgceActivityPage .SgceHeroActions > :last-child { grid-column: 2; }
 }
 
 @media (max-width: 768px) {
@@ -204,9 +245,11 @@ html body .PlaneacionesGroupsText { display:block; max-width:290px; line-height:
   html body .ConductaFilterActions { grid-template-columns:1fr!important; }
   html body .SgceActivityPage .SgceHeroActions { grid-template-columns:1fr!important; width:100%!important; }
   html body .SgceActivityPage .SgceHeroActions > :last-child { grid-column:auto; }
-  html body .SgceActivityPage .SgceHeroActions > *,
-  html body .SgceActivityPage .SgceHeroActions .SgceReportExportTrigger,
-  html body .SgceActivityPage .SgceHeroActions .SgceBtnVolverInicio { width:100%!important; justify-content:center!important; }
+  html body .SgceActivityPage .SgceHeroActions > * { width:100%!important; }
+  html body .SgceActivityPage .SgceHeroActions :is(.SgceReportExportTrigger, .SgceBtnVolverInicio):not(#_) {
+    width: 100% !important;
+    min-height: 44px !important;
+  }
   html body .SgceActivityPage .SgceActivityFilters > .activity-actions { display:grid!important; grid-template-columns:1fr!important; }
   html body .SgceActivityPage .SgceActivityFilters .BtnFilter,
   html body .SgceActivityPage .SgceActivityFilters .activity-range { width:100%!important; min-width:0!important; }
@@ -374,10 +417,6 @@ html body.SgceReportsPage .SgceAcademicReportFilters{flex:1 1 auto!important;dis
 html body.SgceReportsPage .SgceAcademicReportFilters .SgceBtnGenerate{margin-top:auto!important;width:100%!important}
 
 /* Actividad: acciones consistentes, exportación completa y resúmenes respirables. */
-html body .SgceActivityPage .SgceHeroActions [data-actividad-refresh]{
-  color:var(--SgceGuindaOscuro)!important;background:#fff!important;border:1.5px solid rgba(255,255,255,.86)!important;
-  box-shadow:0 5px 12px rgba(15,23,42,.10)!important;
-}
 html body .SgceActivityPage .SgceActivityFilters>.activity-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important}
 html body .SgceActivityPage .SgceActivityFilters .BtnFilter,
 html body .SgceActivityPage .SgceActivityFilters .activity-range{
@@ -647,9 +686,10 @@ html body .SgceCronCenter {
   background: linear-gradient(145deg, #fff 0%, #fff9fa 56%, #f8fafc 100%) !important;
 }
 html body .SgceCronCenter .SgceCronCenterIcon {
-  color: #fff !important;
-  background: linear-gradient(135deg, var(--Sgce249PrintDark), var(--Sgce249Print)) !important;
-  box-shadow: 0 10px 22px rgba(var(--SgceGuindaRGB), .20) !important;
+  background: #eef4fa !important;
+  border: 1px solid #dbe6f2 !important;
+  box-shadow: none !important;
+  font-size: 1.5rem !important;
 }
 html body .SgceCronCenter .SgceCronCard,
 html body .SgceCronCenter .SgceCronCard.IsCORRECTO,
@@ -1215,6 +1255,10 @@ html body .SgceAccionesFila .SgceAccionFila:not(#_),
   box-shadow: none !important;
 }
 
+html body.AvisosBody .AvisosForm button.BtnAvisoPublicar:is(:hover, :focus-visible, :active) {
+  box-shadow: none !important;
+}
+
 #PanelPeriodos .PeriodoAccion.Guardar::after,
 html body.AvisosBody .AvisosForm .BtnAvisoPublicar::after,
 html body.AvisosBody [data-sgce-select-palette="publico"] :is(.SgceSearchableSelectButton, .SgceSearchableSelectOption)::after {
@@ -1770,7 +1814,7 @@ html body :is(#contenido-principal :is(#grupos, #materias, #alumnos, #asignacion
   height: var(--UsersControlHeight, var(--BitacoraControlHeight, 40px)) !important;
   min-height: var(--UsersControlHeight, var(--BitacoraControlHeight, 40px)) !important;
 }
-html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
+html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesFiltroForm)
   .SgceClearFiltersBtn:not(#_):not(#_) {
   height: var(--BitacoraControlHeight, 40px) !important;
   min-height: var(--BitacoraControlHeight, 40px) !important;
@@ -1788,14 +1832,14 @@ html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceAct
   transform: none !important;
   filter: none !important;
 }
-html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
+html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesFiltroForm)
   .SgceClearFiltersBtn:not(#_):not(#_) :is(i, span) { color: currentColor !important; }
-html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
+html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesFiltroForm)
   .SgceClearFiltersBtn:not(#_):not(#_):hover {
   background: var(--sgce-clear-hover-background) !important;
   border-color: var(--sgce-clear-hover-border) !important;
 }
-html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesAdminPage)
+html body :is(#contenido-principal, .SgceUsersPage, .ConductaAdminPage, .SgceActivityPage, .PlaneacionesFiltroForm)
   .SgceClearFiltersBtn:not(#_):not(#_):focus-visible {
   box-shadow: 0 0 0 3px rgba(245,158,11,.30) !important;
   outline: none;
@@ -2295,10 +2339,16 @@ html body #contenido-principal :is(#maestros, #grupos, #materias, #alumnos) .Sgc
 html body #contenido-principal :is(#maestros, #grupos, #materias, #alumnos) .SgceImportCard > .SgceImportBody { display:flex; flex:1 1 auto; padding:var(--sgce-import-padding); }
 html body #contenido-principal :is(#maestros, #grupos, #materias, #alumnos) .SgceImportCard .SgceImportForm { display:flex; flex:1 1 auto; flex-direction:column; gap:var(--sgce-import-gap) !important; min-width:0; }
 html body #contenido-principal .SgceImportCard .card-header-custom { white-space:nowrap; }
+html body #contenido-principal .SgceImportCard .card-header-custom .SgceTitleIcon {
+  background: #eef4fa !important;
+  border: 1px solid #dbe6f2 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
 html body #contenido-principal .SgceImportFormat { display:grid; gap:8px; font-size:12px; }
 html body #contenido-principal .SgceImportFormatLabel { font-weight:700; }
 html body #contenido-principal .SgceImportChips { display:flex; flex-wrap:nowrap; gap:3px; min-width:0; overflow-x:auto; }
-html body #contenido-principal .SgceImportChips span { border:1px solid var(--SgceGuinda, #97051e); color:var(--SgceGuinda, #97051e); border-radius:6px; padding:3px 4px; font-size:clamp(8px, .65vw, 11px); white-space:nowrap; flex-shrink:0; font-weight:400; }
+html body #contenido-principal .SgceImportChips span { border:1px solid #dbe6f2; background:#f1f6fb; color:#334155; border-radius:6px; padding:3px 4px; font-size:clamp(8px, .65vw, 11px); white-space:nowrap; flex-shrink:0; font-weight:400; }
 html body #contenido-principal .SgceImportFormat p { margin:0; color:#64748b; font-weight:400; }
 html body #contenido-principal .SgceImportDrop { display:flex; flex:1 1 auto; min-height:96px; min-width:0; }
 html body #contenido-principal .SgceImportDrop .SgceFilePicker { flex:1 1 auto; min-width:0; }
@@ -3007,6 +3057,7 @@ html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPa
   box-shadow: 0 10px 26px rgba(15, 23, 42, .06);
   padding: 18px;
 }
+html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel) { padding-block: 16px; }
 html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel, .DashboardRiskPro)::before {
   border-radius: inherit;
 }
@@ -3046,14 +3097,15 @@ html body .SgceModuleWrap #inicio .DashboardModuleGridPro {
   }
   html body .SgceModuleWrap #inicio .DashboardModuleGridPro {
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr;
   }
 }
 html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard,
 html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard.DashboardModuleAnuncios {
   width: 100% !important;
   height: auto !important;
-  min-height: 68px !important;
-  padding: 5px 4px !important;
+  min-height: 82px !important;
+  padding: 4px !important;
   border: 1px solid #e2e8f0 !important;
   border-radius: 12px !important;
   background: #fff !important;
@@ -3075,14 +3127,8 @@ html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard:f
   outline-offset: 2px;
 }
 html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard > .SgceColorIcon {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  margin-bottom: 3px !important;
-  background: #f1f5f9 !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: none !important;
-  border-radius: 10px !important;
+  font-size: 21px !important;
+  filter: none;
 }
 html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard span:not(.SgceColorIcon) {
   font-size: 12px !important;
@@ -3102,7 +3148,7 @@ html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiGrid {
 }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard {
   min-height: 76px !important;
-  padding: 6px !important;
+  padding: 4px 6px !important;
   border: 1px solid #e2e8f0;
   border-radius: 12px !important;
   background: #fff;
@@ -3110,29 +3156,32 @@ html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard {
 }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard::before { background: none !important; }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard:hover { transform: none; box-shadow: none; }
+html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard > .SgceColorIcon,
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard .DashboardKpiIcon {
-  width: 28px !important;
-  height: 28px !important;
-  margin-bottom: 3px !important;
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  margin: 0 auto 4px !important;
+  background: #f5f8fb !important;
+  border: 1px solid #dfe7f0 !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
-html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiValue { font-size: 24px !important; color: #0f172a; }
+html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiCard .DashboardKpiIcon > .SgceColorIcon {
+  width: auto !important;
+  height: auto !important;
+  font-size: 21px !important;
+  filter: none;
+}
+html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiValue { margin-bottom: 3px !important; font-size: 24px !important; color: #0f172a; }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiLabel { font-size: 12px !important; line-height: 1.25 !important; text-transform: none; }
-html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiHint { font-size: 11px !important; line-height: 1.25 !important; font-weight: 400; }
+html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiHint { margin-top: 3px !important; font-size: 11px !important; line-height: 1.25 !important; font-weight: 400; }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
   background: #f5f3ff !important;
   border-color: #ddd6fe !important;
-}
-html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard > :is(.DashboardKpiIcon, .DashboardKpiValue, .DashboardDateStatus) {
-  margin: 0 !important;
 }
 html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardDateCard .DashboardKpiValue {
   font-size: 15px !important;
@@ -3206,19 +3255,29 @@ html body .SgceModuleWrap #inicio .DashboardRiskTag--violeta {
   --riesgo-fondo: #ede9fe;
   --riesgo-texto: #5b21b6;
 }
-html body .SgceModuleWrap #inicio .DashboardRiskTag--motivo {
+html body .SgceModuleWrap #inicio .DashboardRiskTable td .DashboardRiskTag--motivo {
+  box-sizing: border-box;
+  inline-size: 100%;
+  white-space: nowrap;
   --riesgo-borde: color-mix(in srgb, var(--SgceGuinda) 24%, white);
   --riesgo-fondo: color-mix(in srgb, var(--SgceGuinda) 9%, white);
   --riesgo-texto: var(--SgceGuindaOscuro);
+}
+@media (max-width: 1199px) {
+  html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard,
+  html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard.DashboardModuleAnuncios {
+    min-height: 76px !important;
+    padding-block: 2px !important;
+  }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   html body .SgceModuleWrap #inicio .DashboardModuleGridPro { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 }
 @media (max-width: 767px) {
-  html body .SgceModuleWrap #inicio .DashboardModuleGridPro .DashboardModuleCard { min-height: 76px !important; }
   html body .SgceModuleWrap #inicio .DashboardModuleGridPro { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html body .SgceModuleWrap #inicio .DashboardSummaryPanel .DashboardKpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel, .DashboardRiskPro) { padding: 16px; }
+  html body .SgceModuleWrap #inicio :is(.DashboardAccessPanel, .DashboardSummaryPanel) { padding-block: 14px; }
 }
 
 
@@ -3303,7 +3362,7 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
   padding: 20px !important;
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesEmptyState {
-  flex: 0 0 auto !important;
+  flex: 1 0 auto !important;
   padding: 20px !important;
   border: 1px solid #dbeafe !important;
   border-radius: 12px !important;
@@ -3434,15 +3493,36 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesSelectedGroup {
   display: grid !important;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
-  justify-self: stretch;
-  min-height: 48px;
-  gap: .15rem .45rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem !important;
 }
-html body #expedientes .ExpedientesSelectedGroup i { grid-row: span 2; align-self: center; }
-html body #expedientes .ExpedientesSelectedGroup strong { overflow-wrap: anywhere; }
+html body #expedientes .ExpedientesSelectedGroupIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid #dbe6f2;
+  border-radius: .875rem;
+  background: #eef4fa;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+html body #expedientes .ExpedientesSelectedGroupText {
+  display: grid;
+  gap: .125rem;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+html body #expedientes .ExpedientesSelectedGroupText span {
+  font-size: .75rem;
+  font-weight: 600;
+}
+html body #expedientes .ExpedientesSelectedGroupText strong {
+  font-size: .875rem;
+  font-weight: 800;
+}
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesTools .ExpedientesSearch {
   width: 100% !important;
 }
@@ -3549,12 +3629,17 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .Expedie
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableExpedientes {
   margin-bottom: 0 !important;
 }
-html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesEmptyState {
-  min-height: clamp(19rem, 53dvh, 33rem);
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesResults {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  min-block-size: 34rem;
+}
+html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesEmptyState {
+  min-height: 0 !important;
   text-align: center;
+}
+@media (max-width: 767.98px) {
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes .ExpedientesResults { min-block-size: 19rem; }
 }
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #expedientes #TableExpedientes td.ExpedientesNoData {
   padding: 1.5rem !important;
@@ -3741,15 +3826,9 @@ html body .SgcePageWrap.ConductaAdminPage .ConductaAdminTable :is(.ConductaRevie
 /* Paginador de conducta centrado respecto a toda la tarjeta. */
 html body .SgcePageWrap.ConductaAdminPage .ConductaTableFooter {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
-  align-items: center !important;
-  gap: 12px !important;
-}
-html body .SgcePageWrap.ConductaAdminPage .ConductaTableFooter .ConductaPageInfo { grid-column: 1; }
-html body .SgcePageWrap.ConductaAdminPage .ConductaTableFooter .SgcePagerServer { grid-column: 2; justify-self: center; }
-@media (max-width: 767px) {
-  html body .SgcePageWrap.ConductaAdminPage .ConductaTableFooter { grid-template-columns: 1fr !important; justify-items: center; }
-  html body .SgcePageWrap.ConductaAdminPage .ConductaTableFooter :is(.ConductaPageInfo,.SgcePagerServer) { grid-column: 1; text-align: center; }
+  justify-items: center;
+  padding: 12px 16px 16px !important;
+  text-align: center;
 }
 
 
@@ -4049,7 +4128,7 @@ html body .PlaneacionesFiltroCard .PlaneacionesFiltroForm > div { width:auto; mi
 @media (min-width: 992px) {
   html body .PlaneacionesFiltroCard .PlaneacionesFiltroForm { grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,.85fr) minmax(0,.85fr) minmax(70px,.6fr) max-content max-content !important; }
 }
-html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) { opacity:1 !important; }
+html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) { opacity:1 !important; min-height:44px !important; height:44px !important; }
 html body .PlaneacionesFiltroForm .PlaneacionesLimpiarCol a.SgceClearFiltersBtn:not(#_):not(#_):not(#_) :is(i,span) { color:inherit !important; }
 html body .PlaneacionOpciones { min-width:120px; }
 html body .PlaneacionOpciones > summary { list-style:none; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:6px 12px; border:1px solid #c4b5fd; border-radius:8px; background:#f5f3ff; color:#5b21b6; font-size:.8rem; font-weight:700; cursor:pointer; }
@@ -5011,8 +5090,8 @@ html body.SgceMigrationPage .SgceAdminShell .SgceMigrationContent { max-width:no
 @media (max-width:992px) { html body.SgceReportsPage .SgceReportsWrap.SgceAdminShell, html body.SgceRestorePage .SgceRestoreWrap.SgceAdminShell { max-width:100% !important; } }
 
 /* Mi cuenta y acciones del panel: composición compacta. */
-html body #contenido-principal .SgceHeroActions a.SgceHeroBtn:not(#_):not(#_) { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px !important; width:auto !important; min-width:0 !important; min-height:40px !important; padding:0 12px !important; border:1px solid #dbe4ee !important; border-radius:8px !important; background:#fff !important; background-image:none !important; color:#334155 !important; box-shadow:none !important; text-shadow:none !important; }
-html body #contenido-principal .SgceHeroActions a#BtnCerrarSesionAdmin:not(#_):not(#_) { background:#fff1f2 !important; background-image:none !important; border-color:#fecdd3 !important; color:#9f1239 !important; }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroBtn, button.SgceHeroLogout):not(#_):not(#_) { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px !important; width:auto !important; min-width:0 !important; min-height:40px !important; padding:0 12px !important; border:1px solid #dbe4ee !important; border-radius:8px !important; background:#fff !important; background-image:none !important; color:#334155 !important; box-shadow:none !important; text-shadow:none !important; }
+html body #contenido-principal .SgceHeroActions #BtnCerrarSesionAdmin:not(#_):not(#_) { background:#fff1f2 !important; background-image:none !important; border-color:#fecdd3 !important; color:#9f1239 !important; }
 html body #contenido-principal .SgceHeroActions :is(.SgceHeroAccountBtn,.SgceHeroLogout) :is(span,i) { display:inline-flex !important; color:inherit !important; }
 html body #contenido-principal .SgceHeroActions .SgceHeroAccountIcon { width:auto !important; height:auto !important; background:none !important; border:0 !important; box-shadow:none !important; }
 html body #contenido-principal .SgceHeroActions :is(.SgceHeroAccountBtn,.SgceHeroLogout)::before, html body #contenido-principal .SgceHeroActions :is(.SgceHeroAccountBtn,.SgceHeroLogout)::after { content:none !important; }
@@ -5046,16 +5125,16 @@ html body.SgceAccountPage .SgceAccountLogout { background:#fff1f2; color:#9f1239
 @media(max-width:560px) { html body.SgceAccountPage .SgceAccountIdentity, html body.SgceAccountPage .SgceAccountGrid2 { grid-template-columns:1fr; } html body.SgceAccountPage .SgceAccountHeadActions { width:100%; } html body.SgceAccountPage .SgceAccountHeadActions a { flex:1; width:auto; } }
 
 html body #contenido-principal .SgceHeroActions .SgceHeroAccountBtn .SgceHeroAccountIcon i { color:#2563eb !important; }
-html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):hover { filter:brightness(.97) !important; transform:translateY(-1px) !important; box-shadow:none !important; }
-html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):focus-visible { outline:2px solid #93c5fd !important; outline-offset:2px !important; }
-@media (max-width:575px) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_) { width:100% !important; min-height:44px !important; } }
-@media (prefers-reduced-motion:reduce) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):hover { transform:none !important; } }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):hover { filter:brightness(.97) !important; transform:translateY(-1px) !important; box-shadow:none !important; }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):focus-visible { outline:2px solid #93c5fd !important; outline-offset:2px !important; }
+@media (max-width:575px) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_) { width:100% !important; min-height:44px !important; } }
+@media (prefers-reduced-motion:reduce) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):hover { transform:none !important; } }
 
 /* Panel principal: ambas acciones comparten tamaño y tipografía. */
-html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) { width:150px !important; min-width:150px !important; max-width:150px !important; height:42px !important; min-height:42px !important; padding:0 10px !important; font-family:inherit !important; font-size:12px !important; font-weight:600 !important; line-height:1 !important; text-transform:none !important; letter-spacing:normal !important; }
-html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) span { font-family:inherit !important; font-size:12px !important; font-weight:600 !important; line-height:1 !important; text-transform:none !important; letter-spacing:normal !important; }
-html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) i { font-size:14px !important; }
-@media(max-width:575px) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,a.SgceHeroLogout):not(#_):not(#_) { width:100% !important; min-width:0 !important; max-width:none !important; height:44px !important; min-height:44px !important; } }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):not(#_) { width:150px !important; min-width:150px !important; max-width:150px !important; height:42px !important; min-height:42px !important; padding:0 10px !important; font-family:inherit !important; font-size:12px !important; font-weight:600 !important; line-height:1 !important; text-transform:none !important; letter-spacing:normal !important; }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):not(#_) span { font-family:inherit !important; font-size:12px !important; font-weight:600 !important; line-height:1 !important; text-transform:none !important; letter-spacing:normal !important; }
+html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):not(#_) i { font-size:14px !important; }
+@media(max-width:575px) { html body #contenido-principal .SgceHeroActions :is(a.SgceHeroAccountBtn,button.SgceHeroLogout):not(#_):not(#_) { width:100% !important; min-width:0 !important; max-width:none !important; height:44px !important; min-height:44px !important; } }
 
 /* Consulta pública de asistencia: formulario y avisos compactos. */
 html body.SgceConsultaAsistenciaPage .ConsultaHero { padding:18px 22px !important; border-radius:14px !important; }
@@ -5603,16 +5682,18 @@ html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#
   border-radius: 10px !important;
   text-transform: none !important;
 }
-html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) .SgceConfirmAccept {
-  background: #a01d45 !important;
-  border: 1px solid #a01d45 !important;
-  color: #fff !important;
-  box-shadow: 0 3px 10px rgba(160, 29, 69, .2) !important;
+html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) #SgceConfirmAccept {
+  background: #f3edf8 !important;
+  border: 1px solid #d9c6e7 !important;
+  color: #593373 !important;
+  box-shadow: none !important;
 }
-html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) .SgceConfirmAccept:hover {
-  background: #801637 !important;
-  border-color: #801637 !important;
+html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) #SgceConfirmAccept:hover {
+  background: #eadef4 !important;
+  border-color: #c9addd !important;
+  filter: none !important;
 }
+html body #SgceConfirmModalGlobal.SgceConfirmModalLogout.SgceModal:not(#_):not(#_):not(#_):not(#_):not(#_) #SgceConfirmAccept > i { color: inherit !important; }
 
 /* Captura de calificaciones: lista compacta y controles del portal docente. */
 html body:has(#FormCalificaciones) .SgceModuleWrap :is(.MainCard,.StatsCard,.TopBar) { border-radius:10px !important; }
@@ -6288,6 +6369,53 @@ html body.SgcePaseListaPage #SgceFechaAsistencia:focus-visible {
     outline-offset: 2px;
 }
 html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard { overflow: visible !important; }
+html body .SgcePaseCard .SgceCapturaCabecera {
+    margin-bottom: 10px;
+    border: 1px solid var(--docente-borde) !important;
+    border-radius: 10px;
+    background: var(--docente-fondo) !important;
+}
+html body .SgcePaseCard .SgceCapturaCabecera h4 { color: var(--docente-acento) !important; }
+.SgceCapturaTitulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.SgceCapturaIcono {
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    height: 40px;
+    border: 1px solid var(--docente-borde);
+    border-radius: 10px;
+    background: var(--docente-realce);
+    font-size: 1.25rem;
+}
+html body .SgcePaseCard .SgceTable thead th {
+    background: var(--docente-fondo) !important;
+    color: var(--docente-acento) !important;
+    border-bottom-color: var(--docente-borde) !important;
+}
+html body .SgcePaseCard .SgceStickyActions:has(.SgceCapturaPieInfo) {
+    justify-content: space-between !important;
+    background: var(--docente-fondo) !important;
+    border-color: var(--docente-borde) !important;
+}
+.SgceCapturaPieInfo { min-width: 0; }
+.SgceCapturaConteo {
+    margin: 0;
+    color: var(--docente-acento);
+    font-size: .825rem;
+    font-weight: 650;
+}
+.SgceCapturaPieInfo [data-sgce-captura-estado]:empty { display: none; }
+@media (max-width: 575px) {
+    html body .SgcePaseCard .SgceStickyActions:has(.SgceCapturaPieInfo) {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+}
 .SgceCalificarPeriodo label { display: block; margin-bottom: 4px; }
 .SgceCalificarPeriodo .SgceSearchableSelectWrap { width: 100%; min-width: 0; margin: 0; }
 .SgceCalificarPeriodo :is(#PeriodoIdSelect:not(.SgceNativeSelectHidden), .SgceSearchableSelectButton) {
@@ -6323,7 +6451,7 @@ html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard { overflow: vi
 }
 .SgcePaseFiltros:not([hidden]) {
     display: grid;
-    grid-template-columns: minmax(9rem, 1.5fr) minmax(9rem, 1fr) auto;
+    grid-template-columns: minmax(9rem, 1.5fr) minmax(9rem, 1fr);
     flex: 1 1 24rem;
     align-items: end;
     gap: 8px;
@@ -6345,7 +6473,6 @@ html body.SgcePaseListaPage #FormPaseLista #SgcePaseFiltro + .SgceSearchableSele
     white-space: nowrap;
 }
 .SgcePaseFiltros label { display: block; margin-bottom: 3px; font-size: .78rem; font-weight: 650; color: #334155; }
-.SgcePaseFiltros > span { align-self: end; padding-block: 10px; color: #475569; font-size: .8rem; white-space: nowrap; }
 .SgcePaseBarra .SgceAsistenciaResumen { align-self: flex-end; padding-block: 8px; }
 .SgcePaseBarra .SgceAsistenciaResumen > span { white-space: nowrap; }
 html body.SgcePaseListaPage #FormPaseLista :is(.SgceConductaAlumnoRow, #SgcePaseSinCoincidencias)[hidden] { display: none !important; }
@@ -6362,14 +6489,34 @@ html body.SgcePaseListaPage #FormPaseLista .SgceStickyActions {
     background: #fff;
     scroll-margin-top: 12px;
 }
-.SgcePaseExcel > summary { padding: 12px 16px; color: #166534; font-weight: 700; cursor: pointer; }
+.SgcePaseExcel > summary {
+    padding: 12px 16px;
+    border-radius: 9px;
+    background: #effbf5;
+    color: #166534;
+    font-weight: 700;
+    cursor: pointer;
+}
+.SgcePaseExcel[open] > summary {
+    border-bottom: 1px solid #bde7d5;
+    border-radius: 9px 9px 0 0;
+}
+.SgcePaseExcel > summary:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
+.SgcePaseExcel .SgceCapturaExcel::before { content: none !important; }
 html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
     gap: 7px;
-    min-height: 44px;
-    padding: 6px 12px;
-    border: 1px solid #86efac;
+    inline-size: max-content !important;
+    max-inline-size: 100%;
+    min-inline-size: 0 !important;
+    min-height: 36px !important;
+    height: auto !important;
+    padding: 6px 11px !important;
+    white-space: nowrap !important;
+    border: 1px solid #a7dfc3;
     border-radius: 8px;
     background: #ecfdf5 !important;
     color: #166534 !important;
@@ -6401,6 +6548,11 @@ html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .
 }
 html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso > i::before {
     color: inherit !important;
+}
+@media (max-width: 767px), (pointer: coarse) {
+    html body:is(.SgcePaseListaPage,.SgceCalificarPage) .SgcePaseCard .card-header .SgcePaseExcelAcceso {
+        min-height: 44px !important;
+    }
 }
 .SgcePaseExcel > summary i { margin-inline: 5px; }
 .SgcePaseExcel > .alert { margin-inline: 12px; }
@@ -6457,7 +6609,7 @@ html body #ModalConductaPaseLista .SgceModalFooter .SgceModalButton { box-shadow
 @media (min-width: 1400px) {
     .SgcePaseFiltros:not([hidden]) {
         flex-basis: 33rem;
-        grid-template-columns: minmax(13rem, 2fr) minmax(11.5rem, 1fr) auto;
+        grid-template-columns: minmax(13rem, 2fr) minmax(11.5rem, 1fr);
         align-items: center;
     }
     .SgcePaseFiltros > div { display: flex; align-items: center; gap: 6px; }
@@ -6506,7 +6658,6 @@ html body #ModalConductaPaseLista .SgceModalFooter .SgceModalButton { box-shadow
 
 @media (max-width: 575px) {
     .SgcePaseFiltros:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .SgcePaseFiltros > span { grid-column: 1 / -1; padding-block: 0; }
     .SgcePaseBarra .SgceAsistenciaResumen { padding-block: 0; }
     html body.SgcePaseListaPage #FormPaseLista .SgceStickyActions { flex-direction: column; gap: 4px; }
 }
@@ -6603,8 +6754,8 @@ html body #ModalConductaPaseLista .SgceModalFooter .SgceModalButton { box-shadow
       }
     }
 
-    & :is(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="color"], [type="range"]),
-      textarea):focus-visible,
+    & :is(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="color"], [type="range"],
+        .search-container.input-group > .form-control), textarea):focus-visible,
     & .SgceBitacoraDateField:has(> input:focus-visible) {
       outline: 2px solid var(--sgce-captura-foco) !important;
       outline-offset: 2px !important;
@@ -6672,9 +6823,12 @@ html body #ModalConductaPaseLista .SgceModalFooter .SgceModalButton { box-shadow
 
   .SgceSearchableSelectWrap[data-sgce-select-palette="neutral"]:not(.EstadoSelect + .SgceSearchableSelectWrap)
     .SgceSearchableSelectButton:not(:disabled):has(.SgceSearchableSelectText[data-sgce-option-value]:not([data-sgce-option-value=""])) {
-    background-color: var(--sgce-control-activo) !important;
-    color: var(--sgce-control-texto) !important;
+    color: #334155 !important;
 
+    &:is(:focus-visible, [aria-expanded="true"]) {
+      background-color: var(--sgce-control-activo) !important;
+      color: var(--sgce-control-texto) !important;
+    }
     & .SgceSearchableSelectText { color: inherit !important; }
   }
 

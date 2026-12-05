@@ -31,7 +31,7 @@
     <section class="SgceCronCenter" id="EstadoCron">
         <div class="SgceCronCenterHead">
             <div class="SgceCronCenterTitle">
-                <span class="SgceCronCenterIcon"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></span>
+                <span class="SgceCronCenterIcon SgceColorIcon" aria-hidden="true">🗓️</span>
                 <div><span class="SgceEyebrow">AUTOMATIZACIÓN</span><h2>Estado de tareas programadas</h2><p>Supervisa los cinco procesos propios de SGCE desde un solo lugar.</p></div>
             </div>
             <div class="SgceCronControlesCorreo">
