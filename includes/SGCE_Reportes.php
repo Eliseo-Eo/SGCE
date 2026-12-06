@@ -140,7 +140,7 @@ function SgceReporteResponder(PDO $Pdo, array $UserSession, string $Formato, str
 
 function SgceReporteSalida(PDO $Pdo, string $Formato, string $Titulo, string $Subtitulo, array $Columnas,
     iterable $Filas, string $Archivo, string $Orientacion = 'L', string $Hoja = 'Reporte', array $ColumnasFijas = [],
-    ?int $Total = null, ?callable $Progreso = null, bool $SinCache = false): void {
+    ?int $Total = null, ?callable $Progreso = null, bool $SinCache = true): void {
     if ($Formato === 'Excel') {
         require_once __DIR__ . '/SGCE_Xlsx.php';
         $CfgReporte = SgceObtenerConfiguracion($Pdo);
