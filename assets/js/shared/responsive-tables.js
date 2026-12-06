@@ -214,16 +214,8 @@
   function visibleButtonAtPoint(event) {
     var Point = eventPoint(event);
     if (!Point) return null;
-    var Buttons = document.querySelectorAll('.' + DETAIL_TOGGLE_CLASS);
-    for (var i = Buttons.length - 1; i >= 0; i--) {
-      var Button = Buttons[i];
-      var Rect = Button.getBoundingClientRect();
-      if (!Rect || Rect.width <= 0 || Rect.height <= 0) continue;
-      if (Point.x >= Rect.left && Point.x <= Rect.right && Point.y >= Rect.top && Point.y <= Rect.bottom) {
-        return Button;
-      }
-    }
-    return null;
+    // Un botón debajo de una modal no es el destino visible del toque.
+    return closestFromTarget(document.elementFromPoint(Point.x, Point.y), '.' + DETAIL_TOGGLE_CLASS);
   }
 
   function toggleDenseRow(Button, event) {

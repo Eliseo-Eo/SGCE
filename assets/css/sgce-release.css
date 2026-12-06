@@ -2736,6 +2736,11 @@ html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones #BtnVin
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .AsignacionForm {
   align-items: flex-end !important;
 }
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .AsignacionForm > :is(.col-md-4, .col-md-6, .AsignacionButtonCol) {
+    width: 100%;
+  }
+}
 html body #contenido-principal.SgcePageWrap.SgceModuleWrap #asignaciones .AsignacionForm .SgceSearchableSelectButton:not(#_):not(#_):not(#_) {
   height: 44px !important;
   min-height: 44px !important;
