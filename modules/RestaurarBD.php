@@ -102,6 +102,14 @@ function SgceRestBloquearVersion(PDO $Pdo): string {
     return (string)$Version;
 }
 
+function SgceRestConfirmacionesVentana(PDO $Pdo, ?string $Ventana): array {
+    if ($Ventana === null) { return []; }
+    $Valor = $Pdo->query("SELECT Valor FROM ConfiguracionSistema WHERE Clave = 'RestauracionesConfirmadasVentanaJson'")->fetchColumn();
+    $Estado = json_decode((string)$Valor, true);
+    return ($Estado['ventana'] ?? null) === $Ventana && is_array($Estado['confirmadas'] ?? null)
+        ? $Estado['confirmadas'] : [];
+}
+
 function GarantizarSesionDespuesRestaurar($Pdo, $UserSession, bool $ConservarCuentas) {
     $Token = SgceNormalizarTokenSesion($_COOKIE['AuthToken'] ?? '');
     $TokenHash = SgceHashTokenSesion($Token);
@@ -165,10 +173,12 @@ function SgceRestValidarRelaciones(PDO $Pdo): void {
     }
 }
 
-function SgceRestLeerSqlSinFirma($Handle): void {
-    if (SgceLeerCabeceraFirmaRespaldo($Handle) === null) {
+function SgceRestLeerSqlSinFirma($Handle): string {
+    $Firma = SgceLeerCabeceraFirmaRespaldo($Handle);
+    if ($Firma === null) {
         throw new RuntimeException('El archivo no tiene encabezado de firma SGCE válido.');
     }
+    return $Firma;
 }
 
 function SentenciaSetPermitidaRest($Sql): bool {
@@ -274,7 +284,7 @@ function SgceRestLeerSentencias($Handle, callable $AlCompletarSentencia, ?callab
     if ($Resto !== '') { $AlCompletarSentencia($Resto); }
 }
 
-function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias = 250000): int {
+function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias = 250000): array {
     if (!SgceFirmaArchivoRespaldoValida($RutaArchivo, 'SgcePublicarProgreso')) {
         throw new Exception('El archivo no tiene una firma criptográfica SGCE válida para esta instalación.');
     }
@@ -293,7 +303,7 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
     $TotalBytes = (int)(fstat($Handle)['size'] ?? 0);
     SgcePublicarProgreso('Validando el contenido SQL', 0, $TotalBytes);
     try {
-        SgceRestLeerSqlSinFirma($Handle);
+        $Firma = SgceRestLeerSqlSinFirma($Handle);
         SgceRestLeerSentencias($Handle, $Validador, static function (int $Leidos) use ($TotalBytes): void {
             SgcePublicarProgreso('Validando el contenido SQL', $Leidos, $TotalBytes);
         });
@@ -303,7 +313,7 @@ function SgceRestValidarArchivoSqlSeguro(string $RutaArchivo, int $MaxSentencias
     if ($Contador === 0) {
         throw new RuntimeException('El respaldo no contiene sentencias SQL.');
     }
-    return $Contador;
+    return ['sentencias' => $Contador, 'firma' => $Firma];
 }
 
 function ImportarSqlRestArchivo($Pdo, string $RutaArchivo, int $TotalSentencias, bool $ConservarCuentas): int {
@@ -427,7 +437,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         BloquearEnvioDuranteRestauracion($Pdo);
         try {
-            $TotalSentencias = SgceRestValidarArchivoSqlSeguro((string)$ArchivoSql['tmp_name']);
+            $Ventana = \Sgce\Foundation\Restauracion::identidadVentana();
+            if ($Ventana === null) {
+                throw new RuntimeException('La ventana de mantenimiento no tiene una identidad verificable.');
+            }
+            $Validacion = SgceRestValidarArchivoSqlSeguro((string)$ArchivoSql['tmp_name']);
         } catch (Exception $E) {
             RedirectRestaurar($E->getMessage(), 'danger');
         }
@@ -435,6 +449,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $Pdo->beginTransaction();
             $VersionInstalada = SgceRestBloquearVersion($Pdo);
+            $Confirmadas = SgceRestConfirmacionesVentana($Pdo, $Ventana);
+            $Huella = hash('sha256', $Ventana . '|' . $Modo . '|' . $Validacion['firma']);
+            if (isset($Confirmadas[$Huella])) {
+                $Pdo->rollBack();
+                RedirectRestaurar('El respaldo ya se restauró en esta ventana con el modo seleccionado. Se conservaron los datos actuales.', 'info');
+            }
 
             $ConservarCuentas = $Modo === 'reemplazar_escolar';
             if ($ConservarCuentas) {
@@ -446,13 +466,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name'], $TotalSentencias, $ConservarCuentas);
+            $Ejecutadas = ImportarSqlRestArchivo($Pdo, (string)$ArchivoSql['tmp_name'], $Validacion['sentencias'], $ConservarCuentas);
             SgcePublicarProgreso('Verificando referencias del respaldo…');
             $Version = $Pdo->prepare("INSERT INTO ConfiguracionSistema (Clave, Valor) VALUES ('VersionSistema', ?) ON DUPLICATE KEY UPDATE Valor = ?");
             $Version->execute([$VersionInstalada, $VersionInstalada]);
             GarantizarSesionDespuesRestaurar($Pdo, $UserSession, $ConservarCuentas);
             SgceRestValidarRelaciones($Pdo);
             $Pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+            // Persiste junto con los datos aunque el cliente pierda la respuesta de la operación.
+            $Confirmadas[$Huella] = ['fecha' => date('Y-m-d H:i:s'), 'sentencias' => $Ejecutadas];
+            $Estado = json_encode(['ventana' => $Ventana, 'confirmadas' => $Confirmadas], JSON_THROW_ON_ERROR);
+            $GuardarConfirmacion = $Pdo->prepare("INSERT INTO ConfiguracionSistema (Clave, Valor)
+                VALUES ('RestauracionesConfirmadasVentanaJson', ?) ON DUPLICATE KEY UPDATE Valor = ?");
+            $GuardarConfirmacion->execute([$Estado, $Estado]);
             $Pdo->commit();
 
             SgcePublicarProgreso('Restauración confirmada', 1, 1);
@@ -471,6 +497,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+$Confirmadas = SgceRestConfirmacionesVentana($Pdo, \Sgce\Foundation\Restauracion::identidadVentana());
+$UltimaRestauracion = end($Confirmadas);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -491,6 +519,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($Mensaje !== ''): ?>
         <div class="alert alert-<?= HRest($TipoMensaje) ?> border-0 shadow-sm rounded-4 fw-semibold"><?= HRest($Mensaje) ?></div>
+    <?php endif; ?>
+    <?php if (is_array($UltimaRestauracion)): ?>
+        <div class="alert alert-info border-0" role="status">
+            Última restauración confirmada en esta ventana: <?= HRest($UltimaRestauracion['fecha'] ?? '') ?>.
+            Sentencias ejecutadas: <?= (int)($UltimaRestauracion['sentencias'] ?? 0) ?>.
+        </div>
     <?php endif; ?>
 
     <div class="row g-4">
