@@ -35,8 +35,16 @@ function ArchivoSeguroAsis($Texto) { return SgcePdfArchivoSeguro((string)$Texto)
 function EstadoAsis($E) { return ['A'=>'ASISTENCIA','F'=>'FALTA','R'=>'RETARDO','J'=>'JUSTIFICANTE'][$E] ?? $E; }
 
 $FiltroSql = '';$ParamsFecha=[];$TextoRango='TODAS LAS FECHAS';
-if ($Rango === 'Hoy') { $FiltroSql=' AND Asis.FechaDia = CURDATE() '; $TextoRango='HOY'; }
-if ($Rango !== 'Hoy' && $TieneRango) { $FiltroSql=' AND Asis.FechaDia BETWEEN ? AND ? '; $ParamsFecha=[$FechaInicio,$FechaFin]; $TextoRango=$FechaInicio.' A '.$FechaFin; }
+if ($Rango === 'Hoy') {
+    $FechaInicio = $FechaFin = date('Y-m-d');
+    $FiltroSql = ' AND Asis.FechaDia = ? ';
+    $ParamsFecha = [$FechaInicio];
+    $TextoRango = 'HOY';
+} elseif ($TieneRango) {
+    $FiltroSql = ' AND Asis.FechaDia BETWEEN ? AND ? ';
+    $ParamsFecha = [$FechaInicio, $FechaFin];
+    $TextoRango = $FechaInicio . ' A ' . $FechaFin;
+}
 
 $Modo = $GrupoId > 0 ? 'Grupo' : 'Asignacion';
 if ($Modo === 'Grupo') {
@@ -44,7 +52,7 @@ if ($Modo === 'Grupo') {
     $Stmt=$Pdo->prepare("SELECT Id, CicloId, Grado, Grupo, Turno FROM Grupos WHERE Id=? AND Activo=1 LIMIT 1");$Stmt->execute([$GrupoId]);$Info=$Stmt->fetch(); if(!$Info){ http_response_code(404); exit('Grupo no encontrado.'); }
     $CicloReporteId = (int)$Info['CicloId'];
     if ($CicloId > 0 && $CicloReporteId !== $CicloId) { http_response_code(400); exit('El grupo no pertenece al ciclo solicitado.'); }
-    $TablaAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloReporteId, AsignacionId: $Modo === 'Asignacion' ? $AsignacionId : 0, Desde: $FechaInicio, Hasta: $FechaFin, Hoy: $Rango === 'Hoy');
+    $TablaAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloReporteId, AsignacionId: $Modo === 'Asignacion' ? $AsignacionId : 0, Desde: $FechaInicio, Hasta: $FechaFin);
     $Sql="SELECT Asis.FechaDia, DATE_FORMAT(Asis.FechaDia,'%d/%m/%Y') AS FechaTexto, Al.NombreCompleto, Asg.MateriaNombre, U.NombreCompleto AS Maestro, Asis.Estado FROM {$TablaAsistencia} Asis JOIN AlumnoInscripciones AI ON AI.AlumnoId=Asis.AlumnoId AND AI.CicloId=Asis.CicloId JOIN Alumnos Al ON Asis.AlumnoId=Al.Id JOIN Asignaciones Asg ON Asis.AsignacionId=Asg.Id AND Asg.CicloId=Asis.CicloId JOIN Usuarios U ON Asg.MaestroId=U.Id WHERE Asis.CicloId=? AND Asg.GrupoId=? AND AI.GrupoId=Asg.GrupoId AND Al.Activo=1 AND Asg.Activo=1 AND U.Activo=1 $FiltroSql ORDER BY Asis.FechaDia DESC, Al.NombreCompleto ASC, Asg.MateriaNombre ASC";
     $TituloArchivo='Asistencia_Grupo_'.ArchivoSeguroAsis($Info['Grado'].$Info['Grupo'].'_'.$Info['Turno']);
     $Params=array_merge([$CicloReporteId,$GrupoId],$ParamsFecha);
@@ -54,7 +62,7 @@ if ($Modo === 'Grupo') {
     if ($CicloId > 0 && $CicloReporteId !== $CicloId) { http_response_code(400); exit('La asignación no pertenece al ciclo solicitado.'); }
     if(SgceTieneRol($UserSession, ['maestro'])){ if((int)$UserSession['Id'] !== (int)$Info['MaestroId']){ http_response_code(403); exit('No tienes permiso.'); } }
     elseif(!SgcePuedeAdministrarReportes($UserSession)){ http_response_code(403); exit('No tienes permiso.'); }
-    $TablaAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloReporteId, AsignacionId: $Modo === 'Asignacion' ? $AsignacionId : 0, Desde: $FechaInicio, Hasta: $FechaFin, Hoy: $Rango === 'Hoy');
+    $TablaAsistencia = SgceAsistenciaOrigenLectura($Pdo, $CicloReporteId, AsignacionId: $Modo === 'Asignacion' ? $AsignacionId : 0, Desde: $FechaInicio, Hasta: $FechaFin);
     $Sql="SELECT Asis.FechaDia, DATE_FORMAT(Asis.FechaDia,'%d/%m/%Y') AS FechaTexto, Al.NombreCompleto, Asis.Estado FROM {$TablaAsistencia} Asis JOIN AlumnoInscripciones AI ON AI.AlumnoId=Asis.AlumnoId AND AI.CicloId=Asis.CicloId AND AI.GrupoId=? JOIN Alumnos Al ON Asis.AlumnoId=Al.Id WHERE Asis.CicloId=? AND Asis.AsignacionId=? AND Al.Activo=1 $FiltroSql ORDER BY Asis.FechaDia DESC, Al.NombreCompleto ASC";
     $TituloArchivo='Asistencia_'.ArchivoSeguroAsis($Info['MateriaNombre'].'_'.$Info['Grado'].$Info['Grupo']);
     $Params=array_merge([(int)$Info['GrupoId'],$CicloReporteId,$AsignacionId],$ParamsFecha);

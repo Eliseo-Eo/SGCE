@@ -82,7 +82,7 @@ function SgceAsistenciaOrigenLectura(
     if ($AlumnoId > 0) { $Filtros[] = 'AlumnoId = ' . $AlumnoId; }
     if ($AsignacionId > 0) { $Filtros[] = 'AsignacionId = ' . $AsignacionId; }
     if ($Hoy) {
-        $Filtros[] = 'FechaDia = CURDATE()';
+        $Filtros[] = 'FechaDia = ' . $Pdo->quote(date('Y-m-d'));
     } elseif ($Desde !== null && $Hasta !== null && SgceFechaYmdValida($Desde) && SgceFechaYmdValida($Hasta)) {
         $Filtros[] = 'FechaDia BETWEEN ' . $Pdo->quote($Desde) . ' AND ' . $Pdo->quote($Hasta);
     }
