@@ -1,6 +1,8 @@
 (function(){
 'use strict';
 
+var portalOwners=new WeakMap();
+
 function textValue(selector){
   var el=document.querySelector(selector);
   return el ? String(el.value || '').trim() : '';
@@ -13,9 +15,11 @@ function setOrDelete(url,key,value){
 }
 
 function copyNamedControls(link,url){
-  var form=link.closest('form');
+  var menu=link.closest('.SgceReportExportDropdown');
+  var context=(menu && portalOwners.get(menu)) || link;
+  var form=context.closest('form');
   if(!form){
-    var entity=(link.closest('[data-sgce-report-entity]')||{}).dataset;
+    var entity=(context.closest('[data-sgce-report-entity]')||{}).dataset;
     var entityName=entity && entity.sgceReportEntity ? entity.sgceReportEntity : '';
     if(entityName==='usuarios') form=document.querySelector('.SgceUsersFilterBar');
   }
@@ -83,6 +87,7 @@ function prepareBitacoraPortal(dropdown){
   var menu=dropdown.querySelector('.SgceReportExportDropdown');
   if(!menu) return;
   var next=menu.nextSibling;
+  portalOwners.set(menu,dropdown);
   function update(){ placePortal(dropdown,menu); }
   dropdown.addEventListener('shown.bs.dropdown',function(){
     document.body.appendChild(menu);
