@@ -2,7 +2,8 @@
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
 function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $Consulta, bool $Exportar = false, bool $SoloDetalle = false): array {
-    $Hoy = date('Y-m-d');
+    $Momento = new DateTimeImmutable();
+    $Hoy = $Momento->format('Y-m-d');
     if (!SgceFechaYmdValida($Hasta) || $Hasta > $Hoy) { $Hasta = $Hoy; }
     if (!SgceFechaYmdValida($Desde) || $Desde > $Hasta || strtotime($Desde) < strtotime($Hasta . ' -366 days')) {
         $Desde = date('Y-m-d', strtotime($Hasta . ' -29 days'));
@@ -15,9 +16,9 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Opciones = SgceActividadOpciones($Consulta);
     $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
 
-    $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $Hoy, $CicloId, $CicloId, $CicloId];
+    $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $Momento->format('Y-m-d H:i:s'), $CicloId, $CicloId, $CicloId];
     $PasesSql = SgceActividadPasesSql($Pdo, $CicloId, $Desde, $Hasta);
-    $EntregasSql = SgceActividadEntregasSql();
+    $EntregasSql = SgceActividadEntregasSql($Ciclo);
     $VentanasSql = SgceActividadVentanasSql($Pdo, $CicloId, $Hoy, $Parametros);
     // El orden por usuario y fecha permite usar el índice inverso y detenerse en el primer inicio.
     $ArchivoSql = SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')
@@ -221,11 +222,7 @@ function SgceActividadCalificacionesSql(PDO $Pdo, int $CicloId, string $Hoy, arr
             )";
 }
 
-function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Hasta): string {
-    $Tabla = SgceAsistenciaOrigenLectura($Pdo, $CicloId, Desde: $Desde, Hasta: $Hasta);
-    $Responsable = SgceAsignacionResponsableHistoricoSql('A', 'P.PrimerRegistro');
-    $Inicio = new DateTimeImmutable($Desde);
-    $Fin = (new DateTimeImmutable($Hasta))->modify('+1 day');
+function SgceActividadMomentoEscolarSql(string $EpochSql, DateTimeImmutable $Inicio, DateTimeImmutable $Fin): string {
     $DesdeEpoch = $Inicio->getTimestamp();
     $HastaEpoch = $Fin->getTimestamp();
     $Zona = $Inicio->getTimezone();
@@ -237,13 +234,24 @@ function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Ha
         foreach (array_reverse(array_slice($Transiciones, 1)) as $Transicion) {
             $Epoch = (int)$Transicion['ts'];
             $Offset = (int)$Transicion['offset'];
-            $Ramas[] = "WHEN P.PrimerRegistroEpoch >= {$Epoch} THEN {$Offset}";
+            $Ramas[] = "WHEN {$EpochSql} >= {$Epoch} THEN {$Offset}";
         }
         $Desfase = 'CASE ' . implode(' ', $Ramas) . " ELSE {$Desfase} END";
     }
+    return "TIMESTAMPADD(SECOND, {$EpochSql} + ({$Desfase}), '1970-01-01 00:00:00')";
+}
+
+function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Hasta): string {
+    $Tabla = SgceAsistenciaOrigenLectura($Pdo, $CicloId, Desde: $Desde, Hasta: $Hasta);
+    $Responsable = SgceAsignacionResponsableHistoricoSql('A', 'P.PrimerRegistro');
+    $Inicio = new DateTimeImmutable($Desde);
+    $Fin = (new DateTimeImmutable($Hasta))->modify('+1 day');
+    $DesdeEpoch = $Inicio->getTimestamp();
+    $HastaEpoch = $Fin->getTimestamp();
+    $MomentoEscolar = SgceActividadMomentoEscolarSql('P.PrimerRegistroEpoch', $Inicio, $Fin);
     return "SELECT {$Responsable} AS MaestroId, P.AsignacionId, P.FechaDia, P.PrimerRegistroEpoch,
         (P.PrimerRegistroEpoch >= {$DesdeEpoch} AND P.PrimerRegistroEpoch < {$HastaEpoch}
-            AND DATE(TIMESTAMPADD(SECOND, P.PrimerRegistroEpoch + ({$Desfase}), '1970-01-01 00:00:00')) = P.FechaDia) AS MismoDia
+            AND DATE({$MomentoEscolar}) = P.FechaDia) AS MismoDia
     FROM (
         SELECT Asi.CicloId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro,
             MIN(UNIX_TIMESTAMP(Asi.FechaRegistro)) AS PrimerRegistroEpoch
@@ -254,11 +262,17 @@ function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Ha
     INNER JOIN Asignaciones A ON A.Id = P.AsignacionId AND A.CicloId = P.CicloId";
 }
 
-function SgceActividadEntregasSql(): string {
+function SgceActividadEntregasSql(array $Ciclo): string {
+    // Se calcula el desfase en las fechas que pueden afectar el resultado del ciclo.
+    $Inicio = (new DateTimeImmutable($Ciclo['FechaInicio'] ?? 'today'))->modify('-2 days');
+    $Fin = (new DateTimeImmutable($Ciclo['FechaFin'] ?? 'today'))->modify('+2 days');
+    // FechaSubida de Planeaciones es el instante original y se conserva al subir nuevas versiones.
+    $PrimeraEntrega = SgceActividadMomentoEscolarSql('UNIX_TIMESTAMP(P.FechaSubida)', $Inicio, $Fin);
     return "SELECT E.*, (E.Id IS NULL OR E.Estado = 'DEVUELTA') AND E.Cierre < ? AS Vencida
     FROM (SELECT C.MaestroId, C.OfertaId, C.ProgramaId, C.MateriaNombre, W.Numero, P.Id, P.Estado,
-        DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId = P.Id), P.FechaSubida)) AS PrimeraEntrega,
-        COALESCE(DATE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END), W.FechaCierre) AS Cierre
+        {$PrimeraEntrega} AS PrimeraEntrega,
+        GREATEST(TIMESTAMP(W.FechaCierre, '23:59:59'),
+            COALESCE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END, W.FechaCierre)) AS Cierre
     FROM (
         SELECT DISTINCT A.MaestroId, G.OfertaId, G.ProgramaId, A.MateriaNombre
         FROM Asignaciones A INNER JOIN Grupos G ON G.Id = A.GrupoId
@@ -291,16 +305,16 @@ function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Ti
             $Parametros = [$CicloId, $Desde, $Hasta, $MaestroId, $MaestroId, $MaestroId, $CicloId];
             break;
         case 'planeaciones':
-            $Entregas = SgceActividadEntregasSql();
+            $Entregas = SgceActividadEntregasSql(SgceCicloPorId($Pdo, $CicloId) ?? []);
             $Sql = "SELECT CONCAT_WS(' · ', O.Nombre, PR.Nombre) AS Contexto, E.MateriaNombre AS Materia,
-                    CONCAT('Planeación ', E.Numero) AS Referencia, E.Cierre AS Fecha,
+                    CONCAT('Planeación ', E.Numero) AS Referencia, DATE(E.Cierre) AS Fecha,
                     CASE WHEN E.Id IS NULL THEN 'Sin entregar' ELSE 'Devuelta' END AS Estado
                 FROM ({$Entregas}) E
                 LEFT JOIN OfertasEducativas O ON O.Id = E.OfertaId
                 LEFT JOIN ProgramasEducativos PR ON PR.Id = E.ProgramaId
                 WHERE E.MaestroId = ? AND E.Vencida = 1
                 ORDER BY E.Cierre, Contexto, Materia, E.Numero";
-            $Parametros = [date('Y-m-d'), $CicloId, $CicloId, $CicloId, $MaestroId];
+            $Parametros = [date('Y-m-d H:i:s'), $CicloId, $CicloId, $CicloId, $MaestroId];
             break;
         case 'calificaciones':
             $Parametros = [];

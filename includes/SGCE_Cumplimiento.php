@@ -18,7 +18,14 @@ function SgceCumplimientoCalificacionesSincronizar(PDO $Pdo, int $AsignacionId, 
     $FechaCompleta = null;
     if ($Completa) {
         $FechaCompleta = date('Y-m-d H:i:s');
-        if ($Estimado) { $Q=$Pdo->prepare('SELECT MAX(FechaActualizacion) FROM Calificaciones WHERE AsignacionId=? AND PeriodoId=?');$Q->execute([$AsignacionId,$PeriodoId]);$FechaCompleta=(string)($Q->fetchColumn()?:$FechaCompleta); }
+        if ($Estimado) {
+            $Consulta = $Pdo->prepare('SELECT MAX(UNIX_TIMESTAMP(FechaActualizacion)) FROM Calificaciones WHERE AsignacionId=? AND PeriodoId=?');
+            $Consulta->execute([$AsignacionId, $PeriodoId]);
+            $Epoch = $Consulta->fetchColumn();
+            if ($Epoch !== null && $Epoch !== false) {
+                $FechaCompleta = date('Y-m-d H:i:s', (int)$Epoch);
+            }
+        }
     }
     $Sql = "INSERT INTO CumplimientoCalificaciones (CicloId,OfertaId,PeriodoId,AsignacionId,MaestroId,TotalEsperados,TotalCapturados,PrimeraCompletadaEn,UltimaEvaluacion,Estado,Estimado) VALUES (?,?,?,?,?,?,?,?,NOW(),?,?) ON DUPLICATE KEY UPDATE CicloId=VALUES(CicloId),OfertaId=VALUES(OfertaId),MaestroId=VALUES(MaestroId),TotalEsperados=VALUES(TotalEsperados),TotalCapturados=VALUES(TotalCapturados),PrimeraCompletadaEn=CASE WHEN VALUES(Estado)='COMPLETA' THEN COALESCE(PrimeraCompletadaEn,VALUES(PrimeraCompletadaEn)) ELSE PrimeraCompletadaEn END,UltimaEvaluacion=NOW(),Estado=VALUES(Estado),Estimado=LEAST(Estimado,VALUES(Estimado))";
     $Stmt = $Pdo->prepare($Sql);
