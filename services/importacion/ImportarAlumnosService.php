@@ -143,11 +143,12 @@ function SgceImportarAlumnosService(PDO $Pdo, array $UserSession, int $CicloActi
                     if ($UsaProgramas) {
                         $ProgramaNombre = SgceNormalizarPrograma($Data[4] ?? '');
                         if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                        $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                        $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaIdPorNombre($Pdo, $OfertaImportacionId, $ProgramaNombre);
                         if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
                     } else {
                         $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                     }
+                    if ($ProgramaId <= 0) { $GrupoNoEncontrado++; $Invalidos++; continue; }
 
                     $ClaveGrupo = $ProgramaId . ':' . $EtapaId . ':' . $GrupoTxt . ':' . $Turno;
                     $GrupoDestinoId = $GruposPorEstructura[$ClaveGrupo] ?? null;

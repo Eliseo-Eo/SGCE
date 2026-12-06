@@ -76,15 +76,15 @@ function SgceImportarMateriasService(PDO $Pdo, array $UserSession, int $CicloAct
                 if ($GrupoTxt === '' || $Turno === '') { $SinGrupoTurno++; $Invalidos++; continue; }
                 if ($Horas <= 0) { $HorasInvalidas++; $Invalidos++; continue; }
 
-                $ProgramaId = 0;
                 if ($UsaProgramas) {
                     $ProgramaNombre = SgceNormalizarPrograma($Data[5] ?? '');
                     if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaIdPorNombre($Pdo, $OfertaImportacionId, $ProgramaNombre);
                     if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
                 } else {
                     $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                 }
+                if ($ProgramaId <= 0) { $GrupoNoEncontrado++; $Invalidos++; continue; }
 
                 $EtapaId = SgceResolverEtapaImportacionMateria($EtapaTxt, $MapaEtapasPorOrden, $MapaEtapasPorNombre);
                 if ($EtapaId <= 0) { $EtapaNoEncontrada++; $Invalidos++; continue; }

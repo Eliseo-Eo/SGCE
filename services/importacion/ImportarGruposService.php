@@ -67,16 +67,6 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
                 $Grado = SgceNormalizarEtapaAcademica($Data[0]);
                 $Grupo = SgceNormalizarGrupo($Data[1]);
                 $Turno = SgceNormalizarTurno($Data[2]);
-                $ProgramaId = 0;
-                if (!empty($OfertaImportacion['UsaProgramas'])) {
-                    $ProgramaNombre = SgceNormalizarPrograma($Data[3] ?? '');
-                    if ($ProgramaNombre === '') { $Invalidos++; continue; }
-                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
-                    if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
-                } else {
-                    $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
-                }
-
                 $EtapaId = 0;
                 if ($Grado !== '' && !empty($EtapasImportacion)) {
                     if (ctype_digit($Grado) && isset($MapaEtapasPorOrden[(int)$Grado])) { $EtapaId = (int)$MapaEtapasPorOrden[(int)$Grado]['Id']; $Grado = SgceEtapaNombreVisual($MapaEtapasPorOrden[(int)$Grado], (string)($OfertaImportacion['TipoPeriodizacion'] ?? 'ANUAL')); }
@@ -86,6 +76,15 @@ function SgceImportarGruposService(PDO $Pdo, array $UserSession, int $CicloActiv
                 if (!SgceValidarGrado($Grado) || $Grupo === '' || $Turno === '' || (!empty($EtapasImportacion) && $EtapaId <= 0)) {
                     $Invalidos++;
                     continue;
+                }
+
+                if (!empty($OfertaImportacion['UsaProgramas'])) {
+                    $ProgramaNombre = SgceNormalizarPrograma($Data[3] ?? '');
+                    if ($ProgramaNombre === '') { $Invalidos++; continue; }
+                    $ProgramaId = $Programas[$ProgramaNombre] ?? SgceProgramaCrearOReactivar($Pdo, $ProgramaNombre, '', $OfertaImportacionId);
+                    if (count($Programas) < 4096) { $Programas[$ProgramaNombre] = $ProgramaId; }
+                } else {
+                    $ProgramaId = $Programas['GENERAL'] ??= SgceProgramaGeneralId($Pdo, $OfertaImportacionId);
                 }
 
                 $Antes = SgceGrupoObtenerPorCicloEstructura($Pdo, $CicloActivoImportacionId, $OfertaImportacionId, $ProgramaId, $EtapaId, $Grupo, $Turno);

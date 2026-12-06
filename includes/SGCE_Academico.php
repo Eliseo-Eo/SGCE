@@ -132,18 +132,23 @@ function SgceProgramaPorId(PDO $Pdo, int $ProgramaId) {
     return $Stmt->fetch() ?: null;
 }
 
+function SgceProgramaIdPorNombre(PDO $Pdo, int $OfertaId, string $Nombre): int {
+    if ($OfertaId <= 0 || $Nombre === '') { return 0; }
+    $Stmt = $Pdo->prepare('SELECT Id FROM ProgramasEducativos WHERE OfertaId = ? AND Nombre = ? LIMIT 1');
+    $Stmt->execute([$OfertaId, $Nombre]);
+    return (int)$Stmt->fetchColumn();
+}
+
 function SgceProgramaCrearOReactivar(PDO $Pdo, string $Nombre, string $Clave = '', int $OfertaId = 0): int {
     if ($OfertaId <= 0) { $Oferta = SgceOfertaActiva($Pdo); $OfertaId = (int)($Oferta['Id'] ?? 0); }
     if ($OfertaId <= 0) { return 0; }
     $Nombre = SgceNormalizarPrograma($Nombre);
     $Clave = SgceNormalizarMayusculas($Clave);
     if ($Nombre === '') { return 0; }
-    $Stmt = $Pdo->prepare('SELECT Id, Activo FROM ProgramasEducativos WHERE OfertaId = ? AND Nombre = ? LIMIT 1');
-    $Stmt->execute([$OfertaId, $Nombre]);
-    $Programa = $Stmt->fetch();
-    if ($Programa) {
-        $Pdo->prepare('UPDATE ProgramasEducativos SET Clave = NULLIF(?, \'\'), Activo = 1 WHERE Id = ?')->execute([$Clave, (int)$Programa['Id']]);
-        return (int)$Programa['Id'];
+    $ProgramaId = SgceProgramaIdPorNombre($Pdo, $OfertaId, $Nombre);
+    if ($ProgramaId > 0) {
+        $Pdo->prepare("UPDATE ProgramasEducativos SET Clave = COALESCE(NULLIF(?, ''), Clave), Activo = 1 WHERE Id = ?")->execute([$Clave, $ProgramaId]);
+        return $ProgramaId;
     }
     $Pdo->prepare("INSERT INTO ProgramasEducativos (OfertaId, Nombre, Clave, Activo) VALUES (?, ?, NULLIF(?, ''), 1)")->execute([$OfertaId, $Nombre, $Clave]);
     return (int)$Pdo->lastInsertId();
