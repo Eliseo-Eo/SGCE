@@ -26,7 +26,6 @@ $Instalada = EstadoInstalacion::estado() === EstadoInstalacion::INSTALADA;
 $EnMantenimiento = EstadoInstalacion::mantenimientoActivo()
     || is_file(Path::storage('restauracion.flag'));
 $Agregar('SGCE', 'Versión del código', 'verde', Version::current());
-$Agregar('SGCE', 'Revisión de entrega', 'verde', Version::REVISION);
 $Agregar('SGCE', 'Integridad del arranque', $Instalada ? 'verde' : 'rojo', $Instalada
     ? 'Configuración identificada y marca de instalación presente.'
     : 'La configuración o la marca de instalación requieren revisión.');

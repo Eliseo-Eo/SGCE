@@ -2,7 +2,9 @@
 """Prepara un árbol de producción de SGCE y su manifiesto SHA-256."""
 import argparse
 import hashlib
+import os
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -77,15 +79,13 @@ def huella(archivo):
 def preparar(destino):
     if destino.exists() or destino.is_relative_to(RAIZ):
         raise ValueError('El destino debe ser nuevo y estar fuera del árbol de SGCE.')
-    archivos = sorted(
-        (ruta.relative_to(RAIZ) for ruta in RAIZ.iterdir() if ruta.is_file() and incluir(ruta.relative_to(RAIZ))),
-        key=Path.as_posix,
-    )
-    for carpeta in sorted(RAICES_APLICACION | {'config', 'docs', 'assets', 'storage', 'tools'}):
-        base = RAIZ/carpeta
-        for ruta in base.rglob('*'):
-            if ruta.is_file() and incluir(ruta.relative_to(RAIZ)):
-                archivos.append(ruta.relative_to(RAIZ))
+    try:
+        registrados = subprocess.run(['git', '-C', str(RAIZ), 'ls-files', '-z', '--cached'],
+                                     check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError('Prepara la distribución desde el repositorio Git de SGCE.') from error
+    rutas = {Path(os.fsdecode(ruta)) for ruta in registrados.split(b'\0') if ruta}
+    archivos = {ruta for ruta in rutas if incluir(ruta)}
     obligatorios = RAICES_PHP | DOCS | {
         'VERSION.txt', '.htaccess', '.user.ini', 'config/database.php', 'config/database.local.example.php', 'config/Mysql.php',
         'storage/.htaccess', 'tools/.htaccess', 'tools/index.html', 'install/SGCE.sql', 'install/SchemaAvisosAcademicos.php',
@@ -104,6 +104,8 @@ def preparar(destino):
             origen = RAIZ/relativa
             if origen.is_symlink() or any(p.is_symlink() for p in origen.parents if p != RAIZ and p.is_relative_to(RAIZ)):
                 raise ValueError('Enlace simbólico inesperado: '+relativa.as_posix())
+            if not origen.is_file():
+                raise ValueError('Falta un archivo registrado: '+relativa.as_posix())
             copia = arbol/relativa
             copia.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(origen,copia)

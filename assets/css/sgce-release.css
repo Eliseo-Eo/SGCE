@@ -4227,6 +4227,7 @@ html body :is(.MaestroPie,.AccionesModalAviso,.ConductaRevisionFooter,.Planeacio
 html body :is(.MaestroCancelar,.BtnAvisoCancelar,.ConductaRevisionCancel,.PlaneacionReviewCancel,.PlaneacionesCalendarCancel,.SgceConfirmCancel):not(#_):not(#_):not(#_) { background:#f8fafc !important; background-image:none !important; border:1px solid #cbd5e1 !important; color:#475569 !important; }
 html body :is(.MaestroActualizar,.BtnAvisoGuardar,.ConductaRevisionSave,.PlaneacionesCalendarSave):not(#_):not(#_):not(#_) { background:#eff6ff !important; background-image:none !important; border:1px solid #bfdbfe !important; color:#1e40af !important; }
 html body :is(.BtnAvisoEliminar,.PlaneacionesCalendarDelete,#SgceConfirmModalGlobal.SgceConfirmModalDanger .SgceConfirmAccept):not(#_):not(#_):not(#_) { background:#fff1f2 !important; background-image:none !important; border:1px solid #fecdd3 !important; color:#9f1239 !important; }
+html body .PlaneacionesCalendarModalFooter #PlaneacionesCalendarioEliminar[hidden]:not(#_):not(#_) { display:none !important; }
 html body :is(.MaestroPie,.AccionesModalAviso,.ConductaRevisionFooter,.PlaneacionReviewFooter,.PlaneacionesCalendarModalFooter,.SgceConfirmActions) :is(button,a):focus-visible { outline:2px solid #2563eb !important; outline-offset:2px; }
 @media (max-width:575px) { html body :is(.MaestroPie,.AccionesModalAviso,.ConductaRevisionFooter,.PlaneacionReviewFooter,.PlaneacionesCalendarModalFooter) :is(button,a):not(#_):not(#_):not(#_) { flex:1 1 140px; min-height:44px !important; } }
 

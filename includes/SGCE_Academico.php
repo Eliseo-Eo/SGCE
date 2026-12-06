@@ -1,11 +1,6 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-function SgceContarAdminsActivos($Pdo) {
-    $Stmt = $Pdo->query("SELECT COUNT(*) FROM Usuarios WHERE Rol = 'admin' AND Activo = 1");
-    return (int)$Stmt->fetchColumn();
-}
-
 function SgcePeriodoActualId($Pdo, $PeriodoSolicitado = 0, int $OfertaId = 0) {
     $PeriodoSolicitado = (int)$PeriodoSolicitado;
     if ($OfertaId <= 0) { $Oferta = SgceOfertaActiva($Pdo); $OfertaId = (int)($Oferta['Id'] ?? 0); }

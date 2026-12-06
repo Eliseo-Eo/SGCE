@@ -1,18 +1,18 @@
-# Instalación web de SGCE 1.0.259 R2
+# Instalación web de SGCE 1.0.260
 
 La instalación usa Apache con PHP-FPM. Si el sitio recibe solicitudes a través de un proxy, el proxy debe entregar las rutas dinámicas a Apache y respetar las protecciones de las rutas privadas.
 
 ## Preparar el sitio
 
 1. En HestiaCP, crea un dominio o subdominio de prueba y habilita HTTPS. También puedes usar una subcarpeta vacía de un sitio de pruebas.
-2. En la sección de bases de datos, crea una base MariaDB vacía y asigna un usuario propio con permisos sobre esa base. Conserva el nombre de la base, el usuario y la contraseña en un gestor de contraseñas.
+2. En la sección de bases de datos, crea una base MySQL o MariaDB vacía y asigna un usuario propio con permisos sobre esa base. Conserva el nombre de la base, el usuario y la contraseña en un gestor de contraseñas.
 3. Descarga el instalador completo y comprueba su huella publicada. Sube y extrae el ZIP con el administrador de archivos. Coloca el contenido de la carpeta interior en la ubicación del sitio, incluidos los archivos ocultos.
 4. Abre la URL principal. SGCE debe enviarte al asistente de instalación.
 
 ## Completar el asistente
 
 1. Comprueba el diagnóstico. SGCE requiere PHP 8.1 o posterior con PDO MySQL, JSON, mbstring, ZIP, SimpleXML, Fileinfo e Iconv. Usa una rama de PHP con soporte de seguridad vigente para publicar.
-2. Ingresa la conexión MariaDB del alojamiento y compruébala desde la misma página.
+2. Ingresa la conexión SQL del alojamiento y compruébala desde la misma página.
 3. Captura los datos institucionales y crea la primera cuenta administradora con una contraseña única.
 4. Inicia la instalación. El asistente crea el esquema, los datos iniciales y la marca de instalación.
 5. Entra con la cuenta creada. Desde Configuración general abre el diagnóstico del servidor y revisa acceso, almacenamiento y avisos.

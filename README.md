@@ -1,4 +1,4 @@
-# SGCE 1.0.259 R2
+# SGCE 1.0.260
 
 SGCE es un sistema web de control escolar para gestionar ciclos, grupos, calificaciones, asistencia, conducta y planeaciones. Incluye reportes administrativos y consultas familiares.
 
@@ -14,6 +14,6 @@ La aplicación usa PHP, JavaScript, CSS y Bootstrap. Los recursos necesarios est
 
 1. Copia el contenido del proyecto a un directorio de Apache y conserva los archivos ocultos de protección. Consulta la [guía de instalación](docs/INSTALACION.md) para configurar el sitio y la base.
 2. Abre `Instalar.php`, comprueba los requisitos, registra la conexión y crea la cuenta administradora.
-3. Entra a Configuración general y ejecuta el diagnóstico del servidor. En una instalación existente consulta la guía del paquete independiente de actualización antes de cambiar el código.
+3. Entra a Configuración general y ejecuta el diagnóstico del servidor. Para una instalación existente, consulta la guía y la matriz de compatibilidad del actualizador de la entrega.
 
 La configuración de cada instalación y el almacenamiento de usuarios se mantienen fuera del control de versiones.
