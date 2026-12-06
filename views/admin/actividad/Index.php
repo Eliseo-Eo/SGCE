@@ -13,7 +13,7 @@ function ActividadExportar(array $P,string $S,string $Etiqueta='Exportar', bool 
 <?php foreach($Formatos as $F=>$D):?><li><a class="dropdown-item SgceReportExportOption SgceReportExport<?=HActividad($F)?>" target="_blank" rel="noopener noreferrer" href="ExportarActividad.php?<?=HActividad(http_build_query(array_merge($P,['Seccion'=>$S,'Formato'=>$F])))?>"><span class="SgceReportExportOptionIcon"><i class="fa-solid <?=HActividad($D[2])?>" aria-hidden="true"></i></span><span class="SgceReportExportOptionText"><strong><?=HActividad($D[0])?></strong><small><?=HActividad($D[1])?></small></span></a></li><?php endforeach;?></ul></div>
 <?php }
 $M=$UltimaMetrica?:[];
-$Edad=!empty($M['FechaRegistro'])?max(0,time()-strtotime($M['FechaRegistro'])):null;
+$Edad=isset($M['EdadSegundos'])?max(0,(int)$M['EdadSegundos']):null;
 $EstadoM=$Edad===null?'Sin muestras':($Edad<=180?'Muestra reciente':($Edad<=600?'Muestra atrasada':'Sin muestra reciente'));
 $Ram=SgceActividadPorcentaje($M['MemoriaUsadaBytes']??0,$M['MemoriaTotalBytes']??0);
 $Disco=SgceActividadPorcentaje($M['DiscoUsadoBytes']??0,$M['DiscoTotalBytes']??0);

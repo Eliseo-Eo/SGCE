@@ -39,7 +39,7 @@ function SgceActividadResumenServidor(PDO $Pdo, string $Rango): array {
 
 function SgceActividadAlertasServidor(array $Ultima, array $Serie): array {
     $Salida=[];$Recientes=array_slice($Serie,-3);
-    $Edad=!empty($Ultima['FechaRegistro'])?time()-strtotime($Ultima['FechaRegistro']):PHP_INT_MAX;
+    $Edad=isset($Ultima['EdadSegundos'])?(int)$Ultima['EdadSegundos']:PHP_INT_MAX;
     $Salida[]=['Nivel'=>$Edad<=180?'OK':($Edad<=600?'WARN':'CRIT'),'Titulo'=>'Captura de métricas','Detalle'=>$Edad===PHP_INT_MAX?'Sin ejecuciones':($Edad<=180?'Actualizada':('Última muestra hace '.(int)floor($Edad/60).' min'))];
     $CpuAlta=count($Recientes)===3 && count(array_filter($Recientes,static fn($R)=>(float)($R['CpuPromedio']??0)>=90))===3;
     $Salida[]=['Nivel'=>$CpuAlta?'CRIT':'OK','Titulo'=>'CPU sostenida','Detalle'=>$CpuAlta?'Tres intervalos consecutivos sobre 90%':'Sin señal crítica sostenida'];

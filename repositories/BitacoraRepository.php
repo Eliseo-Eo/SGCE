@@ -1,12 +1,13 @@
 <?php
 if (!defined('SGCE_APP') && php_sapi_name() !== 'cli') { http_response_code(403); exit('Acceso directo no permitido.'); }
 
-function SgceRepoBitacoraFiltros(array $Entrada): array {
+function SgceRepoBitacoraFiltros(PDO $Pdo, array $Entrada): array {
     $Desde = SgceFechaYmdValida((string)($Entrada['DesdeFiltro'] ?? '')) ? (string)$Entrada['DesdeFiltro'] : '';
     $Hasta = SgceFechaYmdValida((string)($Entrada['HastaFiltro'] ?? '')) ? (string)$Entrada['HastaFiltro'] : '';
 
     if ($Desde === '' && $Hasta === '') {
-        $Hasta = date('Y-m-d');
+        // El rango filtra la hora registrada por la base, como se muestra en el listado.
+        $Hasta = (string)$Pdo->query('SELECT CURDATE()')->fetchColumn();
         $Desde = SgceFechaYmdSumarDias($Hasta, -30);
     }
 
@@ -20,7 +21,7 @@ function SgceRepoBitacoraFiltros(array $Entrada): array {
                 $Desde = SgceFechaYmdSumarDias($Hasta, -370);
             }
         } catch (Throwable $E) {
-            $Hasta = date('Y-m-d');
+            $Hasta = (string)$Pdo->query('SELECT CURDATE()')->fetchColumn();
             $Desde = SgceFechaYmdSumarDias($Hasta, -30);
         }
     }

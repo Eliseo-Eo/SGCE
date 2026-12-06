@@ -65,7 +65,7 @@ switch ($Entidad) {
         RegistrarBitacora($Pdo, $UserSession, 'EXPORTAR_REPORTE', 'BITACORA', null, strtoupper($Formato) . ' · Bitácora de movimientos');
         $Pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $Pdo->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
-        $FiltrosBitacora = SgceRepoBitacoraFiltros($_GET);
+        $FiltrosBitacora = SgceRepoBitacoraFiltros($Pdo, $_GET);
         $TotalBitacora = SgceRepoBitacoraContar($Pdo, $FiltrosBitacora, $TopeId);
         $Filas = (static function () use ($Pdo, $FiltrosBitacora, $TopeId): Generator {
             $Cursor = null;

@@ -474,10 +474,9 @@ function RateLimitClave($Contexto, $Identificador = '') {
 
 function RateLimitDisponible($Pdo, $Contexto, $Identificador = '', $ModoEstricto = false) {
     try {
-        $Stmt = $Pdo->prepare('SELECT BloqueadoHasta FROM IntentosSeguridad WHERE Contexto = ? AND ClaveHash = ? LIMIT 1');
+        $Stmt = $Pdo->prepare('SELECT 1 FROM IntentosSeguridad WHERE Contexto = ? AND ClaveHash = ? AND BloqueadoHasta > NOW() LIMIT 1');
         $Stmt->execute([$Contexto, RateLimitClave($Contexto, $Identificador)]);
-        $Row = $Stmt->fetch();
-        return !$Row || empty($Row['BloqueadoHasta']) || strtotime($Row['BloqueadoHasta']) <= time();
+        return $Stmt->fetchColumn() === false;
     } catch (Exception $E) {
         if ($ModoEstricto) { throw $E; }
         return true;

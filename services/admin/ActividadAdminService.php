@@ -12,7 +12,6 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Cfg = SgceObtenerConfiguracion($Pdo);
     $OnlineMin = max(1, min(10, (int)($Cfg['ActividadEnLineaMinutos'] ?? 3)));
     $IdleMin = max($OnlineMin + 1, min(120, (int)($Cfg['ActividadInactivaMinutos'] ?? 10)));
-    $Ahora = time();
     $Opciones = SgceActividadOpciones($Consulta);
     $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
 
@@ -24,7 +23,7 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $ArchivoSql = SgceDbTablaExiste($Pdo, 'BitacoraMovimientosArchivo')
         ? "(SELECT BA.FechaRegistro FROM BitacoraMovimientosArchivo BA WHERE BA.UsuarioId = U.Id AND BA.Accion = 'INICIO_SESION' ORDER BY BA.UsuarioId DESC, BA.FechaRegistro DESC LIMIT 1)"
         : 'NULL';
-    array_push($Parametros, date('Y-m-d H:i:s', $Ahora - $OnlineMin * 60), date('Y-m-d H:i:s', $Ahora - $IdleMin * 60));
+    array_push($Parametros, $OnlineMin, $IdleMin);
     $Sql = "WITH
         Sesiones AS (
             SELECT UsuarioId, MAX(UltimaActividad) AS Ultima,
@@ -71,8 +70,9 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
             WHERE U.Rol = 'maestro' AND U.Activo = 1
         ), DocentesIndicadores AS (
             SELECT B.*,
-                CASE WHEN UltimaConexion IS NULL THEN 'NUNCA' WHEN UltimaActiva >= ? THEN 'EN_LINEA'
-                    WHEN UltimaActiva >= ? THEN 'INACTIVO' ELSE 'FUERA' END AS EstadoConexion,
+                CASE WHEN UltimaConexion IS NULL THEN 'NUNCA'
+                    WHEN UltimaActiva >= DATE_SUB(NOW(), INTERVAL ? MINUTE) THEN 'EN_LINEA'
+                    WHEN UltimaActiva >= DATE_SUB(NOW(), INTERVAL ? MINUTE) THEN 'INACTIVO' ELSE 'FUERA' END AS EstadoConexion,
                 CASE WHEN PlaneacionesEsperadas = 0 THEN 'SIN_CALENDARIO'
                     WHEN PlaneacionesPendientesVencidas > 0 THEN 'VENCIDAS' ELSE 'AL_DIA' END AS PlaneacionesEstado,
                 CASE WHEN CalificacionesEsperadas = 0 THEN 'SIN_CALENDARIO'
@@ -170,7 +170,7 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $EnLinea = (int)$ConteosGlobales['EnLinea'];
     $Inactivos = (int)$ConteosGlobales['Inactivos'];
     $UltimaMetrica = SgceDbTablaExiste($Pdo, 'MetricasSistema')
-        ? $Pdo->query('SELECT * FROM MetricasSistema ORDER BY FechaRegistro DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC) : false;
+        ? $Pdo->query('SELECT M.*, TIMESTAMPDIFF(SECOND, M.FechaRegistro, NOW()) AS EdadSegundos FROM MetricasSistema M ORDER BY M.FechaRegistro DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC) : false;
     return array_merge(array_intersect_key($Totales, array_flip([
         'ActivosHoy', 'Nunca', 'CuentasPendientes', 'CorreosSinVerificar', 'CuentasCompletas',
     ])), compact('Desde', 'Hasta', 'Buscar', 'Ciclo', 'Docentes', 'Filtrados', 'EnLinea', 'Inactivos', 'UltimaMetrica',

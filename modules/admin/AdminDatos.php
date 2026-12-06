@@ -14,7 +14,6 @@ $FiltroGrupos = SgceGrupoFiltrosListado($_GET);
 $FiltroAlumnos = SgceRepoAlumnoFiltros($_GET);
 $FiltroMaterias = SgceRepoMateriaFiltros($_GET);
 $FiltroAsignaciones = SgceRepoAsignacionFiltros($_GET);
-$FiltroBitacora = SgceRepoBitacoraFiltros($_GET);
 
 $Grupos = [];
 $MaestrosTabla = [];
@@ -138,6 +137,7 @@ if ($TabActual === 'inicio') {
 }
 
 if ($TabActual === 'bitacora' && $PuedeVerBitacora) {
+    $FiltroBitacora = SgceRepoBitacoraFiltros($Pdo, $_GET);
     $PagBitacora = 1;
     try {
         $TotalBitacoraTabla = SgceReporteBitacoraContar($Pdo, $FiltroBitacora);
