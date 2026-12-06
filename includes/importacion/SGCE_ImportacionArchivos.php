@@ -73,12 +73,14 @@ function ValidarArchivoImportacionSubido($Archivo) {
         return 'Solo se permiten archivos CSV o Excel .xlsx.';
     }
 
-    $MimePermitidos = [
+    $MimeCsv = [
         'text/plain',
         'text/csv',
         'application/csv',
         'application/vnd.ms-excel',
         'application/octet-stream',
+    ];
+    $MimeXlsx = [
         'application/zip',
         'application/x-zip',
         'application/x-zip-compressed',
@@ -88,7 +90,10 @@ function ValidarArchivoImportacionSubido($Archivo) {
     if (function_exists('finfo_open') && is_uploaded_file($Archivo['tmp_name'] ?? '')) {
         $Finfo = finfo_open(FILEINFO_MIME_TYPE);
         $Mime = $Finfo ? finfo_file($Finfo, $Archivo['tmp_name']) : '';
-        if ($Mime !== '' && !in_array($Mime, $MimePermitidos, true)) {
+        if ($Extension === 'csv' && in_array($Mime, $MimeXlsx, true)) {
+            return 'El archivo comprimido tiene extensión CSV. Selecciona un Excel .xlsx o exporta los datos a CSV.';
+        }
+        if ($Mime !== '' && !in_array($Mime, $MimeCsv, true) && !in_array($Mime, $MimeXlsx, true)) {
             return 'El archivo no parece ser CSV o Excel válido.';
         }
     }
@@ -106,7 +111,7 @@ function LeerFilasImportacionSubida($Archivo, $NombresHojaPreferidos = []) {
         return LeerFilasCsv($Ruta, $Progreso);
     }
     if ($Extension === 'xlsx') {
-        return LeerFilasXlsx($Ruta, $NombresHojaPreferidos, $Progreso);
+        return LeerFilasXlsx($Ruta, $NombresHojaPreferidos, $Progreso, ConservarIndicesFila: true);
     }
 
     throw new RuntimeException('Formato de archivo no permitido.');

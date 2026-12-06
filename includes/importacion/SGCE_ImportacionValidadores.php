@@ -57,7 +57,7 @@ function EsEncabezadoDocente($Data) {
     $Primero = SgceNormalizarMayusculas($Data[0] ?? '');
     $Segundo = SgceNormalizarMayusculas($Data[1] ?? '');
     return in_array($Primero, ['NOMBRE', 'NOMBRE COMPLETO', 'DOCENTE', 'MAESTRO'], true)
-        || in_array($Segundo, ['USUARIO', 'USERNAME'], true);
+        && in_array($Segundo, ['USUARIO', 'USERNAME'], true);
 }
 
 

@@ -233,7 +233,7 @@ function SgceResolverHojaExcelImportacion($Hojas, $Preferidas = []) {
     throw new RuntimeException('El Excel tiene varias pestañas, pero no se encontró la pestaña esperada: ' . $NombresEsperados . '. Pestañas disponibles: ' . $NombresDisponibles . '.');
 }
 
-function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Progreso = null, bool $RechazarFormulas = false) {
+function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Progreso = null, bool $RechazarFormulas = false, bool $ConservarIndicesFila = false) {
     if (!class_exists('ZipArchive')) {
         throw new RuntimeException('El servidor requiere la extensión PHP zip para leer archivos Excel .xlsx. También puedes usar CSV.');
     }
@@ -270,14 +270,18 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
     $Posicion = 0;
     $TamanoHoja = strlen($XmlHoja);
     $FilasLeidas = 0;
+    $NumeroFila = 0;
     if ($Progreso !== null) { $Progreso('Leyendo la hoja de Excel', 0, $TamanoHoja); }
-    while (($Coincide = preg_match('/<(?:[A-Za-z0-9_]+:)?row\b[^>]*?(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
+    while (($Coincide = preg_match('/<(?:[A-Za-z0-9_]+:)?row\b([^>]*?)(?:\/>|>(.*?)<\/(?:[A-Za-z0-9_]+:)?row>)/is',
         $XmlHoja, $FilaXml, PREG_OFFSET_CAPTURE, $Posicion)) === 1) {
         $Posicion = $FilaXml[0][1] + strlen($FilaXml[0][0]);
         if ($Progreso !== null && ++$FilasLeidas % 128 === 0) {
             $Progreso('Leyendo la hoja de Excel', $Posicion, $TamanoHoja);
         }
-        $ContenidoFila = $FilaXml[1][0] ?? '';
+        if ($ConservarIndicesFila) {
+            $NumeroFila = max($NumeroFila + 1, (int)SgceExtraerAtributoXmlImportacion($FilaXml[1][0] ?? '', 'r'));
+        }
+        $ContenidoFila = $FilaXml[2][0] ?? '';
         if ($ContenidoFila === '') { continue; }
         $Fila = [];
         $IndiceAutomatico = 0;
@@ -326,7 +330,11 @@ function LeerFilasXlsx($RutaArchivo, $NombresHojaPreferidos = [], ?callable $Pro
                 $Normalizada[] = $Fila[$I] ?? '';
             }
             if (count(array_filter($Normalizada, static fn($Valor) => trim((string)$Valor) !== '')) > 0) {
-                $Filas[] = $Normalizada;
+                if ($ConservarIndicesFila) {
+                    $Filas[$NumeroFila - 1] = $Normalizada;
+                } else {
+                    $Filas[] = $Normalizada;
+                }
                 if (count($Filas) > $MaxFilasImportacion) {
                     throw new RuntimeException('El XLSX supera el máximo de filas permitido para importación.');
                 }

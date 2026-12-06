@@ -43,6 +43,12 @@ function SgceIterarFilasCsv(string $RutaArchivo, ?callable $Progreso = null): Ge
                 $Posicion = ftell($Handle);
                 if ($Posicion !== false) { $Progreso('Leyendo el archivo CSV', $Posicion, $Tamano); }
             }
+            if (!mb_check_encoding($Datos, 'UTF-8')) {
+                $Datos = array_map(static function ($Valor) {
+                    if (!is_string($Valor) || mb_check_encoding($Valor, 'UTF-8')) { return $Valor; }
+                    return mb_convert_encoding($Valor, 'UTF-8', 'Windows-1252');
+                }, $Datos);
+            }
             yield $Leidas++ => $Datos;
         }
         if (!feof($Handle)) { throw new RuntimeException('No se pudo leer todo el archivo CSV.'); }
