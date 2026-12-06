@@ -1,5 +1,24 @@
 document.addEventListener('DOMContentLoaded', function(){
     let SgceServerFilterAbort = null;
+    const SgceModalesTrasladadas = new WeakMap();
+    const SgceModalesEnUso = new WeakSet();
+
+    document.addEventListener('show.bs.modal', function(Evento){
+        const Modal = Evento.target;
+        // El evento conserva el contenedor de origen aunque la modal ya se haya movido al body.
+        const Contenedor = Evento.composedPath().find(Nodo => Nodo.matches?.('[data-sgce-partial-modals]'));
+        if (Contenedor) {
+            if (!SgceModalesTrasladadas.has(Contenedor)) SgceModalesTrasladadas.set(Contenedor, new Set());
+            SgceModalesTrasladadas.get(Contenedor).add(Modal);
+        }
+        queueMicrotask(function(){
+            if (!Evento.defaultPrevented) SgceModalesEnUso.add(Modal);
+        });
+    }, true);
+
+    document.addEventListener('hidden.bs.modal', function(Evento){
+        SgceModalesEnUso.delete(Evento.target);
+    }, true);
 
     function SgceServerRegion(Elemento) {
         if (!Elemento) return null;
@@ -159,12 +178,28 @@ document.addEventListener('DOMContentLoaded', function(){
         const Count = RegionActual.querySelector('.SgceCountPill');
         const Modals = Tab ? document.querySelector('[data-sgce-partial-modals="' + Tab + '"]') : null;
 
-        window.requestAnimationFrame(function(){
+        function AplicarTabla() {
             if (Signal.aborted) return;
+            const ModalesPrevias = Modals ? new Set([
+                ...Modals.querySelectorAll('.modal'), ...(SgceModalesTrasladadas.get(Modals) || [])
+            ]) : new Set();
+            const ModalEnUso = Array.from(ModalesPrevias).find(Modal => SgceModalesEnUso.has(Modal));
+            if (ModalEnUso) {
+                ModalEnUso.addEventListener('hidden.bs.modal', () => window.requestAnimationFrame(AplicarTabla),
+                    {once: true, signal: Signal});
+                return;
+            }
             if (Tbody) Tbody.innerHTML = Json.tbody;
             if (Pager) Pager.innerHTML = Json.pager;
             if (Count && Json.count) Count.outerHTML = Json.count;
-            if (Modals) Modals.innerHTML = Json.modals;
+            if (Modals) {
+                ModalesPrevias.forEach(function(Modal){
+                    window.bootstrap?.Modal?.getInstance(Modal)?.dispose();
+                    if (!Modals.contains(Modal)) Modal.remove();
+                });
+                SgceModalesTrasladadas.delete(Modals);
+                Modals.innerHTML = Json.modals;
+            }
             if (Tab === 'expedientes' && Tbody) {
                 const TablaDesplazable = Tbody.closest('.ExpedientesTableWrap');
                 if (TablaDesplazable) TablaDesplazable.scrollTop = 0;
@@ -192,7 +227,8 @@ document.addEventListener('DOMContentLoaded', function(){
             }
 
             SgceNotificarTablaActualizada(RegionActual);
-        });
+        }
+        window.requestAnimationFrame(AplicarTabla);
     }
 
     function SgceEnviarFiltroServidor(Form, ControlOrigen, UrlForzada) {
