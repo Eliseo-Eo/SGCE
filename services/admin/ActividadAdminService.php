@@ -15,7 +15,7 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Opciones = SgceActividadOpciones($Consulta);
     $Buscar = mb_substr(SgceParametroBusqueda($Consulta, 'Buscar'), 0, 100, 'UTF-8');
 
-    $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $CicloId, $CicloId, $CicloId];
+    $Parametros = [$Desde, $Hasta, $CicloId, $Desde, $Hasta, $Hoy, $CicloId, $CicloId, $CicloId];
     $PasesSql = SgceActividadPasesSql($Pdo, $CicloId, $Desde, $Hasta);
     $EntregasSql = SgceActividadEntregasSql();
     $VentanasSql = SgceActividadVentanasSql($Pdo, $CicloId, $Hoy, $Parametros);
@@ -35,7 +35,7 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
         ), Pases AS (
             {$PasesSql}
         ), Asistencia AS (
-            SELECT MaestroId, COUNT(*) AS Total, SUM(DATE(PrimerRegistro) = FechaDia) AS MismoDia
+            SELECT MaestroId, COUNT(*) AS Total, SUM(MismoDia) AS MismoDia
             FROM Pases GROUP BY MaestroId
         ), Entregas AS (
             {$EntregasSql}
@@ -112,12 +112,13 @@ function SgceActividadAdminDatos(PDO $Pdo, string $Desde, string $Hasta, array $
     $Orden = $Opciones['Orden'];
     $Direccion = $Opciones['Direccion'] === 'desc' ? 'DESC' : 'ASC';
     $OrdenListado = "{$Orden} IS NULL, {$Orden} {$Direccion}, Id";
-    $ParametrosListado = [...$Parametros, ...$ParametrosFiltro, $Hoy];
+    $InicioHoy = new DateTimeImmutable($Hoy);
+    $ParametrosListado = [...$Parametros, ...$ParametrosFiltro, $InicioHoy->getTimestamp(), $InicioHoy->modify('+1 day')->getTimestamp()];
     $SqlListado = $Sql . ",
         Seleccion AS (SELECT DISTINCT D.*, ({$Where}) AS Incluido FROM DocentesIndicadores D),
         Totales AS (
             SELECT COUNT(*) AS TotalDocentes, COALESCE(SUM(Incluido), 0) AS TotalFiltrados,
-                COUNT(CASE WHEN DATE(UltimaConexion) = ? THEN 1 END) AS ActivosHoy,
+                COUNT(CASE WHEN UltimaConexion >= FROM_UNIXTIME(?) AND UltimaConexion < FROM_UNIXTIME(?) THEN 1 END) AS ActivosHoy,
                 COUNT(CASE WHEN EstadoConexion = 'NUNCA' THEN 1 END) AS Nunca,
                 COUNT(CASE WHEN CuentaEstado = 'PENDIENTE' THEN 1 END) AS CuentasPendientes,
                 COUNT(CASE WHEN CuentaEstado = 'SIN_VERIFICAR' THEN 1 END) AS CorreosSinVerificar,
@@ -223,9 +224,29 @@ function SgceActividadCalificacionesSql(PDO $Pdo, int $CicloId, string $Hoy, arr
 function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Hasta): string {
     $Tabla = SgceAsistenciaOrigenLectura($Pdo, $CicloId, Desde: $Desde, Hasta: $Hasta);
     $Responsable = SgceAsignacionResponsableHistoricoSql('A', 'P.PrimerRegistro');
-    return "SELECT {$Responsable} AS MaestroId, P.AsignacionId, P.FechaDia, P.PrimerRegistro
+    $Inicio = new DateTimeImmutable($Desde);
+    $Fin = (new DateTimeImmutable($Hasta))->modify('+1 day');
+    $DesdeEpoch = $Inicio->getTimestamp();
+    $HastaEpoch = $Fin->getTimestamp();
+    $Zona = $Inicio->getTimezone();
+    $Desfase = $Zona->getOffset($Inicio);
+    $Transiciones = $Zona->getTransitions($DesdeEpoch, $HastaEpoch) ?: [];
+    if (count($Transiciones) > 1) {
+        // Los días con cambio de horario no tienen la misma duración.
+        $Ramas = [];
+        foreach (array_reverse(array_slice($Transiciones, 1)) as $Transicion) {
+            $Epoch = (int)$Transicion['ts'];
+            $Offset = (int)$Transicion['offset'];
+            $Ramas[] = "WHEN P.PrimerRegistroEpoch >= {$Epoch} THEN {$Offset}";
+        }
+        $Desfase = 'CASE ' . implode(' ', $Ramas) . " ELSE {$Desfase} END";
+    }
+    return "SELECT {$Responsable} AS MaestroId, P.AsignacionId, P.FechaDia, P.PrimerRegistroEpoch,
+        (P.PrimerRegistroEpoch >= {$DesdeEpoch} AND P.PrimerRegistroEpoch < {$HastaEpoch}
+            AND DATE(TIMESTAMPADD(SECOND, P.PrimerRegistroEpoch + ({$Desfase}), '1970-01-01 00:00:00')) = P.FechaDia) AS MismoDia
     FROM (
-        SELECT Asi.CicloId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro
+        SELECT Asi.CicloId, Asi.AsignacionId, Asi.FechaDia, MIN(Asi.FechaRegistro) AS PrimerRegistro,
+            MIN(UNIX_TIMESTAMP(Asi.FechaRegistro)) AS PrimerRegistroEpoch
         FROM {$Tabla} Asi
         WHERE Asi.CicloId = ? AND Asi.FechaDia BETWEEN ? AND ?
         GROUP BY Asi.CicloId, Asi.AsignacionId, Asi.FechaDia
@@ -234,7 +255,7 @@ function SgceActividadPasesSql(PDO $Pdo, int $CicloId, string $Desde, string $Ha
 }
 
 function SgceActividadEntregasSql(): string {
-    return "SELECT E.*, (E.Id IS NULL OR E.Estado = 'DEVUELTA') AND E.Cierre < CURDATE() AS Vencida
+    return "SELECT E.*, (E.Id IS NULL OR E.Estado = 'DEVUELTA') AND E.Cierre < ? AS Vencida
     FROM (SELECT C.MaestroId, C.OfertaId, C.ProgramaId, C.MateriaNombre, W.Numero, P.Id, P.Estado,
         DATE(COALESCE((SELECT MIN(V.FechaSubida) FROM PlaneacionesVersiones V WHERE V.PlaneacionId = P.Id), P.FechaSubida)) AS PrimeraEntrega,
         COALESCE(DATE(CASE WHEN PR.Activo = 1 THEN PR.FechaLimite END), W.FechaCierre) AS Cierre
@@ -255,17 +276,17 @@ function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Ti
             $Pases = SgceActividadPasesSql($Pdo, $CicloId, $Desde, $Hasta);
             $Sql = "WITH Pases AS ({$Pases})
                 SELECT CONCAT_WS(' · ', G.Grado, G.Grupo, G.Turno) AS Contexto, A.MateriaNombre AS Materia,
-                    P.FechaDia AS Referencia, DATE(P.PrimerRegistro) AS Fecha,
+                    P.FechaDia AS Referencia, P.PrimerRegistroEpoch AS PrimerRegistroEpoch,
                     CASE WHEN P.FechaDia IS NULL THEN 'Sin pases en el rango'
                          WHEN P.MaestroId IS NULL THEN 'Sin responsable histórico'
-                         WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 'Registrado el mismo día'
+                         WHEN P.MismoDia THEN 'Registrado el mismo día'
                          ELSE 'Registrado en otra fecha' END AS Estado
                 FROM Asignaciones A
                 INNER JOIN Grupos G ON G.Id = A.GrupoId AND G.CicloId = A.CicloId
                 LEFT JOIN Pases P ON P.AsignacionId = A.Id
                     AND (P.MaestroId = ? OR (P.MaestroId IS NULL AND A.MaestroId = ?))
                 WHERE P.FechaDia IS NOT NULL OR (A.MaestroId = ? AND A.CicloId = ? AND A.Activo = 1 AND G.Activo = 1)
-                ORDER BY CASE WHEN P.FechaDia IS NULL THEN 0 WHEN DATE(P.PrimerRegistro) = P.FechaDia THEN 2 ELSE 1 END,
+                ORDER BY CASE WHEN P.FechaDia IS NULL THEN 0 WHEN P.MismoDia THEN 2 ELSE 1 END,
                     P.FechaDia DESC, Contexto, Materia";
             $Parametros = [$CicloId, $Desde, $Hasta, $MaestroId, $MaestroId, $MaestroId, $CicloId];
             break;
@@ -279,7 +300,7 @@ function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Ti
                 LEFT JOIN ProgramasEducativos PR ON PR.Id = E.ProgramaId
                 WHERE E.MaestroId = ? AND E.Vencida = 1
                 ORDER BY E.Cierre, Contexto, Materia, E.Numero";
-            $Parametros = [$CicloId, $CicloId, $CicloId, $MaestroId];
+            $Parametros = [date('Y-m-d'), $CicloId, $CicloId, $CicloId, $MaestroId];
             break;
         case 'calificaciones':
             $Parametros = [];
@@ -297,5 +318,14 @@ function SgceActividadDetalle(PDO $Pdo, int $CicloId, int $MaestroId, string $Ti
 
     $Consulta = $Pdo->prepare($Sql);
     $Consulta->execute($Parametros);
-    return $Consulta->fetchAll(PDO::FETCH_ASSOC);
+    $Filas = $Consulta->fetchAll(PDO::FETCH_ASSOC);
+    if ($Tipo === 'asistencia') {
+        foreach ($Filas as &$Fila) {
+            $Epoch = $Fila['PrimerRegistroEpoch'];
+            $Fila['Fecha'] = $Epoch === null ? null : date('Y-m-d', (int)$Epoch);
+            unset($Fila['PrimerRegistroEpoch']);
+        }
+        unset($Fila);
+    }
+    return $Filas;
 }

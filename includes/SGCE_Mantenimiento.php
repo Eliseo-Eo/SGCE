@@ -202,8 +202,8 @@ function SgceMantenimientoLimpiarRespaldosTemporales(int $Dias = 7): int {
 
 function SgceMantenimientoCerrarProrrogasPlaneaciones(PDO $Pdo): int {
     if (!SgceDbTablaExiste($Pdo, 'PlaneacionesProrrogas')) { return 0; }
-    $Stmt = $Pdo->prepare("UPDATE PlaneacionesProrrogas SET Activo = 0 WHERE Activo = 1 AND FechaLimite < NOW()");
-    $Stmt->execute();
+    $Stmt = $Pdo->prepare("UPDATE PlaneacionesProrrogas SET Activo = 0 WHERE Activo = 1 AND FechaLimite < ?");
+    $Stmt->execute([date('Y-m-d H:i:s')]);
     return (int)$Stmt->rowCount();
 }
 

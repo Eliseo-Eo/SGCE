@@ -67,8 +67,8 @@ function SgceActividadIniciarSesion(PDO $Pdo, int $UsuarioId, string $TokenHash,
             SgceActividadHashPrivado((string)($_SERVER['REMOTE_ADDR'] ?? '')),
             SgceActividadHashPrivado((string)($_SERVER['HTTP_USER_AGENT'] ?? '')),
         ]);
-        $Diario = $Pdo->prepare("INSERT INTO UsuariosActividadDiaria (Fecha,UsuarioId,PrimerAcceso,UltimaActividad,SegundosActivos,IniciosSesion,Pulsos) VALUES (CURDATE(),?,NOW(),NOW(),0,1,0) ON DUPLICATE KEY UPDATE UltimaActividad=NOW(), IniciosSesion=IniciosSesion+1");
-        $Diario->execute([$UsuarioId]);
+        $Diario = $Pdo->prepare("INSERT INTO UsuariosActividadDiaria (Fecha,UsuarioId,PrimerAcceso,UltimaActividad,SegundosActivos,IniciosSesion,Pulsos) VALUES (?,?,NOW(),NOW(),0,1,0) ON DUPLICATE KEY UPDATE UltimaActividad=NOW(), IniciosSesion=IniciosSesion+1");
+        $Diario->execute([date('Y-m-d'), $UsuarioId]);
         if ($TransaccionPropia) { $Pdo->commit(); }
     } catch (Throwable $E) {
         if ($TransaccionPropia && $Pdo->inTransaction()) { $Pdo->rollBack(); }
@@ -92,8 +92,8 @@ function SgceActividadTocar(PDO $Pdo, int $UsuarioId, string $TokenHash, ?string
             }
             return;
         }
-        $Diario = $Pdo->prepare("INSERT INTO UsuariosActividadDiaria (Fecha,UsuarioId,PrimerAcceso,UltimaActividad,SegundosActivos,IniciosSesion,Pulsos) VALUES (CURDATE(),?,NOW(),NOW(),60,0,1) ON DUPLICATE KEY UPDATE UltimaActividad=NOW(), SegundosActivos=SegundosActivos+60, Pulsos=Pulsos+1");
-        $Diario->execute([$UsuarioId]);
+        $Diario = $Pdo->prepare("INSERT INTO UsuariosActividadDiaria (Fecha,UsuarioId,PrimerAcceso,UltimaActividad,SegundosActivos,IniciosSesion,Pulsos) VALUES (?,?,NOW(),NOW(),60,0,1) ON DUPLICATE KEY UPDATE UltimaActividad=NOW(), SegundosActivos=SegundosActivos+60, Pulsos=Pulsos+1");
+        $Diario->execute([date('Y-m-d'), $UsuarioId]);
     } catch (Throwable $E) {
         if (function_exists('SgceRegistrarErrorTecnico')) { SgceRegistrarErrorTecnico('ACTIVIDAD_PULSO', $E); }
     }

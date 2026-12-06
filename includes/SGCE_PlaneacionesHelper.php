@@ -93,8 +93,8 @@ function SgcePlaneacionEtiquetaVentana(?array $Ventana, ?string $FechaHoy = null
 
 function SgcePlaneacionProrrogaActiva(PDO $Pdo, int $PlaneacionId): ?array {
     if ($PlaneacionId <= 0 || !SgceDbTablaExiste($Pdo, 'PlaneacionesProrrogas')) { return null; }
-    $Stmt = $Pdo->prepare('SELECT Id, PlaneacionId, FechaLimite, ConcedidaPor, Motivo, Activo, FechaActualizacion FROM PlaneacionesProrrogas WHERE PlaneacionId = ? AND Activo = 1 AND FechaLimite >= NOW() LIMIT 1');
-    $Stmt->execute([$PlaneacionId]);
+    $Stmt = $Pdo->prepare('SELECT Id, PlaneacionId, FechaLimite, ConcedidaPor, Motivo, Activo, FechaActualizacion FROM PlaneacionesProrrogas WHERE PlaneacionId = ? AND Activo = 1 AND FechaLimite >= ? LIMIT 1');
+    $Stmt->execute([$PlaneacionId, date('Y-m-d H:i:s')]);
     $Row = $Stmt->fetch(PDO::FETCH_ASSOC);
     return $Row ?: null;
 }

@@ -47,8 +47,8 @@ function SgceConductaRepoPaseListaPorFecha(PDO $Pdo, int $CicloId, int $Asignaci
 function SgceConductaRepoResumenHoy(PDO $Pdo, int $CicloId = 0): array {
     if ($CicloId <= 0) { $Ciclo = SgceCicloActivo($Pdo); $CicloId = (int)($Ciclo['Id'] ?? 0); }
     if ($CicloId <= 0 || !SgceDbTablaExiste($Pdo, 'ConductaRegistros')) { return ['Total' => 0, 'Pendientes' => 0, 'Graves' => 0]; }
-    $Stmt = $Pdo->prepare("\n        SELECT COUNT(*) AS Total,\n               SUM(CASE WHEN Estado = 'PENDIENTE' THEN 1 ELSE 0 END) AS Pendientes,\n               SUM(CASE WHEN Severidad = 'GRAVE' AND Estado <> 'CANCELADO' THEN 1 ELSE 0 END) AS Graves\n        FROM ConductaRegistros\n        WHERE CicloId = ? AND FechaDia = CURDATE() AND Estado <> 'CANCELADO'\n    ");
-    $Stmt->execute([$CicloId]);
+    $Stmt = $Pdo->prepare("\n        SELECT COUNT(*) AS Total,\n               SUM(CASE WHEN Estado = 'PENDIENTE' THEN 1 ELSE 0 END) AS Pendientes,\n               SUM(CASE WHEN Severidad = 'GRAVE' AND Estado <> 'CANCELADO' THEN 1 ELSE 0 END) AS Graves\n        FROM ConductaRegistros\n        WHERE CicloId = ? AND FechaDia = ? AND Estado <> 'CANCELADO'\n    ");
+    $Stmt->execute([$CicloId, date('Y-m-d')]);
     $Row = $Stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     return ['Total' => (int)($Row['Total'] ?? 0), 'Pendientes' => (int)($Row['Pendientes'] ?? 0), 'Graves' => (int)($Row['Graves'] ?? 0)];
 }
